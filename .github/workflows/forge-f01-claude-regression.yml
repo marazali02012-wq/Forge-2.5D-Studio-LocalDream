@@ -1,7 +1,7 @@
-name: F01 Claude branch regression (security, providers, GLB evidence, editor)
+name: F01 continuation regression (security, providers, GLB evidence, editor)
 on:
   push:
-    branches: [claude/forge-f01-development-kmcz6y]
+    branches: [claude/forge-f01-development-kmcz6y, forge-f01-sol-continuation]
   workflow_dispatch:
 permissions:
   contents: read
