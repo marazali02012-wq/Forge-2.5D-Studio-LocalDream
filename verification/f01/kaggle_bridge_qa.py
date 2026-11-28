@@ -58,7 +58,9 @@ class TestProvider:
 
 def image():
     buffer = io.BytesIO()
-    Image.new("RGB", (16, 16), "navy").save(buffer, format="PNG")
+    picture = Image.new("RGB", (128, 128), "white")
+    picture.paste(Image.new("RGB", (64, 64), "navy"), (32, 32))
+    picture.save(buffer, format="PNG")
     return buffer.getvalue()
 
 
@@ -82,8 +84,8 @@ class BridgeTest(unittest.TestCase):
         self.server.server_close()
         self.directory.cleanup()
 
-    def request(self, method="POST", path="/v1/kaggle-jobs", raw=None, token=TOKEN, origin="null"):
-        headers = {"Authorization": "Bearer " + token, "Content-Type": "image/png", "Origin": origin}
+    def request(self, method="POST", path="/v1/kaggle-jobs", raw=None, token=TOKEN, origin="null", media="image/png"):
+        headers = {"Authorization": "Bearer " + token, "Content-Type": media, "Origin": origin}
         connection = HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
         try:
             connection.request(method, path, raw, headers)
@@ -149,6 +151,27 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(self.request("GET", path + "/model")[0], 404)
         self.assertEqual(self.request(raw=image())[1]["id"], job)
         self.assertEqual(self.provider.submissions, 1)
+
+    def test_intake_reasons_reach_the_editor(self):
+        # F01.01: specific Turkish reasons from forge_image, no job for a rejected file.
+        tiny = io.BytesIO()
+        Image.new("RGB", (20, 20), "red").save(tiny, format="PNG")
+        photo = io.BytesIO()
+        Image.frombytes("RGB", (256, 256), bytes(range(256)) * 768).save(photo, format="JPEG", quality=90)
+        for raw, media, code in ((tiny.getvalue(), "image/png", "too_small"),
+                                 (photo.getvalue()[:3000], "image/jpeg", "corrupt"),
+                                 (image(), "image/jpeg", "type_mismatch")):
+            with self.subTest(code=code):
+                status, body = self.request(raw=raw, media=media)
+                self.assertEqual(status, 400)
+                self.assertEqual(body["code"], code)
+                self.assertTrue(body["error"])
+        self.assertEqual(self.provider.submissions, 0)
+        cutout = io.BytesIO()
+        rgba = Image.new("RGBA", (128, 128), (255, 0, 0, 0))
+        rgba.paste(Image.new("RGBA", (64, 64), (20, 90, 200, 255)), (32, 32))
+        rgba.save(cutout, format="PNG")
+        self.assertEqual(self.request(raw=cutout.getvalue())[0], 202)
 
     def test_admission_requires_confirmed_free_scaling_and_terminal_job(self):
         provider = Kaggle("fixture", "KGAT_fixture", "existing")
@@ -276,8 +299,9 @@ class BridgeTest(unittest.TestCase):
         namespace = {}
         exec(payload["text"].split('"""F01 private Kaggle CPU session', 1)[0], namespace)
         root = Path(__file__).resolve().parents[2] / "studio/cloud-ai"
-        for name in ("forge_mask.py", "triposg_cpu.py"):
+        for name in ("forge_image.py", "forge_mask.py", "triposg_cpu.py"):
             self.assertEqual(namespace["FORGE_FILES"][name], (root / name).read_text())
+        self.assertIn('forge / "forge_image.py", inputs[0], out / "source.png"', payload["text"])
         # The session also builds the gated mobile GLB with the permissive LOD.
         lod = Path(__file__).resolve().parent
         for name in ("triposg_openmesh_lod.py", "triposg_permissive_lod.py", "openmvs_mobile_lod.py", "khronos_check.mjs"):

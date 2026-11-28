@@ -47,7 +47,9 @@ open(out[:-4] + ".report.json", "w").write(json.dumps(report))
 
 def image(color="navy"):
     buffer = io.BytesIO()
-    Image.new("RGB", (16, 16), color).save(buffer, format="PNG")
+    picture = Image.new("RGB", (128, 128), "white")
+    picture.paste(Image.new("RGB", (64, 64), color), (32, 32))
+    picture.save(buffer, format="PNG")
     return buffer.getvalue()
 
 

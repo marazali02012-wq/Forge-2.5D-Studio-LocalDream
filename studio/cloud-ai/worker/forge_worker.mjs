@@ -22,7 +22,21 @@ const KERNELS = 'kernels.KernelsApiService';
 const DATASETS = 'datasets.DatasetApiService';
 const BLOBS = 'blobs.BlobApiService';
 const ENGINE_REVISION = '2c1c516d22d58db486a058d98d31bb6177344e06';
-const MAX_IMAGE = 10 * 1024 * 1024;
+// F01.01 intake: the same limits and Turkish texts as studio/cloud-ai/forge_image.py.
+// The Worker checks what the file header shows; the Kaggle session decodes the
+// whole image with forge_image.py (truncated, fully transparent, single colour).
+const MAX_IMAGE = 5 * 1024 * 1024;
+const MAX_PIXELS = 12_000_000;
+const MIN_SIDE = 64;
+const INTAKE = {
+  size: "Görsel boş veya 5 MiB'tan büyük.",
+  format: 'Yalnız PNG, JPEG veya WebP kabul ediliyor.',
+  type_mismatch: 'Dosya türü bildirilen türle uyuşmuyor.',
+  animated: 'Hareketli görsel kabul edilmiyor; tek kare yükleyin.',
+  pixels: 'Görsel en fazla 12 megapiksel olabilir.',
+  corrupt: 'Görsel dosyası bozuk veya eksik.',
+  too_small: `Görselin kısa kenarı en az ${MIN_SIDE} piksel olmalı.`,
+};
 const MAX_MODEL = 8_000_000;
 const STATES = ['QUEUED', 'RUNNING', 'COMPLETE', 'ERROR', 'CANCEL_REQUESTED', 'CANCEL_ACKNOWLEDGED', 'NEW_SCRIPT'];
 const MESSAGES = {
@@ -37,6 +51,10 @@ const MESSAGES = {
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
+}
+
+class IntakeError extends HttpError {
+  constructor(code) { super(code === 'size' ? 413 : code === 'format' ? 415 : 400, INTAKE[code]); this.code = code; }
 }
 
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -58,6 +76,70 @@ function imageType(bytes) {
   const text = String.fromCharCode(...b);
   if (text.startsWith('RIFF') && text.slice(8, 12) === 'WEBP') return ['webp', 'image/webp'];
   return null;
+}
+
+const ascii = (b, start, end) => String.fromCharCode(...b.subarray(start, end));
+
+// Width, height and animation from the PNG / JPEG / WebP header (no decoding).
+function imageHeader(bytes) {
+  const b = new Uint8Array(bytes), v = new DataView(bytes);
+  let width = 0, height = 0, animated = false;
+  if (b[0] === 0x89) {
+    if (b.length < 33 || ascii(b, 12, 16) !== 'IHDR') return null;
+    width = v.getUint32(16);
+    height = v.getUint32(20);
+    for (let p = 8; p + 8 <= b.length;) {          // APNG announces itself before the first IDAT
+      const type = ascii(b, p + 4, p + 8);
+      if (type === 'acTL') { animated = true; break; }
+      if (type === 'IDAT' || type === 'IEND') break;
+      p += 12 + v.getUint32(p);
+    }
+  } else if (b[0] === 0xff) {
+    for (let p = 2; p + 9 < b.length;) {
+      if (b[p] !== 0xff) return null;
+      const marker = b[p + 1];
+      if (marker === 0xff) { p += 1; continue; }
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) { p += 2; continue; }
+      if (marker === 0xd9 || marker === 0xda) return null;   // no frame header before the scan
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+        height = v.getUint16(p + 5);
+        width = v.getUint16(p + 7);
+        break;
+      }
+      p += 2 + v.getUint16(p + 2);
+    }
+  } else {
+    const chunk = ascii(b, 12, 16);
+    if (chunk === 'VP8 ' && b.length >= 30) {
+      width = v.getUint16(26, true) & 0x3fff;
+      height = v.getUint16(28, true) & 0x3fff;
+    } else if (chunk === 'VP8L' && b.length >= 25) {
+      const bits = v.getUint32(21, true);
+      width = (bits & 0x3fff) + 1;
+      height = ((bits >>> 14) & 0x3fff) + 1;
+    } else if (chunk === 'VP8X' && b.length >= 30) {
+      animated = (b[20] & 0x02) !== 0;
+      width = 1 + (b[24] | b[25] << 8 | b[26] << 16);
+      height = 1 + (b[27] | b[28] << 8 | b[29] << 16);
+    }
+  }
+  return width && height ? {width, height, animated} : null;
+}
+
+// Same order as forge_image.inspect; returns the [suffix, media] pair.
+function checkImage(bytes, declared) {
+  if (!bytes.byteLength || bytes.byteLength > MAX_IMAGE) throw new IntakeError('size');
+  const kind = imageType(bytes);
+  if (!kind) throw new IntakeError('format');
+  if (['image/png', 'image/jpeg', 'image/webp'].includes(declared) && declared !== kind[1]) {
+    throw new IntakeError('type_mismatch');
+  }
+  const header = imageHeader(bytes);
+  if (header?.animated) throw new IntakeError('animated');
+  if (header && header.width * header.height > MAX_PIXELS) throw new IntakeError('pixels');
+  if (!header) throw new IntakeError('corrupt');
+  if (Math.min(header.width, header.height) < MIN_SIDE) throw new IntakeError('too_small');
+  return kind;
 }
 
 function allowedHost(url, hosts, suffixes) {
@@ -235,11 +317,9 @@ function publicView(job) {
 
 async function createJob(request, env, kaggle) {
   const length = Number(request.headers.get('content-length') || 0);
-  if (length > MAX_IMAGE) throw new HttpError(413, 'Görsel en fazla 10 MB olabilir');
+  if (length > MAX_IMAGE) throw new IntakeError('size');
   const bytes = await request.arrayBuffer();
-  if (!bytes.byteLength || bytes.byteLength > MAX_IMAGE) throw new HttpError(413, 'Görsel boş veya çok büyük');
-  const kind = imageType(bytes);
-  if (!kind) throw new HttpError(415, 'Yalnız PNG, JPEG veya WebP');
+  const kind = checkImage(bytes, (request.headers.get('content-type') || '').split(';')[0].trim());
   const id = await sha256(bytes);
   const existing = await env.JOBS.get(jobKey(id), 'json');
   // Same image: same job, never a new one. Only a job that failed before any
@@ -363,7 +443,8 @@ export default {
       throw new HttpError(404, 'Bulunamadı');
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500;
-      return json(status, {error: error instanceof HttpError ? error.message : 'Sunucu hatası'}, headers);
+      return json(status, {error: error instanceof HttpError ? error.message : 'Sunucu hatası',
+        ...(error instanceof IntakeError ? {code: error.code} : {})}, headers);
     }
   },
 };

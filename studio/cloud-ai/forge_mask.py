@@ -20,6 +20,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
+from forge_image import load_rgb
+
 MODELS = {
     # Pinned revisions: remote code is executed, so a moving branch is not trusted.
     "BiRefNet": ("ZhengPeng7/BiRefNet", "e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4", 1024),
@@ -143,7 +145,9 @@ def main():
     ap.add_argument("--sam2-checkpoint", help="SAM2.1 tiny checkpoint enables occluder bridging")
     args = ap.parse_args()
     started = time.time()
-    image = ImageOps.exif_transpose(Image.open(args.image)).convert("RGB")
+    # F01.01 shared intake: EXIF orientation, any colour mode, transparency over white
+    # (convert("RGB") exposed colours hidden under transparent pixels).
+    image = load_rgb(args.image)
     alpha, stats = clean_alpha(predict_alpha(image, args.model))
     if args.sam2_checkpoint:
         alpha, bridge = bridge_occluders(image, alpha, args.sam2_checkpoint)

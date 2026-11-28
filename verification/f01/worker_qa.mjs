@@ -6,13 +6,37 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import zlib from 'node:zlib';
 import worker from '../../studio/cloud-ai/worker/forge_worker.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const MODEL = fs.readFileSync(path.join(here, 'evidence/models/armor-mobile.glb'));
-const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), crypto.randomBytes(64)]);
+function chunk(type, data) {
+  const out = Buffer.alloc(12 + data.length);
+  out.writeUInt32BE(data.length, 0);
+  out.write(type, 4, 'ascii');
+  data.copy(out, 8);
+  out.writeUInt32BE(zlib.crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
+  return out;
+}
+// A real 128x128 RGB PNG (F01.01 intake decodes the header; random bytes are refused).
+function realPng(width = 128, height = 128) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  const rows = Buffer.alloc((width * 3 + 1) * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) rows.set([x * 2, y * 2, 128], y * (width * 3 + 1) + 1 + x * 3);
+  }
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr),
+    chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
+const PNG = realPng();
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const TOKEN = 'forge-worker-test-access-key-not-real-0123456789';
 
@@ -82,10 +106,10 @@ function environment() {
     ALLOWED_ORIGINS: 'https://forge.example', MAX_ACTIVE: '3', MAX_NEW_PER_DAY: '10'};
 }
 
-const call = (env, k, method, pathname, {body, token = TOKEN, origin = 'https://forge.example'} = {}) =>
+const call = (env, k, method, pathname, {body, token = TOKEN, origin = 'https://forge.example', type = 'application/octet-stream'} = {}) =>
   worker.fetch(new Request('https://worker.example' + pathname, {
     method, body, headers: {...(token ? {Authorization: 'Bearer ' + token} : {}), ...(origin ? {Origin: origin} : {}),
-      ...(body ? {'Content-Type': 'application/octet-stream'} : {})}}), env, {}, k.fetch);
+      ...(body ? {'Content-Type': type} : {})}}), env, {}, k.fetch);
 
 function goodReport(id, model = MODEL) {
   return {job_id: id, original_sha256: id, engine: 'TripoSG', actual_inference: true,
@@ -106,8 +130,91 @@ await test('access key, origin, type and size are enforced', async () => {
   assert.equal((await call(env, k, 'POST', '/v1/jobs', {body: PNG, token: 'x'.repeat(40)})).status, 401);
   assert.equal((await call(env, k, 'POST', '/v1/jobs', {body: PNG, origin: 'https://evil.example'})).status, 403);
   assert.equal((await call(env, k, 'POST', '/v1/jobs', {body: Buffer.from('not an image at all')})).status, 415);
-  assert.equal((await call(env, k, 'POST', '/v1/jobs', {body: Buffer.concat([PNG, Buffer.alloc(10 * 1024 * 1024)])})).status, 413);
+  assert.equal((await call(env, k, 'POST', '/v1/jobs', {body: Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)])})).status, 413);
   assert.deepEqual(k.calls, []);
+});
+
+// Real files encoded by Pillow; the expected answer is forge_image.inspect's own
+// decision. The Worker reads only headers, so the decode-only reasons (truncated,
+// fully transparent, single colour) are left to forge_image.py in the session.
+const FIXTURES = String.raw`
+import io, json, sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+root, out = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(root / "studio/cloud-ai"))
+import forge_image
+def scene(w, h):
+    yy, xx = np.mgrid[0:h, 0:w]
+    rgb = np.full((h, w, 3), 200, np.uint8)
+    rgb[h // 4: 3 * h // 4, w // 8: w // 2] = [30, 80, 200]
+    rgb[(xx - 3 * w // 4) ** 2 + (yy - h // 2) ** 2 < (h // 5) ** 2] = [240, 140, 20]
+    return Image.fromarray(rgb)
+def enc(image, fmt, **kw):
+    b = io.BytesIO(); image.save(b, format=fmt, **kw); return b.getvalue()
+s = scene(256, 192)
+exif = Image.Exif(); exif[0x0112] = 6
+rgba = np.zeros((256, 256, 4), np.uint8); rgba[64:192, 64:192] = [40, 120, 200, 255]
+flip = s.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+noise = Image.fromarray(np.random.default_rng(1).integers(0, 255, (1400, 1400, 3), np.uint8))
+cases = {
+    "ok.png": (enc(s, "PNG"), "image/png"),
+    "ok.jpg": (enc(s, "JPEG", quality=90), "image/jpeg"),
+    "ok-progressive.jpg": (enc(s, "JPEG", quality=90, progressive=True), "image/jpeg"),
+    "ok-exif.jpg": (enc(scene(240, 120), "JPEG", quality=90, exif=exif.tobytes()), "image/jpeg"),
+    "ok-lossy.webp": (enc(s, "WEBP", quality=80), "image/webp"),
+    "ok-lossless.webp": (enc(s, "WEBP", lossless=True), "image/webp"),
+    "ok-alpha.webp": (enc(Image.fromarray(rgba), "WEBP", quality=80), "image/webp"),
+    "octet-stream.png": (enc(s, "PNG"), "application/octet-stream"),
+    "small.png": (enc(scene(20, 20), "PNG"), "image/png"),
+    "thin.jpg": (enc(scene(40, 300), "JPEG", quality=90), "image/jpeg"),
+    "thin.webp": (enc(scene(300, 40), "WEBP", lossless=True), "image/webp"),
+    "apng.png": (enc(s, "PNG", save_all=True, append_images=[flip]), "image/png"),
+    "animated.webp": (enc(s, "WEBP", save_all=True, append_images=[flip], lossless=True), "image/webp"),
+    "big.png": (enc(Image.new("RGB", (4000, 3100)), "PNG"), "image/png"),
+    "png-as-jpeg.png": (enc(s, "PNG"), "image/jpeg"),
+    "over-5mib.png": (enc(noise, "PNG"), "image/png"),
+    "truncated.jpg": (enc(noise.resize((512, 512)), "JPEG", quality=90)[:6000], "image/jpeg"),
+    "transparent.png": (enc(Image.new("RGBA", (256, 256), (255, 0, 0, 0)), "PNG"), "image/png"),
+    "blank.png": (enc(Image.new("RGB", (256, 256), (128, 128, 128)), "PNG"), "image/png"),
+}
+rows = []
+for name, (raw, media) in cases.items():
+    (out / name).write_bytes(raw)
+    try:
+        forge_image.inspect(raw, media if media.startswith("image/") else None); code = None
+    except forge_image.ImageRejected as e:
+        code = e.code
+    rows.append({"file": name, "type": media, "code": code})
+print(json.dumps(rows))
+`;
+
+await test('intake: header checks agree with forge_image.py on real PNG, JPEG and WebP files', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'forge-intake-'));
+  try {
+    const rows = JSON.parse(execFileSync('python3', ['-c', FIXTURES, path.resolve(here, '../..'), dir],
+      {maxBuffer: 1 << 20}).toString());
+    const deferred = new Set(['corrupt', 'transparent', 'blank']);
+    const seen = {};
+    for (const row of rows) {
+      const env = environment(), k = kaggleDouble();
+      const response = await call(env, k, 'POST', '/v1/jobs', {body: fs.readFileSync(path.join(dir, row.file)), type: row.type});
+      const body = await response.json();
+      const expected = row.code && !deferred.has(row.code) ? row.code : null;
+      assert.equal(body.code ?? null, expected, row.file + ': ' + JSON.stringify(body));
+      if (expected) {
+        assert.equal(response.status, expected === 'size' ? 413 : 400, row.file);
+        assert.ok(body.error.length > 10, row.file);
+        assert.deepEqual(k.calls, [], row.file);            // refused before any Kaggle call
+      } else {
+        assert.equal(response.status, 202, row.file);
+      }
+      seen[row.file] = row.code ?? 'accepted';
+    }
+    assert.equal(Object.keys(seen).length, 19);
+    assert.deepEqual(Object.values(seen).filter(c => c === 'accepted').length, 8);
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
 
 await test('paid scaling reported or quota unreadable: no job, nothing written', async () => {
@@ -147,11 +254,11 @@ await test('full lifecycle: one Kaggle CPU job per image, verified mobile GLB se
   const script = path.join(here, '.worker-kernel-check.py');
   fs.writeFileSync(script, saved.text.split('"""F01 private Kaggle CPU session', 1)[0]
     + '\nimport json, pathlib\nroot = pathlib.Path(' + JSON.stringify(path.resolve(here, '../..')) + ')\n'
-    + 'paths = {"forge_mask.py": "studio/cloud-ai", "triposg_cpu.py": "studio/cloud-ai"}\n'
+    + 'paths = {"forge_image.py": "studio/cloud-ai", "forge_mask.py": "studio/cloud-ai", "triposg_cpu.py": "studio/cloud-ai"}\n'
     + 'for n, src in FORGE_FILES.items():\n    assert (root / paths.get(n, "verification/f01") / n).read_text() == src, n\n'
     + 'assert FORGE_JOB_ID == FORGE_IMAGE_SHA256 and FORGE_BF16 is False\nprint(len(FORGE_FILES))\n');
   try {
-    assert.equal(execFileSync('python3', [script]).toString().trim(), '6');
+    assert.equal(execFileSync('python3', [script]).toString().trim(), '7');
     execFileSync('python3', ['-c', 'import sys; compile(open(sys.argv[1]).read(), "k", "exec")', script]);
   } finally { fs.rmSync(script, {force: true}); }
   const download = await call(env, k, 'GET', `/v1/jobs/${job.id}/model`);

@@ -16,6 +16,7 @@ import threading
 import time
 
 from PIL import Image
+import forge_image
 from kaggle_provider import Kaggle, ProviderError
 from private_api import BoundedServer, LIMIT, ORIGINS, ROOT, TOKEN
 from private_api_photos import PhotoHandler
@@ -64,13 +65,8 @@ LOCAL_STATUS = {
 
 
 def validate_image(raw, media):
-    with Image.open(io.BytesIO(raw)) as image:
-        expected, suffix = MEDIA[media]
-        if (image.format != expected or image.width * image.height > 12_000_000
-                or getattr(image, "n_frames", 1) != 1):
-            raise ValueError("Invalid image")
-        image.verify()
-    return suffix
+    """F01.01 shared intake rules (forge_image.py): the engine sees what is accepted here."""
+    return forge_image.inspect(raw, media)[1]["suffix"]
 
 
 def mobile_model(raw, report):
@@ -308,6 +304,9 @@ class KaggleHandler(PhotoHandler):
             suffix = validate_image(raw, media)
         except TimeoutError:
             self.respond(408, {"error": "Görsel yüklemesi zaman aşımına uğradı."})
+            return
+        except forge_image.ImageRejected as rejected:
+            self.respond(400, {"error": rejected.message, "code": rejected.code})
             return
         except (OSError, ValueError, Image.DecompressionBombError):
             self.respond(400, {"error": "Görsel dosyası geçersiz."})

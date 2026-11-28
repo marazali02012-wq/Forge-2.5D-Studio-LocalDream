@@ -19,6 +19,8 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install Pillow==10.4.0 numpy==1.26.4 scipy==1.13.1
+      - name: F01.01 image intake (validation, normalisation, legacy TripoSR API, Kaggle CLI)
+        run: python verification/f01/image_input_qa.py -v
       - name: Kaggle bridge (pay-to-scale fail-closed, CPU sessions, dataset API, retries)
         run: python verification/f01/kaggle_bridge_qa.py -v
       - name: Server-CPU provider with real processes
@@ -55,14 +57,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install Pillow==10.4.0
+      - run: pip install Pillow==10.4.0 numpy==1.26.4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10
       - run: npx playwright install --with-deps chromium
       - run: node studio/cloud-ai/ai_import_patch.mjs && node studio/cloud-ai/connected_patch.mjs
-      - name: Real GLBs through the editor (bicycle, cafe, clock)
+      - name: Real GLBs through the editor (intake rejection, bicycle, cafe, clock)
         run: |
           for m in bicycle cafe clock; do
             node verification/f01/kaggle_editor_qa.mjs verification/f01/evidence/models/$m-mobile.glb editor-qa/$m
@@ -125,6 +127,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: pip install Pillow==10.4.0 numpy==1.26.4
       - name: Embedded Kaggle notebook matches the repository sources
         run: python studio/cloud-ai/worker/bundle_kernel.py --check
       - name: Worker against an in-memory KV and a local Kaggle double

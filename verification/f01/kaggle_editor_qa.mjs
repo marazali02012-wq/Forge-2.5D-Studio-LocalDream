@@ -86,11 +86,31 @@ try {
     await page.screenshot({path: evidence + '/dialog-' + width + '.png'});
   }
   await page.setViewportSize({width: 740, height: 360});
-  const inputImage = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGNkYGhgIAUwkaR6VMOohiGlAQC6nwCgXe7drgAAAABJRU5ErkJggg==', 'base64');
+  // F01.01: the server's intake reason reaches the editor (16x16 PNG is too small).
+  const tinyImage = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGNkYGhgIAUwkaR6VMOohiGlAQC6nwCgXe7drgAAAABJRU5ErkJggg==', 'base64');
+  await page.locator('#forgeKaggleImage').setInputFiles({
+    name: 'too-small.png', mimeType: 'image/png', buffer: tinyImage,
+  });
+  await page.locator('#forgeKaggleServer').fill(local);
+  await page.locator('#forgeKaggleAccess').fill('forge-local-test-access-not-a-real-key');
+  await page.locator('#forgeKaggleStart').click();
+  await page.waitForFunction(() => $('forgeKaggleStatus').textContent === 'Görselin kısa kenarı en az 64 piksel olmalı.');
+  assert(await page.locator('#forgeKaggleStart').isEnabled());
+  await page.screenshot({path: evidence + '/rejected.png'});
+  // A real 128x128 picture (blue square on grey), encoded by the browser.
+  const inputImage = Buffer.from(await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#c8c8c8';
+    context.fillRect(0, 0, 128, 128);
+    context.fillStyle = '#1e50c8';
+    context.fillRect(32, 32, 64, 64);
+    return canvas.toDataURL('image/png').split(',')[1];
+  }), 'base64');
   await page.locator('#forgeKaggleImage').setInputFiles({
     name: 'local-fixture.png', mimeType: 'image/png', buffer: inputImage,
   });
-  await page.locator('#forgeKaggleServer').fill(local);
   await page.locator('#forgeKaggleAccess').fill('forge-local-test-access-not-a-real-key');
   await page.locator('#forgeKaggleStart').click();
   await page.waitForFunction(() => $('forgeKaggleStatus').textContent.includes('GPU kuyruğunda'), null, {timeout: 8000})
@@ -120,9 +140,9 @@ try {
   const exported = evidence + '/roundtrip.glb';
   await (await download).saveAs(exported);
   await validate(fs.readFileSync(exported));
-  assert.deepEqual(calls, ['/v1/kaggle-jobs']);
+  assert.deepEqual(calls, ['/v1/kaggle-jobs', '/v1/kaggle-jobs']);   // rejected, then accepted
   assert.deepEqual(issues, []);
-  console.log(JSON.stringify({provider: 'local test double', renderedTriangles: count,
+  console.log(JSON.stringify({provider: 'local test double', rejectedTooSmall: true, renderedTriangles: count,
     angles: 5, dialogSizes: 3, translationEdited: true, KhronosErrors: 0, KhronosWarnings: 0, jsErrors: issues.length}));
 } finally {
   await browser?.close();

@@ -7,6 +7,6 @@ out=Path(sys.argv[1])
 out.mkdir(parents=True,exist_ok=True)
 for name in ('README.md','Dockerfile','OCI.md'):
     shutil.copy2(root/'space'/name,out/name)
-for name in ('cpu_probe.py','private_api.py','rig_adaptive.py','texture_atlas.py'):
+for name in ('cpu_probe.py','forge_image.py','private_api.py','rig_adaptive.py','texture_atlas.py'):
     shutil.copy2(root/name,out/name)
 shutil.copy2(root.parent/'torchmcubes.py',out/'torchmcubes.py')

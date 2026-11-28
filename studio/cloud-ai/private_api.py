@@ -2,6 +2,7 @@
 import hmac,io,os,pathlib,subprocess,sys,tempfile,threading,struct,json
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from PIL import Image,ImageOps
+import forge_image
 ROOT=pathlib.Path(__file__).resolve().parent
 TOKEN=os.environ.get("FORGE_API_TOKEN","")
 if len(TOKEN)<32:raise RuntimeError("Set a strong FORGE_API_TOKEN")
@@ -60,6 +61,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             raw=self.rfile.read(n)
             if len(raw)!=n:raise ValueError("incomplete upload")
+            # F01.01 shared intake rules (forge_image.py) with the reason in Turkish;
+            # TripoSR still receives its RGBA input prepared below, unchanged.
+            try:forge_image.inspect(raw,self.headers.get("Content-Type","").split(";")[0])
+            except forge_image.ImageRejected as rejected:self.respond(400,{"error":rejected.message,"code":rejected.code});return
             with tempfile.TemporaryDirectory(prefix="forge-ai-") as td:
                 path=pathlib.Path(td)
                 with Image.open(io.BytesIO(raw)) as src:
@@ -107,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not fits_editor(data):
                     self.respond(422,{"error":"Model düzenleyici sınırını aştı. Standart çözünürlük (128) ile yeniden deneyin."});return
                 self.respond(200,data,"model/gltf-binary")
-        except (ValueError,OSError,Image.DecompressionBombError):self.respond(400,{"error":"invalid image or upload"})
+        except (ValueError,OSError,Image.DecompressionBombError):self.respond(400,{"error":"Görsel dosyası geçersiz veya yükleme eksik."})
         except subprocess.TimeoutExpired:self.respond(504,{"error":"generation timed out"})
         except Exception:self.respond(500,{"error":"generation failed"})
         finally:LOCK.release()

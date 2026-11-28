@@ -61,6 +61,20 @@ node verification/f01/kaggle_editor_qa.mjs /path/to/editor-ready.glb /path/to/ev
 The browser QA requires Playwright Chromium and gltf-validator. It uses the
 actual HTTP handler and a real GLB, with a local double for Kaggle status and output.
 
+## F01.01 image intake (every single-image path)
+
+`forge_image.py` (Pillow + NumPy) is the one rule set for the TripoSG job API
+(`private_api_kaggle.py`), the legacy TripoSR API (`private_api.py`), the mask
+step and the Kaggle CPU session: PNG/JPEG/WebP only and matching the declared
+type, at most 5 MiB and 12 megapixels, a single frame, fully decoded (truncated
+files are refused), shorter side at least 64 px, not fully transparent and not
+a single colour. Rejections return HTTP 400 with a Turkish `error` and a
+machine `code`, shown in the editor. Accepted images get EXIF orientation and
+any colour mode converted to 8-bit RGB; transparency is composited over white
+(dark grey for a bright object) instead of exposing colours hidden under
+transparent pixels. TripoSR keeps receiving its own RGBA input. Tests:
+`verification/f01/image_input_qa.py -v`.
+
 ## F01 GPU-free generation (no Kaggle GPU queue)
 
 The same `/v1/kaggle-jobs` API, SQLite job table, duplicate protection,

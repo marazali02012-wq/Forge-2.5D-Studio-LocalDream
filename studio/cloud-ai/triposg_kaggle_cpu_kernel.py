@@ -39,7 +39,7 @@ assert shutil.disk_usage(base).free > 14 * 2**30, "14 GiB free disk required"
 forge = base / "forge"
 forge.mkdir(exist_ok=True)
 for name, source in FORGE_FILES.items():  # noqa: F821 - prepended by the server
-    assert name in ("forge_mask.py", "triposg_cpu.py", "triposg_openmesh_lod.py", "triposg_permissive_lod.py",
+    assert name in ("forge_image.py", "forge_mask.py", "triposg_cpu.py", "triposg_openmesh_lod.py", "triposg_permissive_lod.py",
                     "openmvs_mobile_lod.py", "khronos_check.mjs")
     if name.endswith(".py"):
         compile(source, name, "exec")
@@ -80,9 +80,8 @@ inputs = [p for p in pathlib.Path("/kaggle/input").rglob("*")
 assert len(inputs) == 1, "Expected exactly one private image"
 sha = lambda p: hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()  # noqa: E731
 assert sha(inputs[0]) == FORGE_IMAGE_SHA256, "Unexpected input bytes"  # noqa: F821
-run([py, "-c", "from PIL import Image, ImageOps; Image.MAX_IMAGE_PIXELS=12_000_000; "
-     "im=Image.open(" + repr(str(inputs[0])) + "); assert im.format in ('PNG','JPEG','WEBP'); "
-     "ImageOps.exif_transpose(im).convert('RGB').save(" + repr(str(out / "source.png")) + ")"])
+# F01.01 shared intake rules (forge_image.py), the same the Forge server applied.
+run([py, forge / "forge_image.py", inputs[0], out / "source.png"])
 run([py, forge / "forge_mask.py", out / "source.png", base / "rgba.png", "--sam2-checkpoint", checkpoint],
     timeout=1800)
 # bfloat16 autocast only helps with native AMX/AVX512-BF16; otherwise keep float32.

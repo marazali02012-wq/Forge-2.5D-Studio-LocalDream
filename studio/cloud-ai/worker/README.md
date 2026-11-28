@@ -25,9 +25,15 @@ API (Authorization: Bearer <FORGE_ACCESS_TOKEN>; Origin must be in ALLOWED_ORIGI
 
 | Request | Result |
 | --- | --- |
-| `POST /v1/jobs` (PNG/JPEG/WebP body, <= 10 MB) | `202` new job or `200` existing job `{id, state, message}` |
+| `POST /v1/jobs` (PNG/JPEG/WebP body, <= 5 MiB, F01.01 intake rules) | `202` new job or `200` existing job `{id, state, message}`; a refused image gets `400`/`413`/`415` with a Turkish `error` and an intake `code` |
 | `GET /v1/jobs/<id>` | advances one step: `dataset`, `submitted`, `running`, `verifying`, `ready`, `rejected`, `error` |
 | `GET /v1/jobs/<id>/model` | `model/gltf-binary` when `ready` |
+
+The Worker applies the F01.01 checks a file header can answer (type, declared type,
+size, dimensions, animation) before any Kaggle call. The checks that need a full
+decode (truncated file, fully transparent, single colour) run in the Kaggle session
+with `forge_image.py`; such an image ends the session as `error` without a model and
+the editor sees the generic job error, not the specific reason.
 
 Tests without any account: `python studio/cloud-ai/worker/bundle_kernel.py --check`
 and `node verification/f01/worker_qa.mjs`.
