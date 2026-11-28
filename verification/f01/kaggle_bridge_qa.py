@@ -165,13 +165,37 @@ class BridgeTest(unittest.TestCase):
             with self.subTest(paid=value):
                 simulate("COMPLETE", {**baseline, "isPayToScaleEnabled": value})
                 self.assertFalse(provider.admission())
-        # Live 2026-11-28 reply shape: the default False is omitted by kagglesdk.
+        # Live 2026-11-28 reply shape omits the flag. Absent means UNKNOWN: no
+        # GPU allocation without an explicit false or a fresh human attestation.
         simulate("COMPLETE", baseline)
+        self.assertFalse(provider.admission())
+        import datetime
+        today = datetime.date.today()
+        for attestation, expected in (
+            (f"no-paid-scaling:{today.isoformat()}", True),
+            (f"no-paid-scaling:{(today - datetime.timedelta(days=30)).isoformat()}", True),
+            (f"no-paid-scaling:{(today - datetime.timedelta(days=31)).isoformat()}", False),
+            (f"no-paid-scaling:{(today + datetime.timedelta(days=1)).isoformat()}", False),
+            ("no-paid-scaling:2026-13-40", False), ("yes", False), ("", False), (None, False),
+        ):
+            with self.subTest(attestation=attestation):
+                provider.attestation = attestation
+                simulate("COMPLETE", baseline)
+                self.assertIs(provider.admission(), expected)
+        provider.attestation = f"no-paid-scaling:{today.isoformat()}"
+        for value in (True, None, 0, "false"):
+            with self.subTest(attested_but_paid=value):
+                simulate("COMPLETE", {**baseline, "isPayToScaleEnabled": value})
+                self.assertFalse(provider.admission())  # attestation never overrides a value
+        simulate("COMPLETE", {**baseline, "isPayToScaleEnabled": False})
         self.assertTrue(provider.admission())
+        simulate("COMPLETE", {**baseline, "timeUsed": "100801s"})
+        self.assertFalse(provider.admission())          # < 2 GPU sessions of free quota left
         simulate("COMPLETE", {"timeUsed": "4200s"})
         self.assertFalse(provider.admission())
         simulate("COMPLETE", None)
         self.assertFalse(provider.admission())
+        provider.attestation = None
         for state in ("QUEUED", "RUNNING", "CANCEL_REQUESTED", 0, "UNKNOWN"):
             simulate(state, {**baseline, "isPayToScaleEnabled": False})
             self.assertFalse(provider.admission())

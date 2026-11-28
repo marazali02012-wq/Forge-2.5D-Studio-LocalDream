@@ -90,6 +90,7 @@ any GPU:
 | `FORGE_SAM2_CHECKPOINT` | Optional SAM2.1 tiny checkpoint (SHA-256 `7402e0d8…`) for occluder bridging |
 | `FORGE_KAGGLE_ACCELERATOR=cpu` | Kaggle CPU session instead of T4 GPU |
 | `FORGE_KAGGLE_BF16=1` | Allow bfloat16 transformer autocast when the Kaggle CPU has AMX/AVX512-BF16 |
+| `FORGE_KAGGLE_GPU_ATTESTATION` | GPU only. Kaggle omits `isPayToScaleEnabled` when it is false, so an absent flag is treated as UNKNOWN and no GPU job starts. An operator who has checked the Kaggle account page may set `no-paid-scaling:YYYY-MM-DD` (valid for 30 days). An explicit `true`, `null` or any value other than `false` always refuses, and the free quota must cover two full GPU sessions. |
 
 The detail-preserving mask replaces upstream TripoSG preprocessing, which
 binarises RMBG-1.4 alpha with Otsu and deletes parts under 200 px (HARD10:

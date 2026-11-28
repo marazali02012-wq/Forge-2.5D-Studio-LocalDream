@@ -1,4 +1,5 @@
 """Server-only Kaggle adapter for the private F01 research worker."""
+import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -14,6 +15,8 @@ DATASETS = "datasets.DatasetApiService"
 BLOBS = "blobs.BlobApiService"
 UPLOAD_HOSTS = ("storage.googleapis.com", "www.kaggle.com", "api.kaggle.com")
 TERMINAL = {"complete", "error", "cancelled"}
+GPU_SESSION_SECONDS = 3600
+ABSENT = object()
 ENGINE_REVISION = "2c1c516d22d58db486a058d98d31bb6177344e06"
 
 
@@ -29,7 +32,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class Kaggle:
-    def __init__(self, owner, token, existing, accelerator="gpu", bf16=False):
+    def __init__(self, owner, token, existing, accelerator="gpu", bf16=False, attestation=None):
         if not re.fullmatch(r"[\w-]+", owner, re.ASCII) or not re.fullmatch(r"KGAT_[!-~]+", token):
             raise ValueError("Invalid Kaggle server configuration")
         if not re.fullmatch(r"[\w-]+", existing, re.ASCII):
@@ -38,6 +41,7 @@ class Kaggle:
             raise ValueError("Kaggle accelerator must be gpu or cpu")
         self.owner, self.token, self.existing = owner, token, existing
         self.accelerator, self.bf16 = accelerator, bool(bf16)
+        self.attestation = attestation
         self.opener = build_opener(NoRedirect())
 
     def read(self, request, limit, timeout):
@@ -97,11 +101,16 @@ class Kaggle:
         quota = self.rpc(KERNELS, "GetAcceleratorQuotaStatistics", {}).get("gpuQuota")
         if not isinstance(quota, dict) or not isinstance(quota.get("totalTimeAllowed"), str):
             return False
-        # ApiAcceleratorQuota.isPayToScaleEnabled is a non-optional bool whose
-        # default (False) kagglesdk omits. Absence in a quota reply that carries
-        # the required allowance is therefore "free only"; any explicit value
-        # other than the JSON literal false still fails closed.
-        if quota.get("isPayToScaleEnabled", False) is not False:
+        # Paid scaling must be ruled out before any GPU allocation. kagglesdk
+        # 0.1.38 omits a False isPayToScaleEnabled, but Kaggle describes pay to
+        # scale as a feature it may introduce, so an absent field is treated as
+        # UNKNOWN, never as "free". Only an explicit JSON false, or an explicit
+        # human attestation from the Kaggle account page (see below), admits.
+        paid = quota.get("isPayToScaleEnabled", ABSENT)
+        if paid is ABSENT:
+            if not self.attested():
+                return False
+        elif paid is not False:     # true, null, 0, "false" and any other value
             return False
 
         def seconds(value):
@@ -113,7 +122,21 @@ class Kaggle:
             seconds(quota.get("totalTimeAllowed")) - seconds(quota.get("timeUsed", "0s"))
             - seconds(quota.get("timeReserved", "0s"))
         )
-        return remaining >= 7200
+        # Free quota must cover two full GPU sessions (2 x 3600 s), so a job can
+        # never run beyond the free allowance even if scaling rules change.
+        return remaining >= 2 * GPU_SESSION_SECONDS
+
+    def attested(self):
+        """Operator checked the Kaggle account page: no paid scaling, recently."""
+        match = re.fullmatch(r"no-paid-scaling:(\d{4}-\d{2}-\d{2})", self.attestation or "")
+        if not match:
+            return False
+        try:
+            day = datetime.date.fromisoformat(match.group(1))
+        except ValueError:
+            return False
+        age = (datetime.date.today() - day).days
+        return 0 <= age <= 30
 
     def create_dataset(self, slug, raw, suffix):
         # Official API flow (kagglesdk 0.1.38 StartBlobUpload -> PUT -> CreateDataset).
@@ -221,7 +244,7 @@ class Kaggle:
             "enableGpu": gpu, "enableInternet": True, "enableTpu": False,
             # Live HARD10: one CPU session exceeded 4 h (clock: dense gears and
             # gaps); Kaggle allows 12 h, Forge asks for 9 h.
-            "sessionTimeoutSeconds": 3600 if gpu else 9 * 3600,
+            "sessionTimeoutSeconds": GPU_SESSION_SECONDS if gpu else 9 * 3600,
             "kernelExecutionType": "SAVE_AND_RUN_ALL",
             "datasetDataSources": [f"{self.owner}/{dataset}"],
             "kernelDataSources": [], "competitionDataSources": [], "modelDataSources": [],

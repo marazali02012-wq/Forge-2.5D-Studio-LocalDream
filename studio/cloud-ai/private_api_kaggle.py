@@ -334,6 +334,7 @@ def main():
             os.environ["FORGE_KAGGLE_OWNER"], kaggle_token,
             os.environ["FORGE_KAGGLE_EXISTING_SLUG"],
             accelerator=accelerator, bf16=os.getenv("FORGE_KAGGLE_BF16") == "1",
+            attestation=os.getenv("FORGE_KAGGLE_GPU_ATTESTATION"),
         )
         cpu = accelerator == "cpu"
         jobs = Jobs(Path(os.environ["FORGE_KAGGLE_STATE_DIR"]), provider,
