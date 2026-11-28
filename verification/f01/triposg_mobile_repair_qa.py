@@ -152,6 +152,36 @@ def without_degeneracies(part, scale):
         mrmeshnumpy.getNumpyVerts(mesh), mrmeshnumpy.getNumpyFaces(mesh.topology), process=False
     )
     if not clean(fixed) or fixed.euler_number != part.euler_number:
+        # HARD10 chair: a closed 16-face speck with two zero-area faces, where
+        # collapsing an edge would change its topology. Keep its connectivity.
+        return nudged_degeneracies(part, scale)
+    return fixed
+
+
+def nudged_degeneracies(part, scale, step=1e-6):
+    """Give zero-area faces an area by moving one vertex `step` x scale along its normal.
+
+    Connectivity is untouched, so parts and Euler number are kept exactly; the
+    surface moves by 1e-6 of the model diagonal, far below the 0.5 % gate.
+    For a collinear triple the middle vertex moves, for coincident vertices one
+    of the pair: the vertex opposite the face's longest edge in both cases.
+    """
+    vertices = np.array(part.vertices, dtype=np.float64)
+    faces = np.asarray(part.faces)
+    for _ in range(4):
+        mesh = trimesh.Trimesh(vertices, faces, process=False)
+        degenerate = np.nonzero(mesh.area_faces <= 1e-12)[0]
+        if not len(degenerate):
+            break
+        normals = mesh.vertex_normals
+        for face in degenerate:
+            corners = faces[face]
+            p = vertices[corners]
+            opposite = [np.linalg.norm(p[1] - p[2]), np.linalg.norm(p[2] - p[0]), np.linalg.norm(p[0] - p[1])]
+            vertex = corners[int(np.argmax(opposite))]
+            vertices[vertex] += normals[vertex] * step * scale
+    fixed = trimesh.Trimesh(vertices, faces, process=False)
+    if not clean(fixed) or fixed.euler_number != part.euler_number:
         raise ValueError("Degenerate faces could not be removed without a topology change")
     return fixed
 

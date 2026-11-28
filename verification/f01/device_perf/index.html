@@ -74,7 +74,7 @@
 <main>
   <header style="display:grid; gap:6px">
     <h1>Forge Cihaz Testi</h1>
-    <p class="muted">F01 mobil GLB adaylarını bu telefonda gerçek WebGL ile çizer ve kare hızını ölçer. Sonuçlar kaydedilir, böylece Forge geliştirmesinde kullanılabilir. Ekran açık kalsın, test sırasında telefonu kullanmayın.</p>
+    <p class="muted">F01 mobil GLB adaylarını bu telefonda gerçek WebGL ile çizer; kare hızı, kare süresi, yükleme süresi ve bellek ölçülür. Sonuçlar kaydedilir, böylece Forge geliştirmesinde kullanılabilir. Ekran açık kalsın; hızlı ve uzun testte telefona dokunmayın.</p>
   </header>
 
   <section class="stage" aria-label="3D çizim alanı">
@@ -83,7 +83,9 @@
   </section>
 
   <section class="controls">
-    <button id="start" class="primary" type="button">Testi başlat</button>
+    <button id="start" class="primary" type="button">Hızlı test (her model 10 sn)</button>
+    <button id="long" type="button">Uzun test (5 dk, ısınma)</button>
+    <button id="interact" type="button">Etkileşim ve indirme testi</button>
     <label class="file" for="localGlb">Telefondaki GLB ile dene<input id="localGlb" type="file" accept=".glb,model/gltf-binary"></label>
     <span class="status" id="status" role="status" aria-live="polite">Modeller yükleniyor…</span>
   </section>
@@ -92,11 +94,29 @@
     <h2>Bu çalıştırma</h2>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Model</th><th>Üçgen</th><th>Yükleme</th><th>Ort. FPS</th><th>p95 kare</th><th>&gt;33 ms</th></tr></thead>
-        <tbody id="current"><tr><td colspan="6" class="empty">Testi başlatınca her model 10 saniye çizilir; sonuçlar burada görünür.</td></tr></tbody>
+        <thead><tr><th>Model</th><th>Üçgen</th><th>Yükleme</th><th>Ort. FPS</th><th>p95 kare</th><th>&gt;33 ms</th><th>JS bellek</th><th>GPU verisi</th></tr></thead>
+        <tbody id="current"><tr><td colspan="8" class="empty">Testi başlatınca her model 10 saniye çizilir; sonuçlar burada görünür.</td></tr></tbody>
       </table>
     </div>
     <p class="device" id="device"></p>
+  </section>
+
+  <section id="interactPanel" hidden>
+    <h2>Etkileşim ve indirme</h2>
+    <p class="muted" id="interactHelp">30 saniye boyunca modeli tek parmakla döndürün, iki parmakla yakınlaştırıp uzaklaştırın. Süre bitince düzenleme ve indirme adımları açılır.</p>
+    <div class="controls" style="margin-top:10px">
+      <button id="editScale" type="button" disabled>Düzenle: %20 büyüt</button>
+      <button id="editTurn" type="button" disabled>Düzenle: 90° döndür</button>
+      <button id="export" type="button" disabled>GLB dışa aktar ve indir</button>
+    </div>
+    <p class="status" id="interactStatus" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="longPanel" hidden>
+    <h2>Uzun test (ısınma ve kararlılık)</h2>
+    <p class="muted">En ağır model 5 dakika kesintisiz çizilir. Isınma kısılması (thermal throttling) FPS'in zamanla düşmesi olarak görünür. Tarayıcı telefon sıcaklığını okuyamaz; dokunarak kontrol edip not alın.</p>
+    <svg id="spark" viewBox="0 0 300 80" role="img" aria-label="Zamana göre FPS" style="width:100%;height:96px;margin-top:8px"></svg>
+    <p class="status" id="longStatus" role="status" aria-live="polite"></p>
   </section>
 
   <section>
@@ -116,9 +136,13 @@
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 
 const $ = id => document.getElementById(id);
-const SECONDS = 10;
+// ?selftest shortens every phase for the automated page check; real tests use the full durations.
+const SELFTEST = new URLSearchParams(location.search).has('selftest');
+const SECONDS = SELFTEST ? 1 : 10;
 let models = [];
 
 const canvas = $('view');
@@ -163,6 +187,27 @@ const device = {
 };
 $('device').textContent = `${device.renderer} · ${device.cores ?? '?'} çekirdek · ${device.memoryGB ?? '?'} GB · ekran ${device.screen} @${device.dpr}x (çizim ${dpr}x) · WebGL ${device.webgl}`;
 
+// JS heap: Chrome only (performance.memory); GPU data: geometry buffers + textures with mipmaps.
+function jsHeapMB() {
+  const m = performance.memory;
+  return m ? +(m.usedJSHeapSize / 1048576).toFixed(1) : null;
+}
+function gpuDataMB(root) {
+  let bytes = 0;
+  const textures = new Set();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    for (const a of Object.values(o.geometry.attributes)) bytes += a.array.byteLength;
+    if (o.geometry.index) bytes += o.geometry.index.array.byteLength;
+    for (const m of [o.material].flat()) for (const k of ['map', 'metalnessMap', 'roughnessMap', 'normalMap']) if (m?.[k]) textures.add(m[k]);
+  });
+  for (const t of textures) if (t.image?.width) bytes += t.image.width * t.image.height * 4 * 4 / 3;
+  return +(bytes / 1048576).toFixed(1);
+}
+function overflowPx() {
+  return Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+}
+
 function show(gltf) {
   if (current) scene.remove(current);
   current = gltf.scene;
@@ -170,7 +215,7 @@ function show(gltf) {
   current.traverse(o => {
     if (!o.isMesh) return;
     if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-    o.material = new THREE.MeshStandardMaterial({color: '#cfc8bb', roughness: 0.7, side: THREE.DoubleSide});
+    if (!o.material?.map) o.material = new THREE.MeshStandardMaterial({color: '#cfc8bb', roughness: 0.7, side: THREE.DoubleSide});
     triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
   });
   const box = new THREE.Box3().setFromObject(current);
@@ -228,7 +273,7 @@ function addRow(row) {
   const tr = document.createElement('tr');
   const [cls, word] = rate(row.fps);
   const cells = [row.model, row.triangles.toLocaleString('tr-TR'), `${row.loadMs} ms`, null,
-    `${row.p95Ms} ms`, `${row.over33}`];
+    `${row.p95Ms} ms`, `${row.over33}`, row.jsHeapMB == null ? '—' : `${row.jsHeapMB} MB`, `${row.gpuDataMB} MB`];
   cells.forEach((text, i) => {
     const td = document.createElement('td');
     if (i === 3) {
@@ -249,19 +294,20 @@ async function runOne(name, bytes) {
   renderer.render(scene, camera);
   const loadMs = Math.round(performance.now() - t0);
   const result = await measure(SECONDS, name);
-  const row = {model: name, triangles, loadMs, ...result};
+  const row = {model: name, triangles, loadMs, ...result, jsHeapMB: jsHeapMB(), gpuDataMB: gpuDataMB(current)};
   addRow(row);
   return row;
 }
 
 let db = null;
-async function save(rows, kind) {
+async function save(rows, kind, extra = {}) {
   if (!db) {
     $('status').textContent = 'Sonuçlar bu görünümde kaydedilemedi (oturum açık değil). Tablodaki değerler geçerlidir.';
     return;
   }
   try {
-    await db.collection('runs').add({ts: new Date().toISOString(), kind, device, seconds: SECONDS, results: rows});
+    await db.collection('runs').add({ts: new Date().toISOString(), kind, device: {...device, overflowPx: overflowPx()},
+      seconds: SECONDS, results: rows, ...extra});
     $('status').textContent = 'Test bitti ve kaydedildi.';
   } catch (e) {
     $('status').textContent = `Sonuç kaydedilemedi (${e.code || 'hata'}). Tablodaki değerler geçerlidir.`;
@@ -274,34 +320,242 @@ async function withWakeLock(task) {
   try { return await task(); } finally { try { await lock?.release(); } catch {} }
 }
 
+async function fetchModel(m) {
+  const response = await fetch(m.file);
+  if (!response.ok) throw new Error(`${m.name} indirilemedi (HTTP ${response.status})`);
+  // Artifacts serve GLB as base64 text; decode back to the exact bytes.
+  return m.encoding === 'base64'
+    ? Uint8Array.from(atob((await response.text()).trim()), c => c.charCodeAt(0)).buffer
+    : await response.arrayBuffer();
+}
+function setBusy(on) {
+  for (const id of ['start', 'long', 'interact']) $(id).disabled = on || !models.length;
+  $('localGlb').disabled = on;
+}
+const average = values => +(values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
+
 $('start').onclick = () => withWakeLock(async () => {
-  $('start').disabled = true;
+  setBusy(true);
   $('current').textContent = '';
   const rows = [];
   try {
     for (const m of models) {
       $('status').textContent = `${m.name} ölçülüyor (${SECONDS} sn)…`;
-      const response = await fetch(m.file);
-      if (!response.ok) throw new Error(`${m.name} indirilemedi (HTTP ${response.status})`);
-      // Artifacts serve GLB as base64 text; decode back to the exact bytes.
-      const bytes = m.encoding === 'base64'
-        ? Uint8Array.from(atob((await response.text()).trim()), c => c.charCodeAt(0)).buffer
-        : await response.arrayBuffer();
-      rows.push(await runOne(m.name, bytes));
+      rows.push(await runOne(m.name, await fetchModel(m)));
     }
     await save(rows, 'forge-models');
   } catch (e) {
     $('status').textContent = `Test durdu: ${e.message || e}`;
   } finally {
-    $('start').disabled = false;
+    setBusy(false);
     $('hudModel').textContent = 'Hazır';
   }
 });
 
+// Long run: the heaviest model for 5 minutes in 10 s windows. A falling FPS
+// line is thermal throttling; the page cannot read the phone's temperature.
+const LONG_SECONDS = SELFTEST ? 20 : 300, WINDOW = SELFTEST ? 5 : 10;
+function drawSpark(values) {
+  const svg = $('spark');
+  svg.textContent = '';
+  const top = Math.max(60, ...values);
+  const ns = 'http://www.w3.org/2000/svg';
+  for (const fps of [30, 60]) {
+    const y = 78 - (fps / top) * 74;
+    const line = document.createElementNS(ns, 'line');
+    Object.entries({x1: 0, x2: 300, y1: y, y2: y, stroke: 'currentColor', 'stroke-opacity': 0.25, 'stroke-dasharray': '3 3'})
+      .forEach(([k, v]) => line.setAttribute(k, v));
+    const label = document.createElementNS(ns, 'text');
+    Object.entries({x: 2, y: y - 2, 'font-size': 9, fill: 'currentColor', 'fill-opacity': 0.6}).forEach(([k, v]) => label.setAttribute(k, v));
+    label.textContent = `${fps} FPS`;
+    svg.append(line, label);
+  }
+  const path = document.createElementNS(ns, 'polyline');
+  const step = 300 / Math.max(1, LONG_SECONDS / WINDOW - 1);
+  path.setAttribute('points', values.map((v, i) => `${(i * step).toFixed(1)},${(78 - (v / top) * 74).toFixed(1)}`).join(' '));
+  Object.entries({fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2}).forEach(([k, v]) => path.setAttribute(k, v));
+  svg.append(path);
+}
+
+$('long').onclick = () => withWakeLock(async () => {
+  setBusy(true);
+  $('longPanel').hidden = false;
+  const battery = await navigator.getBattery?.().catch(() => null) ?? null;
+  const batteryNow = () => battery ? {level: battery.level, charging: battery.charging} : null;
+  const batteryStart = batteryNow();
+  try {
+    const m = [...models].sort((a, b) => b.triangles - a.triangles)[0];
+    $('longStatus').textContent = `${m.name} yükleniyor…`;
+    const t0 = performance.now();
+    const triangles = show(await new GLTFLoader().parseAsync(await fetchModel(m), ''));
+    const loadMs = Math.round(performance.now() - t0);
+    const windows = [];
+    let hidden = false;
+    const onHide = () => { if (document.hidden) hidden = true; };
+    document.addEventListener('visibilitychange', onHide);
+    try {
+      for (let i = 0; i < LONG_SECONDS / WINDOW; i++) {
+        const r = await measure(WINDOW, `${m.name} · ${(i + 1) * WINDOW} sn`);
+        if (hidden) throw new Error('sayfa arka plana geçti, ölçüm geçersiz');
+        windows.push(r.fps);
+        drawSpark(windows);
+        $('longStatus').textContent = `${(i + 1) * WINDOW} / ${LONG_SECONDS} sn · son pencere ${r.fps} FPS`;
+      }
+    } finally {
+      document.removeEventListener('visibilitychange', onHide);
+    }
+    const first = average(windows.slice(0, 3)), last = average(windows.slice(-3));
+    const summary = {model: m.name, triangles, loadMs, windowSeconds: WINDOW, windows, firstFps: first, lastFps: last,
+      dropPct: +((1 - last / first) * 100).toFixed(1), minFps: Math.min(...windows),
+      jsHeapMB: jsHeapMB(), gpuDataMB: gpuDataMB(current), battery: {start: batteryStart, end: batteryNow()}};
+    $('longStatus').textContent = `İlk 30 sn ${first} FPS → son 30 sn ${last} FPS (%${summary.dropPct} düşüş), en düşük pencere ${summary.minFps} FPS.`;
+    await save([summary], 'long-run');
+  } catch (e) {
+    $('longStatus').textContent = `Uzun test durdu: ${e.message || e}`;
+  } finally {
+    setBusy(false);
+    $('hudModel').textContent = 'Hazır';
+  }
+});
+
+// Interaction: touch rotate / pinch zoom for 30 s (frame times only while a
+// finger is down or just lifted), then two real edits and a GLB export that is
+// parsed back before it is offered as a download (zip: .glb is not an allowed
+// download type here).
+let session = null;
+const INTERACT_SECONDS = SELFTEST ? 3 : 30;
+$('interact').onclick = () => withWakeLock(async () => {
+  setBusy(true);
+  $('interactPanel').hidden = false;
+  for (const id of ['editScale', 'editTurn', 'export']) $(id).disabled = true;
+  let controls = null;
+  try {
+    const m = models[0];
+    $('interactStatus').textContent = `${m.name} yükleniyor…`;
+    const triangles = show(await new GLTFLoader().parseAsync(await fetchModel(m), ''));
+    controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    let pointers = 0, lastInput = -1e9, rotate = 0, pinch = 0;
+    const down = () => { pointers++; lastInput = performance.now(); if (pointers === 1) rotate++; if (pointers === 2) pinch++; };
+    const up = () => { pointers = Math.max(0, pointers - 1); lastInput = performance.now(); };
+    const move = () => { if (pointers) lastInput = performance.now(); };
+    const wheel = () => { lastInput = performance.now(); pinch++; };
+    const listeners = [['pointerdown', down], ['pointerup', up], ['pointercancel', up], ['pointermove', move], ['wheel', wheel]];
+    listeners.forEach(([type, fn]) => canvas.addEventListener(type, fn, {passive: true}));
+    const startDistance = camera.position.distanceTo(controls.target);
+    let near = startDistance, far = startDistance;
+    const deltas = [];
+    await new Promise(resolve => {
+      const start = performance.now();
+      let last = null;
+      function frame(t) {
+        controls.update();
+        renderer.render(scene, camera);
+        const distance = camera.position.distanceTo(controls.target);
+        near = Math.min(near, distance); far = Math.max(far, distance);
+        if (last !== null && (pointers > 0 || t - lastInput < 150)) deltas.push(t - last);
+        last = t;
+        const left = Math.max(0, INTERACT_SECONDS - (t - start) / 1000);
+        $('hudFps').textContent = deltas.length ? `${(1000 / average(deltas.slice(-30))).toFixed(0)} FPS` : '— FPS';
+        $('interactStatus').textContent = `Kalan ${left.toFixed(0)} sn · etkileşimli kare ${deltas.length}`;
+        if (left > 0) requestAnimationFrame(frame); else resolve();
+      }
+      $('hudModel').textContent = `${m.name} · elle`;
+      requestAnimationFrame(frame);
+    });
+    listeners.forEach(([type, fn]) => canvas.removeEventListener(type, fn));
+    const sorted = [...deltas].sort((a, b) => a - b);
+    session = {model: m.name, triangles, rotateGestures: rotate, zoomGestures: pinch,
+      zoomRange: +(far / near).toFixed(2), interactiveFrames: deltas.length, edits: [],
+      fps: deltas.length ? +(1000 / average(deltas)).toFixed(1) : null,
+      p95Ms: deltas.length ? +sorted[Math.floor(0.95 * (sorted.length - 1))].toFixed(1) : null,
+      worstMs: deltas.length ? +sorted[sorted.length - 1].toFixed(1) : null};
+    $('interactStatus').textContent = deltas.length
+      ? `Etkileşimde ${session.fps} FPS, p95 ${session.p95Ms} ms (${rotate} döndürme, ${pinch} yakınlaştırma). Şimdi düzenleyip indirin.`
+      : 'Dokunma algılanmadı; ölçüm yok. Yine de düzenleme ve indirme adımları denenebilir.';
+    for (const id of ['editScale', 'editTurn', 'export']) $(id).disabled = false;
+  } catch (e) {
+    $('interactStatus').textContent = `Etkileşim testi durdu: ${e.message || e}`;
+  } finally {
+    controls?.dispose();
+    setBusy(false);
+    $('hudModel').textContent = 'Hazır';
+  }
+});
+
+function edit(name, fn) {
+  if (!session || !current) return;
+  fn(current);
+  renderer.render(scene, camera);
+  session.edits.push(name);
+  $('interactStatus').textContent = `Düzenlendi: ${session.edits.join(', ')}`;
+}
+$('editScale').onclick = () => edit('scale x1.2', o => o.scale.multiplyScalar(1.2));
+$('editTurn').onclick = () => edit('rotate 90', o => { o.rotation.x += Math.PI / 2; });
+
+const CRC = new Uint32Array(256).map((_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function zipStore(name, data) {
+  // Single stored (uncompressed) entry: the GLB inside is byte-identical.
+  const file = new TextEncoder().encode(name), crc = crc32(data), size = data.length;
+  const local = new DataView(new ArrayBuffer(30));
+  [[0, 0x04034b50, 4], [4, 20, 2], [8, 0, 2], [12, 0x21, 2], [14, crc, 4], [18, size, 4], [22, size, 4], [26, file.length, 2]]
+    .forEach(([at, v, n]) => n === 4 ? local.setUint32(at, v, true) : local.setUint16(at, v, true));
+  const central = new DataView(new ArrayBuffer(46));
+  [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [14, 0x21, 2], [16, crc, 4], [20, size, 4], [24, size, 4], [28, file.length, 2], [42, 0, 4]]
+    .forEach(([at, v, n]) => n === 4 ? central.setUint32(at, v, true) : central.setUint16(at, v, true));
+  const end = new DataView(new ArrayBuffer(22));
+  const centralOffset = 30 + file.length + size;
+  [[0, 0x06054b50, 4], [8, 1, 2], [10, 1, 2], [12, 46 + file.length, 4], [16, centralOffset, 4]]
+    .forEach(([at, v, n]) => n === 4 ? end.setUint32(at, v, true) : end.setUint16(at, v, true));
+  return new Blob([local, file, data, central, file, end], {type: 'application/zip'});
+}
+
+$('export').onclick = async () => {
+  if (!session || !current) return;
+  $('export').disabled = true;
+  try {
+    const t0 = performance.now();
+    const glb = await new GLTFExporter().parseAsync(current, {binary: true});
+    const exportMs = Math.round(performance.now() - t0);
+    const back = await new GLTFLoader().parseAsync(glb.slice(0), '');
+    let triangles = 0;
+    back.scene.traverse(o => { if (o.isMesh) triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+    session.export = {exportMs, bytes: glb.byteLength, reimportTriangles: triangles, reimportMatches: triangles === session.triangles};
+    const downloads = await window.claude?.use?.('downloads') ?? null;
+    if (!downloads) {
+      session.export.download = 'unavailable';
+      $('interactStatus').textContent = `GLB ${(glb.byteLength / 1048576).toFixed(2)} MB, ${exportMs} ms içinde üretildi ve geri okundu (${triangles.toLocaleString('tr-TR')} üçgen). Bu görünümde indirme yok.`;
+    } else {
+      try {
+        await downloads.save({filename: 'forge-cihaz-testi-glb.zip', data: zipStore('forge-cihaz-testi.glb', new Uint8Array(glb))});
+        session.export.download = 'saved';
+        $('interactStatus').textContent = `GLB ${(glb.byteLength / 1048576).toFixed(2)} MB (${exportMs} ms) geri okundu ve zip içinde indirildi.`;
+      } catch (e) {
+        session.export.download = e?.code || 'error';
+        $('interactStatus').textContent = `GLB üretildi ve geri okundu; indirme yapılmadı (${session.export.download}).`;
+      }
+    }
+    await save([session], 'interaction');
+  } catch (e) {
+    $('interactStatus').textContent = `Dışa aktarma başarısız: ${e.message || e}`;
+  } finally {
+    $('export').disabled = false;
+  }
+};
+
 $('localGlb').onchange = () => withWakeLock(async () => {
   const file = $('localGlb').files[0];
   if (!file) return;
-  $('start').disabled = true;
+  setBusy(true);
   try {
     $('status').textContent = `${file.name} ölçülüyor (dosya telefondan çıkmaz)…`;
     const row = await runOne('Yerel dosya', await file.arrayBuffer());
@@ -309,7 +563,7 @@ $('localGlb').onchange = () => withWakeLock(async () => {
   } catch (e) {
     $('status').textContent = `Dosya açılamadı: ${e.message || e}`;
   } finally {
-    $('start').disabled = false;
+    setBusy(false);
     $('localGlb').value = '';
   }
 });
@@ -352,11 +606,11 @@ async function boot() {
   resize();
   try {
     models = await (await fetch('models/manifest.json')).json();
-    $('status').textContent = `${models.length} model hazır. Testi başlatın.`;
+    $('status').textContent = `${models.length} model hazır. Bir test seçin.`;
   } catch {
     $('status').textContent = 'Model listesi yüklenemedi. Telefondaki bir GLB ile deneyebilirsiniz.';
-    $('start').disabled = true;
   }
+  setBusy(false);
   db = await window.claude?.use?.('db') ?? null;
   if (!db) return;
   const timer = setTimeout(() => {
