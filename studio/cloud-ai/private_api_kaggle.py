@@ -27,7 +27,9 @@ MAX_WAIT = 3 * 3600
 # A private Kaggle CPU session ran 3.5-4+ h (live HARD10, 2026-11-28) under a
 # 9 h session limit, so its jobs are not reported as timed out before that.
 KAGGLE_CPU_WAIT = 10 * 3600
-QA = ROOT.parent.parent / "verification/f01/triposg_mobile_repair_qa.py"
+# Permissive (OpenMesh BSD-3, VTK BSD, trimesh MIT) mobile LOD. The earlier MeshLib
+# (non-commercial licence) + PyMeshFix (AGPL-3.0) path stays as research only.
+QA = ROOT.parent.parent / "verification/f01/triposg_openmesh_lod.py"
 JOB_ROUTE = re.compile(URL + r"/([0-9a-f]{64})(/model)?")
 STATUS = {
     "waiting": "Mevcut Kaggle işi ve ücretsiz kota kontrol ediliyor.",
@@ -86,12 +88,12 @@ def mobile_model(raw, report):
         output = Path(temp) / "lod"
         # Private research only. Never install dependencies during a request.
         subprocess.run(
-            [sys.executable, str(QA), str(source), str(output), "--topology-first"],
+            [sys.executable, str(QA), str(source), str(output)],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL, timeout=300, check=True,
             env={key: value for key, value in os.environ.items() if not key.endswith(("_KEY", "_TOKEN"))},
         )
-        if json.loads((output / "report.json").read_text()).get("geometry_gate_passed") is not True:
+        if json.loads((output / "report.json").read_text()).get("candidate_gate_passed") is not True:
             raise ValueError("Mobile geometry gate rejected model")
         model = output / "candidate.glb"
         if not 28 <= model.stat().st_size <= 8_000_000:

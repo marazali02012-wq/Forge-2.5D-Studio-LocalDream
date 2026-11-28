@@ -13,9 +13,17 @@ The previous TripoSR, rig, text and photo endpoints use the same existing handle
 Run `python studio/cloud-ai/private_api_kaggle.py` from a full checkout on Linux.
 Use a single server with a private persistent SQLite directory on a local
 filesystem. Place it behind HTTPS and restrict allowed origins to the editor host.
-The runtime needs Pillow, Kaggle CLI 2.2.5 and the existing mobile QA Python
-dependencies (NumPy, SciPy, trimesh, VTK, PyMeshFix 0.18.1 and MeshLib 3.2.0.75).
-Enable only for private research. The Kaggle kernel uses RMBG-1.4 research weights.
+The runtime needs Pillow and the mobile conversion dependencies: NumPy, SciPy,
+trimesh 4.5.3, VTK 9.3.1, OpenMesh 1.2.1 (BSD-3-Clause, built from the PyPI
+sdist with CMake) plus Node.js with gltf-validator 2.0.0-dev.3.10 for the
+Khronos check inside the gate. The mobile conversion
+(`verification/f01/triposg_openmesh_lod.py`) no longer needs MeshLib
+(non-commercial licence) or PyMeshFix (AGPL-3.0); the earlier
+`triposg_mobile_repair_qa.py` remains a research comparison only. If Node or the
+validator is missing the gate fails closed and no model is delivered.
+The Kaggle CPU kernel uses BiRefNet (MIT) for the subject mask; the GPU kernel
+still uses TripoSG's official RMBG-1.4 preprocessing (non-commercial weights) and
+is research only.
 
 | Server setting | Purpose |
 | --- | --- |
