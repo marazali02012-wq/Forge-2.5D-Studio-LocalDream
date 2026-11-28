@@ -35,7 +35,7 @@
     const c=new AbortController(),timer=setTimeout(()=>c.abort(),330000);
     try{
      const res=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':f.type},body:f,signal:c.signal,redirect:'error',cache:'no-store'});
-     if(!res.ok){const d=await res.json().catch(()=>({}));throw Error(errors[res.status]||(res.status===422?d.error:null)||'Üretim başarısız: HTTP '+res.status)}
+     if(!res.ok){const d=await res.json().catch(()=>({}));throw Error((res.status===400&&typeof d.code==='string'&&typeof d.error==='string'?d.error:null)||errors[res.status]||(res.status===422?d.error:null)||'Üretim başarısız: HTTP '+res.status)}
      const n=Number(res.headers.get('Content-Length'));if(res.headers.get('Content-Type')?.split(';')[0]!=='model/gltf-binary'||!Number.isFinite(n)||n<28||n>8e6)throw Error('Geçersiz GLB yanıtı');
      const ab=await res.arrayBuffer();if(ab.byteLength!==n)throw Error('Eksik GLB');
      parseForgeAiGLB(ab);

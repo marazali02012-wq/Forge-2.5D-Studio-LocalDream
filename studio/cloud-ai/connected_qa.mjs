@@ -78,7 +78,8 @@ try{
   batch.downloads.push({name,bytes:bytes.length,errors:v.issues.numErrors,warnings:v.issues.numWarnings});
  }
  assert.notDeepEqual(fs.readFileSync(dir+'/f01-batch-1-chair.glb'),fs.readFileSync(dir+'/f01-batch-3-teapot.glb'));
- assert.ok((await page.locator('#forgeBatchResults').innerText()).includes('Geçersiz veya boş görsel'));
+ // F01.01: the server's intake reason (not a generic text) reaches the batch list.
+ assert.ok((await page.locator('#forgeBatchResults').innerText()).includes('invalid.png — Yalnız PNG, JPEG veya WebP kabul ediliyor.'));
  assert.equal(await page.locator('#forgeBatchChoose').innerText(),'Görselleri seç');
  await page.screenshot({path:dir+'/f01-batch-results.png'});
  // A real generation starts, then stop must prevent the second POST.
