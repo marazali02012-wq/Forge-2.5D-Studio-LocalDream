@@ -155,7 +155,11 @@ def main():
     ap.add_argument("--guidance", type=float, default=7.0)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--depth", type=int, default=9)
-    ap.add_argument("--dense-depth", type=int, default=8, help="Upstream default 8; lower only for smoke tests")
+    # 7 = 128^3 dense grid + bands at 256 and 512. From the same latents it gave
+    # byte-identical GLBs to upstream's 8 on the HARD10 bicycle (thin spokes,
+    # 0b24f7e8...) and clock (widest band, a7e8ce03...); extraction -55 % / -31 %.
+    ap.add_argument("--dense-depth", type=int, default=7,
+                    help="Dense octree depth before band refinement (upstream 8; 7 verified identical)")
     ap.add_argument("--bf16-transformer", action="store_true",
                     help="Run only the flow transformer under CPU bfloat16 autocast (AMX); VAE and extraction stay float32")
     ap.add_argument("--bf16-decoder", action="store_true",

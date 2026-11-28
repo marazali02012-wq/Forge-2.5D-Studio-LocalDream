@@ -103,3 +103,23 @@ kullanması.
 | PMP Library | MIT ([lisans](https://github.com/pmp-library/pmp-library/blob/main/LICENSE.txt)) | Olası yerel yeniden üçgenleme adayı. Bu turda çalıştırılmadı. |
 
 Mevcut araştırma yolundaki [MeshLib ticari lisans şartı](https://meshlib.io/documentation/License.html) ve [PyMeshFix 0.18.1 AGPLv3](https://pypi.org/project/pymeshfix/0.18.1/) nedeniyle yeni aday ayrı bir komut olarak durur. Ticari dağıtıma kabul için motor ve tüm çalışma zamanı bağımlılıkları ayrıca gözden geçirilmeli. Bu ölçümde kesişim teşhisi ortak köşe indeksi olmayan üçgen çiftlerini kapsar. Yayımlanmış tam topoloji kabulünün yerine geçmez.
+
+## 6. TripoSG CPU hızı: darboğaz ölçümü ve kalite kaybısız kazanç (2026-11-28)
+
+Aşamalar ayrı ölçüldü (aynı girdi, tohum 42, 50 adım, float32; "sunucu" = bu oturumun 4 vCPU'su):
+
+| Aşama | Sunucu, bisiklet | Kaggle CPU, sandalye | Not |
+| --- | --- | --- | --- |
+| Ağırlık yükleme | 0,3-0,5 sn | ~4 dk kurulum (venv, paketler, ağırlık indirme) | Sunucuda ağırlıklar yerel; Kaggle'da her oturum yeniden indiriyor |
+| Difüzyon (50 adım, CFG) | 1.654 sn | 5.070 sn | Toplam sürenin ~%45'i; kalite koruyan hızlandırma için bf16 A/B sürüyor |
+| Yoğun ızgara 256³ (16,8 M sorgu) | 1.145 sn | 4.394 sn | **Gereksiz hesap**: çoğu nokta yüzeyden uzak |
+| İnce bant 512 | 497 sn (7,2 M sorgu) | 2.099 sn (8,1 M) | Yüzey yakınında, gerekli |
+
+Hiyerarşik çıkarım A/B, aynı gizli temsilden (difüzyon tekrar edilmedi): 128³ yoğun ızgara + 256 ve 512 bantları.
+
+| Vaka | 256³ (upstream) | 128³ + 2 bant | Çıktı |
+| --- | --- | --- | --- |
+| Bisiklet (ince ispitler) | 1.642 sn | 743 sn (−%55) | **Bayt düzeyinde aynı GLB** (`0b24f7e8…`) |
+| Saat (en geniş bant, 18 M sorgu) | 2.364 sn | 1.637 sn (−%31) | **Bayt düzeyinde aynı GLB** (`a7e8ce03…`) |
+
+Bu nedenle `triposg_cpu.py` varsayılanı `--dense-depth 7` oldu (sunucu, Kaggle CPU oturumu ve Worker paketi aynı dosyayı kullanıyor). Kalite değişmediği için sınırlar ve kapılar aynen geçerli. Tahmini toplam: sunucuda bisiklet ~55 → ~40 dk; Kaggle CPU'da yoğun ızgaradan oturum başına ~1 saat tasarruf. Toplu üretim: Kaggle CPU oturumları kuyruksuz ve paralel (hesap başına eşzamanlı sınır Kaggle'a bağlı); ağırlıkların Kaggle veri kümesi olarak tekrar kullanımı kurulumdan ~3 dk kazandırır, henüz uygulanmadı. GPU (Kaggle T4, ~3 dk) ücretli ölçekleme belirsizliği nedeniyle kapalı; ZeroGPU ücretsiz kotası günde 5 dk ve kuyruğu garanti değil (2026-11-28 23:05 TSİ denemesinde "60 sn içinde GPU yok").
