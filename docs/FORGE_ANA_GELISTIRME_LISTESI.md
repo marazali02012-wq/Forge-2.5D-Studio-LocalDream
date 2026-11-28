@@ -36,6 +36,29 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 - Kapanış: daha önce görülmemiş çeşitli görüntüler (örn. oturan insan, hayvan, eşya, mekanik nesne, çok nesneli sahne) gerçek statik GLB üretir; örnekler kalıp olmaz. Geometri, siluet, hacim, ön/arka/yan görseller, yeniden içe aktarma, geçerli GLB ve üretim süresi ölçülür. Çok nesneli ayrıştırma F02/F03 kabulüdür, F01'de zorunlu değildir. Kapsamda desteklenemeyen bir giriş tipi varsa açık engel olarak kaydedilir, kullanıcı karar vermeden kapanmaz.
 - Başlangıç kanıtı: R70.34 on insansı örnek geçti; genel nesne/poz kapsaması henüz doğrulanmadı. İlk iş F01.
 
+#### F01 alt görevleri (kullanıcı talimatı 2026-11-28: küçük, bağımsız, doğrulanabilir adımlar)
+
+Kurallar: aynı anda tek alt görev; önceki işler yeniden geliştirilmez, kanıtı doğrulanır; bir alt görev tamamen doğrulanmadan sıradakine geçilmez; X10, KÖK NEDEN, RED TEAM, FACT CHECK, ALT3, TEST, /GÖRSEL-DENETİM her alt görevde. İlerleme yalnız tamamlanıp doğrulanan alt görevlerden hesaplanır.
+
+| No | Alt görev | Durum (2026-11-28 denetimi) | Mevcut kanıt | Eksik |
+| --- | --- | --- | --- | --- |
+| F01.01 | Görsel yükleme ve doğrulama | **AKTİF — kısmen** | Sunucu tür/boyut/piksel/kare denetimi, `kaggle_bridge_qa` geçersiz yükleme testi, API testi 46088093473 | Kesik dosya tam çözülmeden kabul ediliyor; en küçük boyut yok; tamamen saydam/boş görsel yalnız standart API'de reddediliyor; Kaggle çekirdeği ve maske adımı RGBA'yı `convert("RGB")` ile alfa atarak dönüştürüyor (gizli renkler arka plana çıkıyor); hata mesajları genel |
+| F01.02 | Arka plan temizleme | Kısmen | BiRefNet yumuşak alfa + SAM2 köprü, `forge_mask_qa` 2/2, HARD10 maskeleri | Pazar (sahne) ve tavuskuşu (ince tüy sapları) maske kökenli kusurları açık |
+| F01.03 | Tek görselden gerçek 3D geometri | Kısmen | TripoSR CI 46087227281; TripoSG HARD10 10/10 ham GLB, Khronos 0/0 | HARD10 görsel kabulü açık (kafe masası, saat dişlileri, savaşçı yüzü) |
+| F01.04 | Yön, ölçek, merkezleme | Doğrulanmadı | Editör 5 açıyla çiziyor | Yön/ölçek/merkez için ölçülmüş kabul ölçütü ve test yok (ör. saat yandan bakıyor) |
+| F01.05 | Geometri kusurları | Kısmen | Mobil kapı: 0 açık/nonmanifold/sıfır alan, kesin kesişme 0 (9/9 HARD10) | Ham modeldeki kopuk parçalar (kafe, tavuskuşu) açık |
+| F01.06 | GLB oluşturma ve indirme | Masaüstünde doğrulandı | 9 mobil GLB Khronos 0/0 (CI), editörde indirilen GLB Khronos 0/0 (CI editör işi) | Telefonda indirme F01.14'te |
+| F01.07 | Editöre aktarma, 360° görüntüleme | Kısmen | Editörde içe aktarma, 5 sabit açı, 3 diyalog boyutu (CI) | Editörde sürükleyerek 360° döndürme testi yok |
+| F01.08 | Renk ve doku kalitesi | Açık | TRELLIS.2 dokulu aday kapıdan geçmedi | TripoSG çıktısı renksiz; dokulu yol yok |
+| F01.09 | Poligon azaltma, mobil optimizasyon | Kısmen | OpenMesh kapısı 9/9 + özel savaşçı, CI işleri | Telefonda FPS/bellek ölçülmedi |
+| F01.10 | Farklı nesne testleri | Açık | HARD10 10/10 ham | Görsel kabul açık; 50/100 başlamadı |
+| F01.11 | Toplu ve çok açılı üretim | Açık | Kaggle toplu araç | Çok açılı üretim yok |
+| F01.12 | Yazıdan 3D | Açık | Eski deneme betikleri | Kabul yok |
+| F01.13 | Güvenli canlı AI sunucu | Açık | Geçici yerel sunucu; Worker kodu ve testleri (dağıtılmadı) | Kalıcı dağıtım kullanıcı hesabı bekliyor |
+| F01.14 | Uçtan uca üretim, fiziksel Android | Açık | Realme C55 test sayfası hazır | Fiziksel test yok |
+
+Doğrulanmış tamamlanan: 1/14 (F01.06, masaüstü) → %7. Sıradaki tek iş: F01.01.
+
 ### F02 — Akıllı ayrıştırma
 - Görüntüdeki nesneleri ve 3D modeldeki anlamlı parçaları otomatik tanı; kullanıcı seçimi, fırça/maskeyle sınır düzeltme, ayrıştırma detay seviyesi ve parça etiketleri.
 - Adaylar: GeoSAM2, SAM 3D Objects, genel görüntü segmentasyonu + TripoSR, PartCrafter. 2D maske yalnız ara çıktı.
