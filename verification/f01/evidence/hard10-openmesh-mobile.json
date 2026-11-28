@@ -536,12 +536,12 @@
   },
   "portal": {
    "raw_glb_sha256": "82f5982732b13fc65398fdd742fa700c281188ab8b46344b0d83d1279c3c375e",
-   "mobile_glb_sha256": "63b7b3e891b5f8d8763201f8eac27089d47ffaba990841c4acd5661a30128429",
+   "mobile_glb_sha256": "8495e184be98d71e5ec3e9109f0a78e9f3520d60b3c61a2bacbf6647aefa7ade",
    "source_triangles": 1942626,
    "source_parts": 247,
-   "triangles": 58676,
-   "vertices": 29156,
-   "bytes": 1404936,
+   "triangles": 58946,
+   "vertices": 29291,
+   "bytes": 1411416,
    "boundary_edges": 0,
    "nonmanifold_edges": 0,
    "zero_area_faces": 0,
@@ -549,14 +549,14 @@
    "parts_kept": true,
    "euler_kept": true,
    "vertex_samples": {
-    "p99_pct": 0.0677654900081341,
+    "p99_pct": 0.06766442927535372,
     "max_pct": 0.2336402319450212
    },
    "surface_samples": {
-    "p99_pct": 0.07101640020784075,
+    "p99_pct": 0.07140587677811785,
     "max_pct": 0.3012487033486837
    },
-   "area_change_pct": 0.1993509160587048,
+   "area_change_pct": 0.19755413511662878,
    "raw_defects": {
     "boundary_edges": 0,
     "nonmanifold_edges": 0,
@@ -573,11 +573,12 @@
    "budget_attempts": [
     {
      "budget": 58500,
-     "triangles": 58676,
-     "vertices": 29156
+     "hausdorff_pct": 0.3,
+     "triangles": 58946,
+     "vertices": 29291
     }
    ],
-   "elapsed_seconds": 126.9,
+   "elapsed_seconds": 74.9,
    "candidate_gate_passed": true,
    "khronos": [
     0,
@@ -599,21 +600,8 @@
        0
       ]
      },
+     "stricter_decimation": null,
      "escalated_share": null,
-     "speck_repair": null,
-     "crossings": 0
-    },
-    {
-     "part": 28,
-     "raw_triangles": 5544,
-     "triangles": 376,
-     "refine": {
-      "splits": 0,
-      "crossings_per_round": [
-       0
-      ]
-     },
-     "escalated_share": 376,
      "speck_repair": null,
      "crossings": 0
     },
@@ -628,6 +616,7 @@
        0
       ]
      },
+     "stricter_decimation": null,
      "escalated_share": null,
      "speck_repair": null,
      "crossings": 0
@@ -637,6 +626,7 @@
      "raw_triangles": 16,
      "triangles": 16,
      "refine": null,
+     "stricter_decimation": null,
      "escalated_share": null,
      "speck_repair": {
       "searched_lift": true,
@@ -645,9 +635,185 @@
      "crossings": 0
     }
    ]
+  },
+  "cafe": {
+   "raw_glb_sha256": "88639ba2c0ead3494de74e2553d4de7a27df7c10efd2a2101cf00be8777045df",
+   "mobile_glb_sha256": "2e9d73bf20b142aab99f166ee65d056a61960eba9af3394db5264a9fce0a52aa",
+   "source_triangles": 1667972,
+   "source_parts": 483,
+   "triangles": 58872,
+   "vertices": 29940,
+   "bytes": 1426068,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "zero_area_faces": 0,
+   "closed_surface": true,
+   "parts_kept": true,
+   "euler_kept": true,
+   "vertex_samples": {
+    "p99_pct": 0.06580970271002365,
+    "max_pct": 0.12782109075805703
+   },
+   "surface_samples": {
+    "p99_pct": 0.07173846009078097,
+    "max_pct": 0.332162307921454
+   },
+   "area_change_pct": 0.2643897250821481,
+   "raw_defects": {
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "zero_area_faces": 105
+   },
+   "repair_totals": {
+    "collapsed": 8,
+    "flipped": 98,
+    "nudged": 4
+   },
+   "vtk_candidate_crossings": 35,
+   "intersecting_pairs_without_shared_vertices": 0,
+   "normals_from_largest_face": 6,
+   "budget_attempts": [
+    {
+     "budget": 58500,
+     "hausdorff_pct": 0.3,
+     "triangles": 58832,
+     "vertices": 29920
+    },
+    {
+     "budget": 58500,
+     "hausdorff_pct": 0.18,
+     "triangles": 58872,
+     "vertices": 29940
+    }
+   ],
+   "elapsed_seconds": 154.0,
+   "candidate_gate_passed": true,
+   "khronos": [
+    0,
+    0
+   ],
+   "previous_meshlib_mobile_exact_crossings": 212,
+   "parts_detail": [
+    {
+     "part": 1,
+     "raw_triangles": 1024822,
+     "triangles": 30166,
+     "refine": {
+      "splits": 13,
+      "crossings_per_round": [
+       6,
+       2,
+       0
+      ]
+     },
+     "stricter_decimation": true,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 62,
+     "raw_triangles": 276,
+     "triangles": 60,
+     "refine": {
+      "splits": 3,
+      "crossings_per_round": [
+       2,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 82,
+     "raw_triangles": 612254,
+     "triangles": 18062,
+     "refine": {
+      "splits": 19,
+      "crossings_per_round": [
+       7,
+       3,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 85,
+     "raw_triangles": 52,
+     "triangles": 52,
+     "refine": {
+      "splits": 2,
+      "crossings_per_round": [
+       1,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 89,
+     "raw_triangles": 756,
+     "triangles": 72,
+     "refine": {
+      "splits": 2,
+      "crossings_per_round": [
+       1,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 103,
+     "raw_triangles": 944,
+     "triangles": 244,
+     "refine": {
+      "splits": 14,
+      "crossings_per_round": [
+       6,
+       6,
+       2,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 193,
+     "raw_triangles": 236,
+     "triangles": 64,
+     "refine": {
+      "splits": 6,
+      "crossings_per_round": [
+       2,
+       2,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    }
+   ]
   }
  },
- "cafe": "Pending: rerun after a concurrent TripoSG process (memory) finished; the committed cafe-mobile.glb is still the earlier MeshLib output with 212 exact crossings and is not accepted.",
  "editor": {
   "chair": {
    "renderedTriangles": 58510,
@@ -670,11 +836,24 @@
     0
    ],
    "jsErrors": 0
+  },
+  "cafe": {
+   "renderedTriangles": 58872,
+   "angles": 5,
+   "dialogSizes": 3,
+   "translationEdited": true,
+   "downloadedKhronos": [
+    0,
+    0
+   ],
+   "jsErrors": 0
   }
  },
  "visual_review": {
   "chair": "Back carving, crest, arms, legs and seat match the raw model from all five angles; only fine relief is slightly softened.",
   "market": "Matches the raw model; the missing stall and produce come from the subject mask (see hard10-market-mask-rootcause.jpg), not from the reduction.",
-  "others": "Bicycle spokes and basket, peacock fan, dragon wings and tail, clock bell/door/dial, armor, portal spires kept; no hole or tear added by the reduction (hard10-openmesh-mobile-overview.jpg)."
- }
+  "others": "Bicycle spokes and basket, peacock fan, dragon wings and tail, clock bell/door/dial, armor, portal spires kept; no hole or tear added by the reduction (hard10-openmesh-mobile-overview.jpg).",
+  "cafe": "Seated person, table top and cup match the raw model from all five angles; the detached pieces under the table and the missing legs are already in the raw model (generation/mask), not added by the reduction (hard10-cafe-portal-openmesh.jpg)."
+ },
+ "refinement_guard": "Unguarded refinement diverged on the cafe's 1,024,822-face part (5 -> 7,176 -> 291,413 crossings, memory exhausted); refinement now restores its best state on divergence, retries that part once with half the normal deviation and Hausdorff bound, and the whole model is rebuilt with a tighter Hausdorff bound (0.3 -> 0.18 %) if the sampled deviation misses the gate. Limits unchanged."
 }

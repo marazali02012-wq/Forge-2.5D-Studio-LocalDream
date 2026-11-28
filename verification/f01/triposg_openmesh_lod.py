@@ -38,6 +38,7 @@ import io
 import json
 from pathlib import Path
 import subprocess
+import sys
 import time
 
 import numpy as np
@@ -49,6 +50,10 @@ from triposg_permissive_lod import closed_surface, intersections_without_shared_
 
 HERE = Path(__file__).resolve().parent
 ZERO_AREA = 1e-12
+
+
+def log(message):
+    print(f"[lod {time.strftime('%H:%M:%S')}] {message}", file=sys.stderr, flush=True)
 
 
 def to_openmesh(part):
@@ -441,14 +446,31 @@ class RawSurface:
         return q[int(np.argmin(d2))]
 
 
-def refine_crossings(mesh, raw, scale, rounds=8):
-    """Split the longest edge of each crossing triangle and put the new vertex on the raw surface."""
+def refine_crossings(mesh, raw, scale, tolerance, rounds=8):
+    """Split the longest edge of each crossing triangle and put the new vertex on the raw surface.
+
+    Returns (mesh, info). Stops and restores the best state as soon as a round
+    does not reduce the crossings (HARD10 cafe: unguarded rounds went
+    5 -> 7,176 -> 291,413 crossings). A projection further than the Hausdorff
+    tolerance (or half the edge) from the midpoint is not trusted; the midpoint stays.
+    """
     splits, history = 0, []
     surface, boxes = None, None
+    best, stalled = None, 0
     for _ in range(rounds):
         model = to_trimesh(mesh)
         pairs, _ = confirmed_crossings(model, boxes)
         history.append(len(pairs))
+        if len(model.faces) > 20000 or len(pairs) > 20:
+            log(f"refine round {len(history)}: {len(model.faces)} faces, {len(pairs)} crossings")
+        if best is not None:
+            stalled = stalled + 1 if len(pairs) >= best[0] else 0
+            if len(pairs) > 2 * best[0] + 4 or stalled >= 4:
+                mesh = to_openmesh(trimesh.Trimesh(best[1], best[2], process=False))
+                history.append(f"restored best ({best[0]})")
+                break
+        if best is None or len(pairs) < best[0]:
+            best = (len(pairs), np.array(model.vertices), np.array(model.faces))
         if not pairs:
             break
         surface = surface or RawSurface(raw)
@@ -474,11 +496,21 @@ def refine_crossings(mesh, raw, scale, rounds=8):
                 fh = mesh.face_handle(side)
                 if fh.is_valid():
                     normal += np.array(mesh.normal(fh))
-            target = surface.project((a + b) / 2, normal)
+            middle = (a + b) / 2
+            target = surface.project(middle, normal)
+            if np.linalg.norm(target - middle) > min(tolerance, 0.5 * np.linalg.norm(b - a)):
+                target = middle
             mesh.split_edge(eh, mesh.add_vertex(target))
             splits += 1
         repair_zero_area(mesh, scale)
-    return {"splits": splits, "crossings_per_round": history}
+    else:
+        model = to_trimesh(mesh)
+        pairs, _ = confirmed_crossings(model, boxes)
+        history.append(len(pairs))
+        if best is not None and len(pairs) > best[0]:
+            mesh = to_openmesh(trimesh.Trimesh(best[1], best[2], process=False))
+            history.append(f"restored best ({best[0]})")
+    return mesh, {"splits": splits, "crossings_per_round": history}
 
 
 def reduce_part(part, target, scale, tolerance, max_normal_deviation):
@@ -503,20 +535,31 @@ def build(source, budget, tolerance_pct, max_normal_deviation):
         raw_boundary, raw_nonmanifold = edge_counts(part)
         row = {"part": index, "raw_triangles": len(part.faces), "raw_euler": int(part.euler_number),
                "raw_boundary_edges": raw_boundary, "raw_nonmanifold_edges": raw_nonmanifold}
+        if len(part.faces) > 20000:
+            log(f"part {index}: {len(part.faces)} faces -> {int(target)}")
         mesh, row["repair"], row["decimation"], row["final_repair"] = reduce_part(
             part, target, scale, tolerance, max_normal_deviation)
         if len(part.faces) > target:
             # Crossings made by decimation: refine locally towards the raw surface.
-            row["refine"] = refine_crossings(mesh, part, scale, rounds=16)
+            mesh, row["refine"] = refine_crossings(mesh, part, scale, tolerance, rounds=16)
+            if confirmed_crossings(to_trimesh(mesh))[0]:
+                # Not converged: decimate this part once more with half the normal
+                # deviation and half the Hausdorff bound, then refine again.
+                log(f"part {index}: stricter decimation")
+                mesh, row["repair"], row["decimation"], row["final_repair"] = reduce_part(
+                    part, target, scale, tolerance / 2, max_normal_deviation / 2)
+                mesh, row["refine"] = refine_crossings(mesh, part, scale, tolerance / 2, rounds=16)
+                row["stricter_decimation"] = True
             share = int(target)
-            while (row["refine"]["crossings_per_round"][-1] and share < len(part.faces)
+            while (confirmed_crossings(to_trimesh(mesh))[0] and share < len(part.faces)
                    and min(len(part.faces), share * 2) - share <= 0.02 * budget):
-                # Over-reduced part (HARD10 portal: 5,544 -> 366 faces kept folding):
+                # Over-reduced small part (HARD10 portal: 5,544 -> 366 faces kept folding):
                 # give it twice the share, up to its raw size, and refine again.
                 share = min(len(part.faces), share * 2)
+                log(f"part {index}: escalating share to {share}")
                 mesh, row["repair"], row["decimation"], row["final_repair"] = reduce_part(
                     part, share, scale, tolerance, max_normal_deviation)
-                row["refine"] = refine_crossings(mesh, part, scale, rounds=16)
+                mesh, row["refine"] = refine_crossings(mesh, part, scale, tolerance, rounds=16)
                 row["escalated_share"] = share
         model = to_trimesh(mesh)
         crossings, row["vtk_candidate_crossings"] = confirmed_crossings(model)
@@ -572,28 +615,43 @@ def main():
     if source.is_empty or source.visual.defined or not np.isfinite(source.vertices).all():
         raise SystemExit("Expected a finite, uncolored triangle mesh")
     scale = float(np.linalg.norm(source.extents))
-    budget, attempts = args.budget, []
-    for _ in range(4):
-        models, rows = build(source, budget, args.hausdorff_pct, args.max_normal_deviation)
-        triangles = sum(len(m.faces) for m in models)
-        vertices = sum(len(m.vertices) for m in models)
-        attempts.append({"budget": budget, "triangles": triangles, "vertices": vertices})
-        if triangles <= 60000 and vertices <= 30000:
+    def assemble(hausdorff_pct):
+        budget, attempts = args.budget, []
+        for _ in range(4):
+            models, rows = build(source, budget, hausdorff_pct, args.max_normal_deviation)
+            triangles = sum(len(m.faces) for m in models)
+            vertices = sum(len(m.vertices) for m in models)
+            attempts.append({"budget": budget, "hausdorff_pct": hausdorff_pct, "triangles": triangles, "vertices": vertices})
+            if triangles <= 60000 and vertices <= 30000:
+                break
+            # Many closed parts add vertices (V ~ F/2 + 2 per part): shrink the
+            # shared budget by the measured excess and rebuild; limits stay fixed.
+            budget -= max(triangles - 59500, 2 * (vertices - 29800), 200)
+            if budget < 1000:
+                break
+        combined = trimesh.util.concatenate(models)
+        combined.vertex_normals, fixed = safe_vertex_normals(combined)
+        data = combined.export(file_type="glb", include_normals=True)
+        result = trimesh.load(io.BytesIO(data), file_type="glb", force="mesh", process=False)
+        vertex_delta = np.r_[distances(source, result), distances(result, source)] * (100 / scale)
+        src_pts, _ = trimesh.sample.sample_surface(source, 50_000, seed=5)
+        res_pts, _ = trimesh.sample.sample_surface(result, 50_000, seed=6)
+        surface_delta = np.r_[surface_distance(src_pts, result), surface_distance(res_pts, source)] * (100 / scale)
+        return models, rows, attempts, fixed, data, result, vertex_delta, surface_delta
+
+    # Quality first: if the sampled two-way deviation misses the gate, rebuild
+    # with a tighter per-collapse Hausdorff bound (HARD10 cafe: 0.505 % at 0.3 %).
+    history = []
+    for hausdorff_pct in (args.hausdorff_pct, args.hausdorff_pct * 0.6, args.hausdorff_pct * 0.36):
+        models, rows, attempts, fixed_normals, data, result, vertex_delta, surface_delta = assemble(hausdorff_pct)
+        history += attempts
+        worst = max(vertex_delta.max(), surface_delta.max())
+        worst_p99 = max(np.quantile(vertex_delta, .99), np.quantile(surface_delta, .99))
+        if worst < 0.5 and worst_p99 < 0.1:
             break
-        # Many closed parts add vertices (V ~ F/2 + 2 per part): shrink the
-        # shared budget by the measured excess and rebuild; limits stay fixed.
-        budget -= max(triangles - 59500, 2 * (vertices - 29800), 200)
-        if budget < 1000:
-            break
-    combined = trimesh.util.concatenate(models)
-    combined.vertex_normals, fixed_normals = safe_vertex_normals(combined)
-    data = combined.export(file_type="glb", include_normals=True)
-    result = trimesh.load(io.BytesIO(data), file_type="glb", force="mesh", process=False)
+        log(f"surface max {worst:.3f} % at Hausdorff {hausdorff_pct:.3f} %: tightening")
+    attempts = history
     boundary, nonmanifold = edge_counts(result)
-    vertex_delta = np.r_[distances(source, result), distances(result, source)] * (100 / scale)
-    src_pts, _ = trimesh.sample.sample_surface(source, 50_000, seed=5)
-    res_pts, _ = trimesh.sample.sample_surface(result, 50_000, seed=6)
-    surface_delta = np.r_[surface_distance(src_pts, result), surface_distance(res_pts, source)] * (100 / scale)
     in_budget = len(result.faces) <= 60000 and len(result.vertices) <= 30000 and len(data) <= 8_000_000
     report = {
         "method": "openmesh_link_condition_quadric_hausdorff",
