@@ -319,6 +319,9 @@ def confirmed_crossings(mesh, boxes=None):
     sub-voxel specks (extent ~1e-5 of the model), which is impossible; its
     tolerance-based test is unreliable at that scale.
     """
+    # GLB stores float32 positions: test what is delivered, not the float64 working copy
+    # (HARD10 warrior: 0 crossings in float64, 3 after float32 rounding).
+    mesh = trimesh.Trimesh(np.asarray(mesh.vertices, dtype=np.float32).astype(np.float64), mesh.faces, process=False)
     candidates = crossing_pairs(mesh, boxes)
     return [(a, b) for a, b in candidates if exact_intersect(mesh.triangles[a], mesh.triangles[b])], len(candidates)
 
@@ -521,6 +524,10 @@ def reduce_part(part, target, scale, tolerance, max_normal_deviation):
     return mesh, repair, decimation, final
 
 
+class RawTopologyError(ValueError):
+    """The raw part is not a closed manifold; OpenMesh would drop faces on import."""
+
+
 def build(source, budget, tolerance_pct, max_normal_deviation):
     scale = float(np.linalg.norm(source.extents))
     tolerance = tolerance_pct / 100 * scale
@@ -535,6 +542,12 @@ def build(source, budget, tolerance_pct, max_normal_deviation):
         raw_boundary, raw_nonmanifold = edge_counts(part)
         row = {"part": index, "raw_triangles": len(part.faces), "raw_euler": int(part.euler_number),
                "raw_boundary_edges": raw_boundary, "raw_nonmanifold_edges": raw_nonmanifold}
+        if raw_boundary or raw_nonmanifold:
+            # Measured on an older GPU-path output: OpenMesh rejects faces on
+            # complex edges ("add_face: complex edge") and the import stalls.
+            # Fail fast and say why instead of producing a model with holes.
+            raise RawTopologyError(f"part {index}: raw mesh has {raw_boundary} boundary and "
+                                   f"{raw_nonmanifold} non-manifold edges")
         if len(part.faces) > 20000:
             log(f"part {index}: {len(part.faces)} faces -> {int(target)}")
         mesh, row["repair"], row["decimation"], row["final_repair"] = reduce_part(
@@ -643,7 +656,15 @@ def main():
     # with a tighter per-collapse Hausdorff bound (HARD10 cafe: 0.505 % at 0.3 %).
     history = []
     for hausdorff_pct in (args.hausdorff_pct, args.hausdorff_pct * 0.6, args.hausdorff_pct * 0.36):
-        models, rows, attempts, fixed_normals, data, result, vertex_delta, surface_delta = assemble(hausdorff_pct)
+        try:
+            models, rows, attempts, fixed_normals, data, result, vertex_delta, surface_delta = assemble(hausdorff_pct)
+        except RawTopologyError as error:
+            args.output.mkdir(mode=0o700, exist_ok=False)
+            report = {"method": "openmesh_link_condition_quadric_hausdorff", "candidate_gate_passed": False,
+                      "gates": {"raw_closed_manifold": False}, "reason": str(error)}
+            (args.output / "report.json").write_text(json.dumps(report, indent=1) + "\n")
+            print(json.dumps(report))
+            raise SystemExit("REJECTED: " + str(error))
         history += attempts
         worst = max(vertex_delta.max(), surface_delta.max())
         worst_p99 = max(np.quantile(vertex_delta, .99), np.quantile(surface_delta, .99))

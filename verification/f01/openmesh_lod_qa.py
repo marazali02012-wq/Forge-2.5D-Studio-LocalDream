@@ -72,6 +72,29 @@ class ZeroAreaRepair(unittest.TestCase):
         self.assertAlmostEqual(fixed.area, mesh.area, places=12)
 
 
+class RawTopology(unittest.TestCase):
+    def test_non_manifold_raw_fails_fast_with_reason(self):
+        # Two closed boxes glued along one edge: that edge has four faces.
+        a = trimesh.creation.box()
+        b = trimesh.creation.box()
+        b.apply_translation([1.0, 1.0, 0.0])   # shares the vertical corner edge x = y = 0.5
+        mesh = trimesh.util.concatenate([a, b])
+        mesh.merge_vertices()
+        counts = np.bincount(mesh.edges_unique_inverse)
+        self.assertGreater(int((counts > 2).sum()), 0)
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "raw.glb"
+            mesh.export(source)
+            out = Path(temp) / "lod"
+            run = subprocess.run([sys.executable, str(HERE / "triposg_openmesh_lod.py"), str(source), str(out)],
+                                 capture_output=True, text=True, timeout=120)
+            self.assertNotEqual(run.returncode, 0)
+            report = json.loads((out / "report.json").read_text())
+            self.assertFalse(report["candidate_gate_passed"])
+            self.assertIn("non-manifold", report["reason"])
+            self.assertFalse((out / "candidate.glb").exists())
+
+
 class FullGate(unittest.TestCase):
     def test_real_triposg_armor_passes_every_gate(self):
         source = HERE / "evidence/models/armor-mobile.glb"
