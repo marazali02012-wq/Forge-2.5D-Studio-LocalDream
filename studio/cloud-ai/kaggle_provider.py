@@ -95,7 +95,17 @@ class Kaggle:
         if self.accelerator == "cpu":
             # CPU sessions consume no GPU/TPU quota and skip the GPU queue. The
             # job table still serialises Forge work to one active session.
-            return True
+            # Defence in depth: if the account reports paid scaling as anything
+            # but false for any accelerator, or the quota cannot be read, no new
+            # job of any kind starts until the operator has reviewed the account.
+            try:
+                quotas = self.rpc(KERNELS, "GetAcceleratorQuotaStatistics", {})
+            except (ProviderError, ValueError, OSError):
+                return False
+            if not isinstance(quotas, dict):
+                return False
+            return all(not isinstance(q, dict) or q.get("isPayToScaleEnabled", False) is False
+                       for q in quotas.values())
         if self.status(self.existing) not in TERMINAL:
             return False
         quota = self.rpc(KERNELS, "GetAcceleratorQuotaStatistics", {}).get("gpuQuota")

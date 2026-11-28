@@ -236,8 +236,32 @@ class BridgeTest(unittest.TestCase):
 
     def test_cpu_session_skips_gpu_queue_and_ships_exact_sources(self):
         provider = Kaggle("fixture", "KGAT_fixture", "existing", accelerator="cpu")
-        provider.rpc = lambda *_: self.fail("CPU admission must not query GPU state or quota")
-        self.assertTrue(provider.admission())
+        asked = []
+
+        def quota_only(reply):
+            def rpc(service, method, payload):
+                asked.append(method)
+                if method != "GetAcceleratorQuotaStatistics":
+                    self.fail("CPU admission must not wait for the GPU notebook or write anything")
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+            return rpc
+        # Live reply shape (flag omitted) and an explicit false admit a CPU session.
+        for reply in ({"gpuQuota": {"totalTimeAllowed": "108000s"}},
+                      {"gpuQuota": {"isPayToScaleEnabled": False}, "tpuQuota": {}}, {}):
+            provider.rpc = quota_only(reply)
+            self.assertTrue(provider.admission())
+        # Any explicit paid-scaling value but false, for any accelerator, or an
+        # unreadable quota stops every new job, CPU included.
+        for reply in ({"gpuQuota": {"isPayToScaleEnabled": True}},
+                      {"tpuQuota": {"isPayToScaleEnabled": None}},
+                      {"gpuQuota": {"isPayToScaleEnabled": "false"}},
+                      ProviderError(), "not-a-dict"):
+            with self.subTest(cpu_refused=reply):
+                provider.rpc = quota_only(reply)
+                self.assertFalse(provider.admission())
+        self.assertEqual(set(asked), {"GetAcceleratorQuotaStatistics"})
         calls = []
         provider.rpc = lambda *args: calls.append(args)
         provider.submit("test-notebook", "test-dataset", "a" * 64, "a" * 64)

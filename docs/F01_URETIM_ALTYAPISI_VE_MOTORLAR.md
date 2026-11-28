@@ -50,3 +50,44 @@ float32 ızgaralarla 15 GB RAM'e sığmıyor; 24 GB üzeri RAM veya GPU gerekiyo
 
 Kaggle CPU oturumları kuyruksuz başlıyor ve kurulumu yaklaşık 4 dakikada bitiriyor. Üretim
 süresi bu sunucudan uzun; kesin süreler tamamlanan işlerle eklenecek.
+
+## 4. Kalıcı, ücretsiz ve güvenli canlı altyapı (araştırma, 2026-11-28)
+
+Bu bölüm araştırmadır; hiçbir hesap, Space, Worker veya ücretli hizmet açılmadı. Şu an
+çalışan uçtan uca zincir bu bulut oturumundaki geçici sunucudur ve kalıcı canlı sistem
+değildir.
+
+Resmî belgelerden bugün doğrulanan kısıtlar:
+
+| Hizmet | Doğrulanan durum | Kaynak |
+| --- | --- | --- |
+| Hugging Face Gradio/Docker Space | "Gradio and Docker Spaces run on compute and require a paid plan to create: PRO for personal accounts". Ücretsiz hesap artık işlem yapan (CPU Basic dahil) Space açamıyor. | [Spaces overview](https://huggingface.co/docs/hub/en/spaces-overview) |
+| Hugging Face statik Space | "Static Spaces are free for everyone." | [Spaces overview](https://huggingface.co/docs/hub/en/spaces-overview) |
+| Hugging Face ZeroGPU Space barındırma | Ücretsiz kişisel hesap, e-postası doğrulanmış ve 30 günden eskiyse en fazla 2 ZeroGPU Space barındırabilir; yalnız Gradio SDK. | [ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu) |
+| ZeroGPU kullanım kotası | Anonim 2 dk/gün, ücretsiz hesap 5 dk/gün, PRO 40 dk/gün; ilk GPU kullanımından 24 saat sonra sıfırlanır. Kota dışı ek kullanım yalnız PRO'da ve ücretli. | [ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu) |
+| Cloudflare Workers Free | Günde 100.000 istek, istek başına 10 ms CPU, 128 MB bellek, 100 MB istek gövdesi, Worker başına 64 değişken/gizli anahtar. | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) |
+| Kaggle | CPU oturumu kuyruksuz başladı ve GPU kotası harcamadı (bu depoda ölçüldü). GPU haftalık 30 sa; ücretli ölçekleme alanı belirsiz olduğu için GPU kabulü kapalı (bölüm 2). | Bu depo, `kaggle_provider.py` |
+
+Önerilen mimari (kullanıcı onayı ve hesap gerektirir, henüz kurulmadı):
+
+1. **Ön yüz**: Forge Studio HTML'i statik barındırmada (GitHub Pages veya ücretsiz statik
+   HF Space). Anahtar içermez.
+2. **Özel yol (varsayılan)**: ücretsiz Cloudflare Worker yalnız güvenli aracı olur: Kaggle
+   anahtarını şifreli gizli değişken olarak tutar, Forge erişim anahtarı ve boyut/tür
+   sınırıyla görseli alır, kullanıcının Kaggle hesabında özel veri kümesi ve CPU oturumu
+   açar, durumu sorgular, çıktıyı geri verir. Ağır iş Worker'da değil: mobil LOD ve kalite
+   kapısı Kaggle not defterinin içinde koşmalı (şu an geçici sunucuda koşuyor; taşınması
+   bu yolun ön şartı). Süre: CPU'da model başına 3-4 sa; GPU yalnız ücretli ölçekleme
+   kapalılığı doğrulanınca.
+3. **Hızlı yol (yalnız üçüncü tarafa gönderilmesine izin verilen görseller)**: ZeroGPU.
+   TRELLIS.2 (Microsoft Space) ve TripoSG; kullanıcının ücretsiz HF hesabı 30 günden eskiyse
+   kendi ZeroGPU Space'inde Forge'un TripoSG hattı (BiRefNet maske + TripoSG + mobil kapı)
+   barındırılabilir. Günlük 5 dk kota: kabaca TRELLIS.2 ile 4-5, TripoSG ile daha fazla
+   model (TripoSG ZeroGPU süresi henüz ölçülmedi).
+4. **Güvenlik**: anahtarlar yalnız platform gizli değişkenlerinde; HTML'de, depoda veya
+   tarayıcıda yok. Worker'da kaynak (origin) izin listesi, erişim anahtarı, istek sınırı,
+   görsel türü/boyutu denetimi; Kaggle veri kümeleri özel.
+
+Karar gereken noktalar: Cloudflare hesabı (ücretsiz, Workers Free), HF hesabının ZeroGPU
+barındırma şartını karşılayıp karşılamadığı, özel görsellerin yalnız Kaggle yolunu
+kullanması.
