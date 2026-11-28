@@ -75,6 +75,14 @@ any colour mode converted to 8-bit RGB; transparency is composited over white
 transparent pixels. TripoSR keeps receiving its own RGBA input. Tests:
 `verification/f01/image_input_qa.py -v`.
 
+F01.02: the mask step (`forge_mask.py`) reads the original upload, so a user's
+own cut-out alpha is kept (`forge_image.load_rgba`, same orientation as the
+RGB). The user's alpha is used as is unless it is a rectangle-like region that
+BiRefNet disagrees with (a photo pasted on a transparent canvas); then the
+model's object is kept inside that region. Pixels the user made transparent
+never become object, and a user cut-out is never extended by the SAM2
+occluder bridge. Tests: `verification/f01/forge_mask_qa.py -v`.
+
 ## F01 GPU-free generation (no Kaggle GPU queue)
 
 The same `/v1/kaggle-jobs` API, SQLite job table, duplicate protection,

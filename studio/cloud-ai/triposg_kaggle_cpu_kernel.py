@@ -82,7 +82,8 @@ sha = lambda p: hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()  # noqa
 assert sha(inputs[0]) == FORGE_IMAGE_SHA256, "Unexpected input bytes"  # noqa: F821
 # F01.01 shared intake rules (forge_image.py), the same the Forge server applied.
 run([py, forge / "forge_image.py", inputs[0], out / "source.png"])
-run([py, forge / "forge_mask.py", out / "source.png", base / "rgba.png", "--sam2-checkpoint", checkpoint],
+# F01.02: the mask step reads the original upload so the user's own cut-out alpha is kept.
+run([py, forge / "forge_mask.py", inputs[0], base / "rgba.png", "--sam2-checkpoint", checkpoint],
     timeout=1800)
 # bfloat16 autocast only helps with native AMX/AVX512-BF16; otherwise keep float32.
 flags = pathlib.Path("/proc/cpuinfo").read_text()

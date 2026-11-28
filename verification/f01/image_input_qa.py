@@ -114,6 +114,34 @@ class Accepted(unittest.TestCase):
                 self.assertTrue(check(pixels), name)
 
 
+class UserAlpha(unittest.TestCase):
+    """F01.02 needs the uploader's alpha in the same orientation as the RGB the engine sees."""
+
+    def test_load_rgba_returns_alpha_aligned_with_rgb(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "cut.png"
+            rgba = np.zeros((120, 240, 4), np.uint8)
+            rgba[10:50, 20:100] = [40, 120, 200, 255]          # object in the top-left of the stored file
+            exif = Image.Exif()
+            exif[0x0112] = 6                                    # shown rotated 90 deg clockwise
+            Image.fromarray(rgba, "RGBA").save(path, exif=exif.tobytes())
+            rgb, alpha = forge_image.load_rgba(path)
+            self.assertEqual(alpha.shape, (rgb.height, rgb.width))
+            self.assertEqual(alpha.shape, (240, 120))
+            pixels = np.asarray(rgb)
+            # wherever the user alpha is opaque the RGB is the object colour, and nowhere else
+            self.assertTrue((pixels[alpha == 255] == [40, 120, 200]).all())
+            self.assertFalse((pixels[alpha == 0] == [40, 120, 200]).all(axis=1).any())
+
+    def test_load_rgba_without_alpha(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "photo.jpg"
+            path.write_bytes(encode(scene(), "JPEG", quality=90))
+            rgb, alpha = forge_image.load_rgba(path)
+            self.assertIsNone(alpha)
+            self.assertEqual(rgb.size, (256, 192))
+
+
 class Rejected(unittest.TestCase):
     def test_reasons(self):
         big = Image.new("RGB", (4000, 3100))

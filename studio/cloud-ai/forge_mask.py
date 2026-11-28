@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
-from forge_image import load_rgb
+from forge_image import load_rgba
 
 MODELS = {
     # Pinned revisions: remote code is executed, so a moving branch is not trusted.
@@ -77,6 +77,34 @@ def clean_alpha(alpha, keep_distance=0.04, min_far_fraction=0.002):
         "removed_pixels": int(sum(removed)), "solid_pixels": int(solid.sum()),
         "soft_pixels": int(((alpha > 0.05) & (alpha <= 0.5)).sum()),
     }
+
+
+def combine_user_alpha(model, user, agree=0.9, rectangular=0.95, min_share=0.01):
+    """F01.02: the uploader's own cut-out is the truth; the model only guards a framed photo.
+
+    Measured (BiRefNet on the composited upload vs the user's alpha, TripoSR
+    example cut-outs): 0.968-0.998 IoU, but 0.658 on the hamburger because the
+    model drops the plate the user deliberately kept. A photo with its own
+    background pasted on a transparent canvas gives 0.16-0.26 and a user region
+    that fills its bounding box. So the user's alpha is used unless it is a
+    rectangle-like region the model disagrees with; then the model's object is
+    kept inside it. Pixels the user made transparent never become object.
+    """
+    if user is None:
+        return model, {"decision": "none"}
+    u = np.asarray(user, np.float32) / 255
+    opaque, clear = u > 0.5, u < 0.05
+    info = {"opaque_share": round(float(opaque.mean()), 4), "clear_share": round(float(clear.mean()), 4)}
+    if opaque.mean() < min_share or clear.mean() < min_share:
+        return model, {"decision": "none", **info}          # no usable cut-out (opaque, ghost or empty)
+    predicted = model > 0.5
+    iou = float((opaque & predicted).sum() / max(1, (opaque | predicted).sum()))
+    rows, cols = np.nonzero(opaque)
+    extent = float(opaque.sum() / ((np.ptp(rows) + 1) * (np.ptp(cols) + 1)))
+    info.update(iou=round(iou, 4), extent=round(extent, 4))
+    if iou >= agree or extent < rectangular:
+        return u, {"decision": "user", **info}
+    return np.minimum(model, u), {"decision": "framed_photo", **info}
 
 
 def bridge_occluders(image, alpha, checkpoint, min_part=0.08, max_ratio=1.5):
@@ -137,6 +165,18 @@ def bridge_occluders(image, alpha, checkpoint, min_part=0.08, max_ratio=1.5):
     return np.maximum(alpha, mask.astype(np.float32)), info
 
 
+def final_alpha(image, user, predicted, sam2_checkpoint=None):
+    """User alpha decision, speck cleanup, optional occluder bridge, then the user's transparency wins."""
+    alpha, decision = combine_user_alpha(predicted, user)
+    alpha, stats = clean_alpha(alpha)
+    stats["user_alpha"] = decision
+    if sam2_checkpoint and decision["decision"] != "user":      # never add to the user's own cut-out
+        alpha, stats["bridge"] = bridge_occluders(image, alpha, sam2_checkpoint)
+    if decision["decision"] != "none":
+        alpha = np.minimum(alpha, np.asarray(user, np.float32) / 255)
+    return alpha, stats
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("image")
@@ -146,12 +186,10 @@ def main():
     args = ap.parse_args()
     started = time.time()
     # F01.01 shared intake: EXIF orientation, any colour mode, transparency over white
-    # (convert("RGB") exposed colours hidden under transparent pixels).
-    image = load_rgb(args.image)
-    alpha, stats = clean_alpha(predict_alpha(image, args.model))
-    if args.sam2_checkpoint:
-        alpha, bridge = bridge_occluders(image, alpha, args.sam2_checkpoint)
-        stats["bridge"] = bridge
+    # (convert("RGB") exposed colours hidden under transparent pixels). F01.02: the
+    # uploader's alpha comes along, aligned with the RGB.
+    image, user = load_rgba(args.image)
+    alpha, stats = final_alpha(image, user, predict_alpha(image, args.model), args.sam2_checkpoint)
     rgba = np.dstack([np.asarray(image), (alpha * 255).round().astype(np.uint8)])
     Image.fromarray(rgba, "RGBA").save(args.out)
     report = {

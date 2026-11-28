@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "studio/cloud-ai"))
-from forge_mask import bridge_occluders, clean_alpha
+from forge_mask import bridge_occluders, clean_alpha, combine_user_alpha, final_alpha
 
 
 class FakePredictor:
@@ -90,6 +90,93 @@ class MaskTest(unittest.TestCase):
         single[10:110, 35:65] = 1.0
         out, info = bridge_occluders(image, single, "checkpoint")
         self.assertEqual(info["occluder"], "not_needed")
+
+
+def disc(shape, centre, radius):
+    yy, xx = np.mgrid[0:shape[0], 0:shape[1]]
+    return ((yy - centre[0]) ** 2 + (xx - centre[1]) ** 2 <= radius ** 2).astype(np.float32)
+
+
+class UserAlphaTest(unittest.TestCase):
+    """F01.02: the uploader's own cut-out is the truth; the model only guards against a framed photo.
+
+    Measured cases these mirror (BiRefNet on the composited upload vs the user's alpha):
+    TripoSR hamburger cut-out IoU 0.658 because BiRefNet drops the plate the user kept;
+    a photo with its own background pasted on a transparent canvas IoU 0.16-0.26.
+    """
+
+    def test_no_or_opaque_alpha_keeps_the_model(self):
+        model = disc((100, 100), (50, 50), 20)
+        for user in (None, np.full((100, 100), 255, np.uint8), np.full((100, 100), 128, np.uint8)):
+            out, info = combine_user_alpha(model, user)
+            self.assertTrue((out == model).all())
+            self.assertEqual(info["decision"], "none")
+
+    def test_cutout_part_the_model_drops_is_kept(self):
+        burger = disc((200, 200), (90, 100), 40)
+        plate = np.zeros((200, 200), np.float32)
+        plate[125:140, 40:160] = 1.0                       # flat plate under the burger
+        user = (np.maximum(burger, plate) * 255).astype(np.uint8)
+        out, info = combine_user_alpha(burger, user)       # model sees the burger only
+        self.assertEqual(info["decision"], "user")
+        self.assertTrue((out[130, 45:155] == 1.0).all())   # plate kept
+        self.assertTrue((out == user / 255).all())
+
+    def test_framed_photo_keeps_only_the_object_inside(self):
+        user = np.zeros((200, 200), np.uint8)
+        user[20:180, 30:170] = 255                         # a photo pasted on transparency
+        model = disc((200, 200), (100, 100), 35)           # the object in that photo
+        out, info = combine_user_alpha(model, user)
+        self.assertEqual(info["decision"], "framed_photo")
+        self.assertEqual(out[100, 100], 1.0)
+        self.assertEqual(out[25, 35], 0.0)                 # the photo's background is not the object
+        self.assertLess(info["iou"], 0.9)
+        self.assertGreaterEqual(info["extent"], 0.95)
+
+    def test_rectangular_object_the_model_agrees_with_stays_user(self):
+        user = np.zeros((200, 200), np.uint8)
+        user[40:160, 50:150] = 255                         # a book cut out straight on
+        model = (user / 255).astype(np.float32)
+        model[40:44, 50:150] = 0.2                         # the model is a little soft at one edge
+        out, info = combine_user_alpha(model, user)
+        self.assertEqual(info["decision"], "user")
+        self.assertTrue((out == user / 255).all())
+
+    def test_occluder_bridge_cannot_cross_the_users_transparency(self):
+        install_fakes()
+        user = np.zeros((120, 100), np.uint8)
+        user[5:115, 20:80] = 255                           # framed photo region
+        model = np.zeros((120, 100), np.float32)
+        model[10:50, 35:65] = 1.0
+        model[62:110, 38:62] = 1.0                         # subject split by an occluder
+        table = np.zeros((120, 100), bool)
+        table[50:62, 0:100] = True                         # the occluder runs past the user's region
+        FakePredictor.masks = np.stack([np.ones_like(table), model > 0.5, table])
+        out, stats = final_alpha(Image.new("RGB", (100, 120), "gray"), user, model, "checkpoint")
+        self.assertEqual(stats["user_alpha"]["decision"], "framed_photo")
+        self.assertEqual(stats["bridge"]["occluder"], "attached")
+        self.assertTrue((out[55, 20:80] == 1).all())       # bridged inside the region
+        self.assertTrue((out[55, 0:20] == 0).all() and (out[55, 80:] == 0).all())   # never outside
+
+    def test_user_cutout_is_never_bridged(self):
+        install_fakes()
+        FakePredictor.calls = []
+        user = np.zeros((120, 100), np.uint8)
+        user[10:50, 35:65] = 255
+        user[62:110, 38:62] = 255                          # the user cut two parts on purpose
+        out, stats = final_alpha(Image.new("RGB", (100, 120), "gray"), user, user / 255, "checkpoint")
+        self.assertEqual(stats["user_alpha"]["decision"], "user")
+        self.assertNotIn("bridge", stats)
+        self.assertEqual(FakePredictor.calls, [])
+        self.assertTrue((out == user / 255).all())
+
+    def test_transparent_user_pixels_never_become_object(self):
+        user = np.zeros((200, 200), np.uint8)
+        user[20:180, 30:170] = 255
+        model = np.ones((200, 200), np.float32)            # e.g. an occluder bridge over everything
+        out, _ = combine_user_alpha(model, user)
+        self.assertEqual(float(out[5, 5]), 0.0)
+        self.assertTrue((out <= user / 255 + 1e-6).all())
 
 
 if __name__ == "__main__":

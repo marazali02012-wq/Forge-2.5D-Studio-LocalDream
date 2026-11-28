@@ -75,6 +75,11 @@ def _to_rgb(image):
 
 def inspect(raw, media=None):
     """Validate raw upload bytes; return (normalised RGB image, summary). Raises ImageRejected."""
+    rgb, _, summary = _inspect(raw, media)
+    return rgb, summary
+
+
+def _inspect(raw, media):
     if not 0 < len(raw) <= MAX_BYTES:
         raise ImageRejected("size")
     try:
@@ -109,13 +114,19 @@ def inspect(raw, media=None):
     summary = {"format": image.format, "suffix": formats[image.format], "mode": image.mode,
                "width": rgb.width, "height": rgb.height, "had_alpha": alpha is not None,
                "exif_rotated": rgb.size != image.size}
-    return rgb, summary
+    return rgb, alpha, summary
 
 
 def load_rgb(path):
     """Normalised RGB for a file already accepted by the server (mask step, local provider)."""
     rgb, _ = inspect(Path(path).read_bytes())
     return rgb
+
+
+def load_rgba(path):
+    """(normalised RGB, the uploader's alpha as uint8 or None), both in display orientation (F01.02)."""
+    rgb, alpha, _ = _inspect(Path(path).read_bytes(), None)
+    return rgb, alpha
 
 
 def main():
