@@ -1,0 +1,165 @@
+{
+  "chair": {
+    "case": "08-chair",
+    "provider": "Kaggle CPU",
+    "raw": {
+      "faces": 1339946,
+      "vertices": 670063,
+      "inference_seconds": 11573.5,
+      "glb_sha256": "5379d67ecb547c327662b45a152108c8d98f2b339e743a42e619f0e2a581cd24",
+      "source_sha256": "ab9d82a8d75022e7e83be7cc820fd09385ca41ebae7c24fc91df2214934d6d8d"
+    },
+    "khronos_raw": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "mobile_candidate": {
+      "preserve": {
+        "accepted": false,
+        "component": 1,
+        "source_triangles": 1322856,
+        "source_euler": -290,
+        "source_degenerate_faces": 58,
+        "triangles": 131576,
+        "degenerate_faces": 0,
+        "topology": {
+          "euler": -290,
+          "boundary_edges": 138,
+          "boundary_length": 0.00014239427523679178,
+          "nonmanifold": 44,
+          "components": 45,
+          "winding": true
+        }
+      },
+      "quadric": {
+        "accepted": false,
+        "component": 1,
+        "source_triangles": 1322856,
+        "source_euler": -290,
+        "source_degenerate_faces": 58,
+        "triangles": 52254,
+        "degenerate_faces": 0,
+        "topology": {
+          "euler": -181,
+          "boundary_edges": 42,
+          "boundary_length": 0.40423774133570617,
+          "nonmanifold": 77,
+          "components": 48,
+          "winding": true
+        }
+      },
+      "meshoptimizer": {
+        "accepted": false,
+        "component": 1,
+        "source_triangles": 1322856,
+        "source_euler": -290,
+        "source_degenerate_faces": 58,
+        "triangles": 52230,
+        "degenerate_faces": 0,
+        "topology": {
+          "euler": -171,
+          "boundary_edges": 0,
+          "boundary_length": 0.0,
+          "nonmanifold": 70,
+          "components": 49,
+          "winding": true
+        }
+      }
+    },
+    "mobile_accepted": false,
+    "visual_accepted": false
+  },
+  "market": {
+    "case": "10-market",
+    "provider": "Kaggle CPU",
+    "raw": {
+      "faces": 868282,
+      "vertices": 434003,
+      "inference_seconds": 10774.1,
+      "glb_sha256": "3a7637d6e09c852bf991d88d9993f721a9c121026acec0f3cda75b51549d97cf",
+      "source_sha256": "5af2bc546017b57d51205fbddaea5e579594741c80a4b61f58779d593b026165"
+    },
+    "khronos_raw": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "mobile_candidate": {
+      "preserve": {
+        "accepted": false,
+        "component": 1,
+        "source_triangles": 820254,
+        "source_euler": -400,
+        "source_degenerate_faces": 54,
+        "triangles": 94560,
+        "degenerate_faces": 0,
+        "topology": {
+          "euler": -406,
+          "boundary_edges": 116,
+          "boundary_length": 0.0001156106831576855,
+          "nonmanifold": 32,
+          "components": 33,
+          "winding": true
+        }
+      },
+      "quadric": {
+        "accepted": false,
+        "component": 1,
+        "source_triangles": 820254,
+        "source_euler": -400,
+        "source_degenerate_faces": 54,
+        "triangles": 52383,
+        "degenerate_faces": 0,
+        "topology": {
+          "euler": -309,
+          "boundary_edges": 30,
+          "boundary_length": 0.23539170180908114,
+          "nonmanifold": 71,
+          "components": 24,
+          "winding": false
+        }
+      },
+      "meshoptimizer": {
+        "accepted": false,
+        "component": 1,
+        "source_triangles": 820254,
+        "source_euler": -400,
+        "source_degenerate_faces": 54,
+        "triangles": 52368,
+        "degenerate_faces": 0,
+        "topology": {
+          "euler": -309,
+          "boundary_edges": 0,
+          "boundary_length": 0.0,
+          "nonmanifold": 69,
+          "components": 38,
+          "winding": true
+        }
+      }
+    },
+    "mobile_accepted": false,
+    "visual_accepted": false
+  },
+  "already_mobile_armor_control": {
+    "method": "preserve",
+    "source_triangles": 59000,
+    "source_components": 3,
+    "target_triangles": 54000,
+    "triangles": 53998,
+    "vertices": 26995,
+    "bytes": 1296932,
+    "topology": {
+      "euler": -4,
+      "boundary_edges": 0,
+      "boundary_length": 0.0,
+      "nonmanifold": 0,
+      "components": 3,
+      "winding": true
+    },
+    "p99_surface_pct": 0.024319764934099895,
+    "max_sample_surface_pct": 0.10712750477216346,
+    "area_change_pct": 0.03673529816969889,
+    "intersecting_pairs_without_shared_vertices": 0,
+    "elapsed_seconds": 3.41,
+    "candidate_gate_passed": true
+  }
+}

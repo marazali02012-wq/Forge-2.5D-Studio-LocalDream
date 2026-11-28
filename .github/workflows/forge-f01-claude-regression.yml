@@ -72,3 +72,26 @@ jobs:
         with:
           name: forge-f01-claude-editor-qa
           path: editor-qa/
+  permissive-lod:
+    name: Permissive geometry candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install numpy==1.26.4 scipy==1.13.1 trimesh==4.5.3 vtk==9.3.1
+      - run: npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+      - name: Reduce and validate an existing real TripoSG model
+        run: |
+          python verification/f01/triposg_permissive_lod.py verification/f01/evidence/models/armor-mobile.glb lod-qa --budget 54000
+          node verification/f01/khronos_check.mjs lod-qa/candidate.glb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-f01-permissive-lod
+          path: lod-qa/

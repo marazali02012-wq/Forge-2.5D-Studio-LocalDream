@@ -108,6 +108,13 @@ try {
     assert.equal(await page.evaluate(() => three.renderer.info.render.triangles), count);
     await page.screenshot({path: evidence + '/' + angle + '.png'});
   }
+  await page.getByRole('button', {name: 'Düzenle', exact: true}).click();
+  const translateX = page.locator('#edit label').filter({hasText: /^X$/}).first().locator('input');
+  await translateX.fill('0.15');
+  await translateX.press('Tab');
+  assert.equal(await page.evaluate(() => parts[0].t[0]), 0.15);
+  await page.screenshot({path: evidence + '/edited.png'});
+  await page.getByRole('button', {name: 'Düzenle', exact: true}).click();
   const download = page.waitForEvent('download');
   await page.locator('#save').click();
   const exported = evidence + '/roundtrip.glb';
@@ -116,7 +123,7 @@ try {
   assert.deepEqual(calls, ['/v1/kaggle-jobs']);
   assert.deepEqual(issues, []);
   console.log(JSON.stringify({provider: 'local test double', renderedTriangles: count,
-    angles: 5, dialogSizes: 3, KhronosErrors: 0, KhronosWarnings: 0, jsErrors: issues.length}));
+    angles: 5, dialogSizes: 3, translationEdited: true, KhronosErrors: 0, KhronosWarnings: 0, jsErrors: issues.length}));
 } finally {
   await browser?.close();
   fixture.kill();

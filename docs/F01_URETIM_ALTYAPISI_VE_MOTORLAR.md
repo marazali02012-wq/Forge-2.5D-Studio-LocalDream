@@ -91,3 +91,15 @@ Resmî belgelerden bugün doğrulanan kısıtlar:
 Karar gereken noktalar: Cloudflare hesabı (ücretsiz, Workers Free), HF hesabının ZeroGPU
 barındırma şartını karşılayıp karşılamadığı, özel görsellerin yalnız Kaggle yolunu
 kullanması.
+
+## 5. İzinleri uygun mobil LOD adayları
+
+| Kütüphane | Kaynak lisans | Bu denemedeki rolü |
+| --- | --- | --- |
+| VTK 9.3.1 | BSD-3-Clause ([Kitware](https://kitware.github.io/vtk-website/about/license.html)) | Topoloji korumalı ve hacim korumalı quadric azaltma, yüzey mesafesi ve kesişim teşhisi. |
+| trimesh 4.5.3 | MIT ([lisans](https://github.com/mikedh/trimesh/blob/main/LICENSE.md)) | GLB okuma ve yazma, bağlı bileşen ve topoloji ölçümü. |
+| meshoptimizer | MIT ([üst proje lisansı](https://github.com/zeux/meshoptimizer/blob/master/LICENSE.md), [denenen Python paketi](https://pypi.org/project/meshoptimizer/0.2.30a0/)) | Var olan köşeleri kullanan indeks azaltma. İki ham HARD10 çıktısında kenar sayısı sınırı geçmedi. |
+| OpenMesh | BSD-3-Clause ([RWTH Aachen](https://www.graphics.rwth-aachen.de/software/openmesh/license/)) | Olası yerel kenar çökertme adayı. Bu turda çalıştırılmadı. |
+| PMP Library | MIT ([lisans](https://github.com/pmp-library/pmp-library/blob/main/LICENSE.txt)) | Olası yerel yeniden üçgenleme adayı. Bu turda çalıştırılmadı. |
+
+Mevcut araştırma yolundaki [MeshLib ticari lisans şartı](https://meshlib.io/documentation/License.html) ve [PyMeshFix 0.18.1 AGPLv3](https://pypi.org/project/pymeshfix/0.18.1/) nedeniyle yeni aday ayrı bir komut olarak durur. Ticari dağıtıma kabul için motor ve tüm çalışma zamanı bağımlılıkları ayrıca gözden geçirilmeli. Bu ölçümde kesişim teşhisi ortak köşe indeksi olmayan üçgen çiftlerini kapsar. Yayımlanmış tam topoloji kabulünün yerine geçmez.
