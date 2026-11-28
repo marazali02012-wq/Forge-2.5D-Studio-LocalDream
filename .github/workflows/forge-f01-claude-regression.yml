@@ -113,3 +113,19 @@ jobs:
         run: python verification/f01/openmesh_lod_qa.py -v
       - name: Server conversion (private_api_kaggle.mobile_model) without MeshLib or PyMeshFix
         run: python verification/f01/mobile_model_qa.py -v
+  worker-proxy:
+    name: Cloudflare Worker proxy (CPU only, durable jobs, verified output)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Embedded Kaggle notebook matches the repository sources
+        run: python studio/cloud-ai/worker/bundle_kernel.py --check
+      - name: Worker against an in-memory KV and a local Kaggle double
+        run: node verification/f01/worker_qa.mjs

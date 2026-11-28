@@ -231,7 +231,10 @@ class Kaggle:
             source = header + Path(__file__).with_name("triposg_kaggle_kernel.py").read_text()
         else:
             here = Path(__file__).parent
+            lod = here.parent.parent / "verification/f01"
             files = {name: (here / name).read_text() for name in ("forge_mask.py", "triposg_cpu.py")}
+            files.update({name: (lod / name).read_text() for name in (
+                "triposg_openmesh_lod.py", "triposg_permissive_lod.py", "openmvs_mobile_lod.py", "khronos_check.mjs")})
             source = (header + f"FORGE_FILES={files!r}\nFORGE_BF16={self.bf16!r}\n"
                       + (here / "triposg_kaggle_cpu_kernel.py").read_text())
         compile(source, "forge_kaggle_kernel.py", "exec")

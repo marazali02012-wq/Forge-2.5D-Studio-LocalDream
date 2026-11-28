@@ -278,6 +278,12 @@ class BridgeTest(unittest.TestCase):
         root = Path(__file__).resolve().parents[2] / "studio/cloud-ai"
         for name in ("forge_mask.py", "triposg_cpu.py"):
             self.assertEqual(namespace["FORGE_FILES"][name], (root / name).read_text())
+        # The session also builds the gated mobile GLB with the permissive LOD.
+        lod = Path(__file__).resolve().parent
+        for name in ("triposg_openmesh_lod.py", "triposg_permissive_lod.py", "openmvs_mobile_lod.py", "khronos_check.mjs"):
+            self.assertEqual(namespace["FORGE_FILES"][name], (lod / name).read_text())
+        self.assertIn('report["mobile"] = mobile', payload["text"])
+        self.assertIn("nodejs-wheel-binaries==22.12.0", payload["text"])
         self.assertEqual(namespace["FORGE_IMAGE_SHA256"], "a" * 64)
         self.assertIs(namespace["FORGE_BF16"], False)
         # SAM2 refuses imports from its checkout's parent directory (live failure).

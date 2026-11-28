@@ -1,0 +1,19 @@
+# Copy to wrangler.toml after creating a free Cloudflare account and a KV namespace:
+#   npx wrangler kv namespace create JOBS
+#   npx wrangler secret put KAGGLE_API_TOKEN      # the Kaggle KGAT_ token, never in this file
+#   npx wrangler secret put FORGE_ACCESS_TOKEN    # >= 32 random characters, given to the editor user
+#   python studio/cloud-ai/worker/bundle_kernel.py && npx wrangler deploy
+name = "forge-f01-proxy"
+main = "forge_worker.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "JOBS"
+id = "<kv-namespace-id>"
+
+[vars]
+KAGGLE_OWNER = "<kaggle-user-name>"
+ALLOWED_ORIGINS = "https://<editor-host>"
+MAX_ACTIVE = "3"
+MAX_NEW_PER_DAY = "10"

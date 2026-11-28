@@ -2,7 +2,9 @@
 
 No GPU, TPU or accelerator quota is requested, so the session does not wait in
 the GPU queue. The Forge server prepends FORGE_JOB_ID, FORGE_IMAGE_SHA256 and
-FORGE_FILES (the exact forge_mask.py and triposg_cpu.py sources it ships).
+FORGE_FILES (the exact forge_mask.py, triposg_cpu.py and permissive mobile LOD
+sources it ships). The session also builds the gated mobile GLB, so a thin proxy
+only verifies and serves an <= 8 MB file.
 Research evaluation only.
 """
 import hashlib
@@ -37,8 +39,10 @@ assert shutil.disk_usage(base).free > 14 * 2**30, "14 GiB free disk required"
 forge = base / "forge"
 forge.mkdir(exist_ok=True)
 for name, source in FORGE_FILES.items():  # noqa: F821 - prepended by the server
-    assert name in ("forge_mask.py", "triposg_cpu.py")
-    compile(source, name, "exec")
+    assert name in ("forge_mask.py", "triposg_cpu.py", "triposg_openmesh_lod.py", "triposg_permissive_lod.py",
+                    "openmvs_mobile_lod.py", "khronos_check.mjs")
+    if name.endswith(".py"):
+        compile(source, name, "exec")
     (forge / name).write_text(source)
 run([sys.executable, "-m", "pip", "install", "uv==0.9.26"])
 run([sys.executable, "-m", "uv", "python", "install", "3.10"])
@@ -95,4 +99,34 @@ assert report["engine"] == "TripoSG" and report["actual_inference"] is True
 (out / "report.json").write_text(json.dumps(report, indent=2))
 (out / "model.report.json").unlink()
 (out / "model.engine_input.png").unlink(missing_ok=True)
+# The raw result is complete above; the mobile step only adds to it.
+# Mobile LOD and its gate (OpenMesh BSD-3, VTK BSD, trimesh MIT, Khronos
+# validator on a pinned Node wheel). A failed gate only means no mobile.glb:
+# the raw model stays the session's result and nothing is substituted.
+lod_dir = base / "lod"
+try:
+    run([py, "-m", "pip", "install", "cmake==3.31.6", "vtk==9.3.1", "nodejs-wheel-binaries==22.12.0"])
+    node_dir = subprocess.run([str(py), "-c", "import nodejs_wheel, pathlib; print(pathlib.Path(nodejs_wheel.__file__).parent / 'bin')"],
+                              env=env, check=True, capture_output=True, text=True).stdout.strip()
+    env["PATH"] = node_dir + ":" + str(venv / "bin") + ":" + env.get("PATH", "")
+    run([py, "-m", "pip", "install", "openmesh==1.2.1"], timeout=2400)
+    npm = pathlib.Path(node_dir).parent / "lib/node_modules/npm/bin/npm-cli.js"
+    run([pathlib.Path(node_dir) / "node", npm, "install", "--no-save", "--ignore-scripts", "gltf-validator@2.0.0-dev.3.10"],
+        cwd=forge, timeout=900)
+    subprocess.run([str(py), str(forge / "triposg_openmesh_lod.py"), str(out / "model.glb"), str(lod_dir)],
+                   cwd=forge, env=env, timeout=3600)
+    lod = json.loads((lod_dir / "report.json").read_text())
+except Exception as error:  # noqa: BLE001 - reported, never hidden
+    lod = {"candidate_gate_passed": False, "error": type(error).__name__}
+mobile = {"gate_passed": lod.get("candidate_gate_passed") is True, "gates": lod.get("gates"),
+          "error": lod.get("error"), "method": lod.get("method")}
+for key in ("triangles", "vertices", "bytes", "vertex_samples", "surface_samples", "area_change_pct",
+            "intersecting_pairs_without_shared_vertices", "khronos"):
+    mobile[key] = lod.get(key)
+if mobile["gate_passed"] and (lod_dir / "candidate.glb").exists():
+    shutil.copyfile(lod_dir / "candidate.glb", out / "mobile.glb")
+    mobile["glb_sha256"] = hashlib.sha256((out / "mobile.glb").read_bytes()).hexdigest()
+    mobile["glb_bytes"] = (out / "mobile.glb").stat().st_size
+report["mobile"] = mobile
+(out / "report.json").write_text(json.dumps(report, indent=2))
 print("FORGE_AUTO_MODEL_READY", flush=True)
