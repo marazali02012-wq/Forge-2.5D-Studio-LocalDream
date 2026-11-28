@@ -1,0 +1,74 @@
+name: F01 Claude branch regression (security, providers, GLB evidence, editor)
+on:
+  push:
+    branches: [claude/forge-f01-development-kmcz6y]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-claude-regression-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python:
+    name: Security and provider regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow==10.4.0 numpy==1.26.4 scipy==1.13.1
+      - name: Kaggle bridge (pay-to-scale fail-closed, CPU sessions, dataset API, retries)
+        run: python verification/f01/kaggle_bridge_qa.py -v
+      - name: Server-CPU provider with real processes
+        run: python verification/f01/local_triposg_qa.py -v
+      - name: Detail-preserving mask decisions
+        run: python verification/f01/forge_mask_qa.py -v
+      - name: No secrets in tracked files
+        run: |
+          ! git grep -nE 'KGAT_[A-Za-z0-9]{16,}|hf_[A-Za-z0-9]{30,}' -- . ':!*.glb'
+  glb:
+    name: Khronos validation of public evidence GLBs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+      - name: Validate every mobile GLB (0 errors, 0 warnings, <= 60k triangles, <= 30k vertices)
+        run: |
+          node verification/f01/khronos_check.mjs verification/f01/evidence/models/*.glb | tee khronos.jsonl
+          node -e "
+            const rows = require('fs').readFileSync('khronos.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
+            const bad = rows.filter(r => r.errors || r.warnings || r.triangles > 60000 || r.vertices > 30000);
+            console.log(rows.length + ' GLB checked');
+            if (bad.length || rows.length < 7) { console.error(JSON.stringify(bad)); process.exit(1); }"
+  editor:
+    name: Editor import, five views, export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow==10.4.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10
+      - run: npx playwright install --with-deps chromium
+      - run: node studio/cloud-ai/ai_import_patch.mjs && node studio/cloud-ai/connected_patch.mjs
+      - name: Real GLBs through the editor (bicycle, cafe, clock)
+        run: |
+          for m in bicycle cafe clock; do
+            node verification/f01/kaggle_editor_qa.mjs verification/f01/evidence/models/$m-mobile.glb editor-qa/$m
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-f01-claude-editor-qa
+          path: editor-qa/
