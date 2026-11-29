@@ -1,0 +1,20 @@
+{
+ "file": "degas_horse_met_cc0.jpg",
+ "title": "Horse Standing",
+ "artist": "Edgar Degas",
+ "medium": "Bronze (photograph of the sculpture)",
+ "source": "The Metropolitan Museum of Art Open Access",
+ "object_id": 196494,
+ "page": "https://www.metmuseum.org/art/collection/search/196494",
+ "license": "CC0 1.0 (public domain, commercial use allowed)",
+ "original_url": "https://images.metmuseum.org/CRDImages/es/original/76817.jpg",
+ "original_sha256": "5739123c034a3d85efe6a5066e5215dbaceafdc8a346709bfb5567fd1c1de898",
+ "original_size": [
+  1832,
+  1580
+ ],
+ "rendition": "longest side 1600 px, LANCZOS, JPEG q92",
+ "rendition_sha256": "327f9e1ba7bc00635809befec94f1bfae0f2ac8bacff1e228c73b55d67a092c4",
+ "never_used_before_in_forge": true,
+ "challenge": "four thin legs, raised tail, ears, textured bronze surface, rectangular base; hidden far side"
+}

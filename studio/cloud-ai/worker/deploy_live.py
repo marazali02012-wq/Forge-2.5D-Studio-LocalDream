@@ -43,6 +43,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 opener = urllib.request.build_opener(NoRedirect())
+# Cloudflare's edge refuses the default "Python-urllib" User-Agent as a bot signature
+# (403 "error code: 1010") before the Worker runs; run 46234385365 measured only that.
+opener.addheaders = [("User-Agent", "ForgeLiveCheck/1.0 (+deploy_live.py)")]
 
 
 def stop(message):
@@ -114,6 +117,15 @@ def http(url, path, auth=None, method="GET", data=None, headers=None):
         return error.code, error.read()
     except (OSError, TimeoutError) as error:
         return 0, type(error).__name__.encode()
+
+
+def worker_json(response):
+    """(status, answered_by_worker): a Cloudflare edge block is plain text, the Worker answers JSON."""
+    status, body = response
+    try:
+        return status, isinstance(json.loads(body), dict)
+    except ValueError:
+        return status, False
 
 
 def check(name, actual, expected):
@@ -207,14 +219,14 @@ def main():
             break
         time.sleep(4)
     checks = [
-        check("https_unauthenticated_health_401", http(url, "/v1/health")[0], 401),
-        check("plain_http_refused_403", http(url.replace("https://", "http://"), missing)[0], 403),
-        check("no_key_job_401", http(url, missing)[0], 401),
-        check("wrong_key_job_401", http(url, missing, "x" * 48)[0], 401),
+        check("https_unauthenticated_health_401", worker_json(http(url, "/v1/health")), (401, True)),
+        check("plain_http_refused_by_worker_403", (lambda r: (r[0], b"HTTPS" in r[1]))(http(url.replace("https://", "http://"), missing)), (403, True)),
+        check("no_key_job_401", worker_json(http(url, missing)), (401, True)),
+        check("wrong_key_job_401", worker_json(http(url, missing, "x" * 48)), (401, True)),
         check("wrong_key_create_401", http(url, "/v1/jobs", "x" * 48, "POST", png(96, 96), {"Content-Type": "image/png"})[0], 401),
         check("wrong_key_model_401", http(url, missing + "/model", "x" * 48)[0], 401),
-        check("foreign_origin_403", http(url, missing, access, headers={"Origin": "https://evil.example"})[0], 403),
-        check("authorized_unknown_job_404", http(url, missing, access)[0], 404),
+        check("foreign_origin_403", worker_json(http(url, missing, access, headers={"Origin": "https://evil.example"})), (403, True)),
+        check("authorized_unknown_job_404", worker_json(http(url, missing, access)), (404, True)),
         check("authorized_bad_image_415", http(url, "/v1/jobs", access, "POST", b"not an image", {"Content-Type": "image/png"})[0], 415),
         check("editor_protocol_unknown_job_404", http(url, "/v1/kaggle-jobs/" + "0" * 64, access)[0], 404),
         check("editor_protocol_wrong_key_401", http(url, "/v1/kaggle-jobs", "x" * 48, "POST", png(96, 96), {"Content-Type": "image/png"})[0], 401),

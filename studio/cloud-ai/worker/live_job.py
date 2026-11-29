@@ -1,0 +1,113 @@
+"""One real generation through the live Worker: submit an image, poll until the job ends, fetch the GLB.
+
+The Worker creates at most one private Kaggle CPU session for the image (job id =
+SHA-256 of the image; the same image never opens a second session) and serves only
+a model whose hash, size, header and the session's own mobile gate all check out.
+This script only talks to the Worker over HTTPS with the access key; it never sees
+Kaggle credentials. Each poll advances the Worker's job by one idempotent step.
+
+Env: URL (https://...workers.dev), ACCESS (key, never printed), IMAGE (path),
+     WAIT_MINUTES (default 330), POLL_SECONDS (default 120), OUT (folder)
+Writes OUT/report.json and, when ready, OUT/model.glb. Exit 1 unless a model arrived.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import time
+import urllib.error
+import urllib.request
+
+MEDIA = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+TERMINAL = {"ready", "rejected", "error"}
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+opener = urllib.request.build_opener(NoRedirect())
+opener.addheaders = [("User-Agent", "ForgeLiveJob/1.0")]   # Cloudflare blocks the default Python-urllib UA (1010)
+
+
+def call(url, path, access, method="GET", data=None, ctype=None):
+    headers = {"Authorization": "Bearer " + access}
+    if ctype:
+        headers["Content-Type"] = ctype
+    request = urllib.request.Request(url + path, data=data, method=method, headers=headers)
+    try:
+        with opener.open(request, timeout=90) as response:
+            return response.status, response.read(), dict(response.headers)
+    except urllib.error.HTTPError as error:
+        return error.code, error.read(), dict(error.headers)
+    except (OSError, TimeoutError) as error:
+        return 0, type(error).__name__.encode(), {}
+
+
+def main():
+    url, access = os.environ["URL"].rstrip("/"), os.environ["ACCESS"].strip()
+    if not url.startswith("https://"):
+        raise SystemExit("LIVE: URL must be https")
+    image = Path(os.environ["IMAGE"])
+    out = Path(os.environ.get("OUT", "live-job"))
+    out.mkdir(parents=True, exist_ok=True)
+    wait = float(os.environ.get("WAIT_MINUTES", "330")) * 60
+    every = float(os.environ.get("POLL_SECONDS", "120"))
+    raw = image.read_bytes()
+    report = {"image": image.as_posix(), "image_sha256": hashlib.sha256(raw).hexdigest(), "url": url,
+              "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "states": []}
+
+    def save():
+        (out / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
+
+    status, body, _ = call(url, "/v1/jobs", access, "POST", raw, MEDIA[image.suffix.lower()])
+    report["submit_http"] = status
+    try:
+        job = json.loads(body)
+    except ValueError:
+        job = {}
+    print(f"LIVE: submit HTTP {status} {json.dumps(job, ensure_ascii=False)[:300]}", flush=True)
+    if status not in (200, 202) or job.get("id") != report["image_sha256"]:
+        report["result"] = "NOT_STARTED"
+        save()
+        raise SystemExit(1)
+    start, last = time.monotonic(), None
+    while True:
+        state = job.get("state")
+        if state != last:
+            minute = round((time.monotonic() - start) / 60, 1)
+            report["states"].append({"state": state, "minute": minute, "message": job.get("message")})
+            print(f"LIVE: {minute} min -> {state}: {job.get('message')}", flush=True)
+            last = state
+            save()
+        if state in TERMINAL or time.monotonic() - start > wait:
+            break
+        time.sleep(every)
+        for attempt in range(5):                     # transient network or 5xx: the job is server-side
+            status, body, _ = call(url, "/v1/jobs/" + job["id"], access)
+            if status == 200:
+                job = json.loads(body)
+                break
+            print(f"LIVE: poll HTTP {status} (attempt {attempt + 1})", flush=True)
+            time.sleep(30)
+    report["final_state"] = job.get("state")
+    report["minutes"] = round((time.monotonic() - start) / 60, 1)
+    if job.get("state") == "ready":
+        status, data, headers = call(url, f"/v1/jobs/{job['id']}/model", access)
+        summary = job.get("model") or {}
+        ok = (status == 200 and headers.get("Content-Type") == "model/gltf-binary"
+              and hashlib.sha256(data).hexdigest() == summary.get("sha256"))
+        report.update(model_http=status, model_bytes=len(data), model_sha256=hashlib.sha256(data).hexdigest(),
+                      model_summary=summary, model_verified=ok)
+        if ok:
+            (out / "model.glb").write_bytes(data)
+    report["result"] = "MODEL_READY" if report.get("model_verified") else f"NO_MODEL ({job.get('state')})"
+    save()
+    print("LIVE: " + report["result"], flush=True)
+    if not report.get("model_verified"):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

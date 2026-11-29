@@ -26,6 +26,13 @@ Anahtarlar yalnız GitHub Secrets'ta (CLOUDFLARE_API_TOKEN, FORGE_ACCESS_TOKEN, 
 
 Onaylı çalışma CI'da Worker testlerini 13/13 geçti, sonra dağıtım betiği ilk adımda `ACCESS_TOKEN_FORMAT_INVALID … (non-ASCII characters present: yes; length in range: yes)` ile durdu: kök neden gerçek secret üzerinde doğrulandı, Cloudflare'de hiçbir şey değişmedi (Worker ve KV olduğu gibi). Anahtar değeri hiçbir yere yazılmadı. **Engel:** kullanıcı `FORGE_ACCESS_TOKEN`'ı yalnız İngilizce harf/rakamla (≥32) yenilemeli; sonraki dağıtım (son commit) onaylanınca yeni anahtarı mevcut Worker'a aktarır ve canlı denetimleri yapar.
 
+## 2026-11-29 — yeni anahtarla ilk dağıtım (run 46234385365): Worker yüklendi, denetimler yanlış ölçtü
+
+- Kullanıcı anahtarı yeniledi; biçim denetimi geçti, Worker yerinde güncellendi, editör sayfası KV'ye yüklendi. Canlı denetimlerin neredeyse tamamı **403** gördü.
+- KÖK NEDEN (FACT CHECK, bu oturumdan ölçüldü): 403'ü Worker değil **Cloudflare kenar katmanı** veriyor: `User-Agent: Python-urllib/3.12` bot imzası sayılıyor → `error code: 1010` (düz metin). Aynı istek `curl` ile 401 JSON. Yani "düz HTTP 403" denetiminin "geçti" sonucu da rastlantıydı (o da 1010'du). Worker'ın kendi HTTP reddi ayrıca ölçüldü: `{"error":"Yalnız HTTPS bağlantısı kabul edilir"}` 403.
+- Düzeltme: denetim ve canlı iş betikleri kendi User-Agent'larını gönderiyor; denetimler artık cevabın Worker'dan (JSON) geldiğini de şart koşuyor, düz HTTP denetimi Worker'ın "HTTPS" iletisini arıyor. Bu oturumdan yeni denetimlerle: anahtarsız 401 (Worker), yanlış anahtar 401, yabancı Origin 403, düz HTTP 403 (Worker), editör sayfası 200 (4.457.904 bayt).
+- Tarayıcılar (telefondaki editör) bu engele takılmaz; yalnız betik istemcileri etkileniyordu.
+
 ## Ücretsiz kota ve ücret korumaları (durum)
 
 | Katman | Koruma | Durum |
