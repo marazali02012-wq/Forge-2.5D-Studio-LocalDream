@@ -165,9 +165,29 @@ def bridge_occluders(image, alpha, checkpoint, min_part=0.08, max_ratio=1.5):
     return np.maximum(alpha, mask.astype(np.float32)), info
 
 
+SHEET_COVERAGE, SHEET_FILL = 0.85, 0.90
+
+
+def is_sheet(alpha):
+    """A prediction that is the whole page or frame, not an object: it covers most of the image and
+    fills almost all of its bounding box (F01.10 drawing: 0.942 / 0.971; real subjects measured on
+    HARD10 + F01.10: at most 0.63 / 0.69)."""
+    solid = np.asarray(alpha) > 0.5
+    if not solid.any():
+        return False
+    rows, cols = np.nonzero(solid)
+    box = (rows.max() - rows.min() + 1) * (cols.max() - cols.min() + 1)
+    return bool(solid.mean() >= SHEET_COVERAGE and solid.sum() / box >= SHEET_FILL)
+
+
 def final_alpha(image, user, predicted, sam2_checkpoint=None):
     """User alpha decision, speck cleanup, optional occluder bridge, then the user's transparency wins."""
     alpha, decision = combine_user_alpha(predicted, user)
+    if decision["decision"] == "none" and is_sheet(alpha):
+        # The model picked the paper/frame: TripoSG would build a flat slab. Refuse with a reason
+        # instead of generating (the uploader's own cut-out is never refused here).
+        from forge_image import ImageRejected
+        raise ImageRejected("no_subject")
     alpha, stats = clean_alpha(alpha)
     stats["user_alpha"] = decision
     if sam2_checkpoint and decision["decision"] != "user":      # never add to the user's own cut-out

@@ -528,15 +528,34 @@ class RawTopologyError(ValueError):
     """The raw part is not a closed manifold; OpenMesh would drop faces on import."""
 
 
+class BudgetInfeasible(ValueError):
+    """More closed parts than the triangle budget can hold at the per-part floor."""
+
+
+PART_FLOOR = 48
+
+
+def allocate(counts, budget):
+    """Per-part triangle targets: every part keeps at least min(count, PART_FLOOR) and the rest is
+    shared in proportion to size. If the floors alone exceed the budget there is no valid split
+    (the F01.10 typewriter: 424 parts, floor sum 14,788): refuse instead of passing a negative
+    target to OpenMesh."""
+    counts = np.asarray(counts, np.int64)
+    if counts.sum() <= budget:
+        return counts
+    minimum = np.minimum(counts, PART_FLOOR)
+    if minimum.sum() > budget:
+        raise BudgetInfeasible(f"{len(counts)} parts need at least {int(minimum.sum())} triangles "
+                               f"({PART_FLOOR} per part, fewer for smaller parts) but the budget is {int(budget)}")
+    remaining = counts - minimum
+    return minimum + remaining * (budget - minimum.sum()) // max(1, remaining.sum())
+
+
 def build(source, budget, tolerance_pct, max_normal_deviation):
     scale = float(np.linalg.norm(source.extents))
     tolerance = tolerance_pct / 100 * scale
     pieces = list(parts(source))
-    counts = np.asarray([len(p.faces) for p in pieces])
-    minimum = np.minimum(counts, 48)
-    remaining = counts - minimum
-    targets = (minimum + remaining * (budget - minimum.sum()) // max(1, remaining.sum())
-               if counts.sum() > budget else counts)
+    targets = allocate([len(p.faces) for p in pieces], budget)
     models, rows = [], []
     for index, (part, target) in enumerate(zip(pieces, targets), start=1):
         raw_boundary, raw_nonmanifold = edge_counts(part)
@@ -629,9 +648,17 @@ def main():
         raise SystemExit("Expected a finite, uncolored triangle mesh")
     scale = float(np.linalg.norm(source.extents))
     def assemble(hausdorff_pct):
-        budget, attempts = args.budget, []
+        budget, attempts, models = args.budget, [], None
         for _ in range(4):
-            models, rows = build(source, budget, hausdorff_pct, args.max_normal_deviation)
+            try:
+                models, rows = build(source, budget, hausdorff_pct, args.max_normal_deviation)
+            except BudgetInfeasible as error:
+                if models is None:
+                    raise
+                # A smaller retry budget no longer holds every part's floor: keep the last
+                # build, which then fails the size gate honestly (reported, not delivered).
+                attempts.append({"budget": budget, "hausdorff_pct": hausdorff_pct, "infeasible": str(error)})
+                break
             triangles = sum(len(m.faces) for m in models)
             vertices = sum(len(m.vertices) for m in models)
             attempts.append({"budget": budget, "hausdorff_pct": hausdorff_pct, "triangles": triangles, "vertices": vertices})
@@ -658,10 +685,11 @@ def main():
     for hausdorff_pct in (args.hausdorff_pct, args.hausdorff_pct * 0.6, args.hausdorff_pct * 0.36):
         try:
             models, rows, attempts, fixed_normals, data, result, vertex_delta, surface_delta = assemble(hausdorff_pct)
-        except RawTopologyError as error:
+        except (RawTopologyError, BudgetInfeasible) as error:
             args.output.mkdir(mode=0o700, exist_ok=False)
+            gate = "raw_closed_manifold" if isinstance(error, RawTopologyError) else "part_budget_feasible"
             report = {"method": "openmesh_link_condition_quadric_hausdorff", "candidate_gate_passed": False,
-                      "gates": {"raw_closed_manifold": False}, "reason": str(error)}
+                      "gates": {gate: False}, "reason": str(error)}
             (args.output / "report.json").write_text(json.dumps(report, indent=1) + "\n")
             print(json.dumps(report))
             raise SystemExit("REJECTED: " + str(error))

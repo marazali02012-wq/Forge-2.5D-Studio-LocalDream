@@ -113,7 +113,11 @@ try:
     node_dir = subprocess.run([str(py), "-c", "import nodejs_wheel, pathlib; print(pathlib.Path(nodejs_wheel.__file__).parent / 'bin')"],
                               env=env, check=True, capture_output=True, text=True).stdout.strip()
     env["PATH"] = node_dir + ":" + str(venv / "bin") + ":" + env.get("PATH", "")
-    run([py, "-m", "pip", "install", "openmesh==1.2.1"], timeout=2400)
+    # openmesh 1.2.1 ships wheels only for CPython 3.9, so it builds from source here. Its
+    # setup.py runs `cmake --version`; in pip's isolated build env the venv's pip-installed
+    # cmake wrapper cannot import its own module and exits 1 (every F01.10 session of
+    # 2026-11-29 lost its mobile step this way). setuptools and wheel are already in the venv.
+    run([py, "-m", "pip", "install", "--no-build-isolation", "openmesh==1.2.1"], timeout=2400)
     npm = pathlib.Path(node_dir).parent / "lib/node_modules/npm/bin/npm-cli.js"
     run([pathlib.Path(node_dir) / "node", npm, "install", "--no-save", "--ignore-scripts", "gltf-validator@2.0.0-dev.3.10"],
         cwd=forge, timeout=900)
