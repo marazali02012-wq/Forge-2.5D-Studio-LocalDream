@@ -266,7 +266,7 @@ class Kaggle:
             body["machineShape"] = "NvidiaTeslaT4"
         self.rpc(KERNELS, "SaveKernel", body)
 
-    def output(self, slug, job, digest):
+    def _outputs(self, slug):
         target = {**self.target(slug), "versionLabel": "v1", "pageSize": 100}
         entries = self.rpc(KERNELS, "ListKernelSessionOutput", target).get("files", [])
         if not isinstance(entries, list) or not all(isinstance(row, dict) for row in entries):
@@ -285,6 +285,22 @@ class Kaggle:
                 raise ValueError("Unexpected output host")
             # Signed download URLs are never logged or returned to the client.
             return self.read(Request(matches[0]), limit, 90)
+        return download
+
+    def mobile_output(self, slug, report):
+        """The session's own mobile GLB (LOD, orientation, colour), checked against its report; None if absent."""
+        mobile = report.get("mobile") if isinstance(report.get("mobile"), dict) else {}
+        expected = mobile.get("glb_sha256")
+        if mobile.get("gate_passed") is not True or not isinstance(expected, str):
+            return None
+        data = self._outputs(slug)("mobile.glb", 8_000_000)
+        if (hashlib.sha256(data).hexdigest() != expected or mobile.get("glb_bytes") != len(data) or len(data) < 28
+                or struct.unpack_from("<4sII", data) != (b"glTF", 2, len(data))):
+            raise ValueError("Kaggle mobile output integrity check failed")
+        return data
+
+    def output(self, slug, job, digest):
+        download = self._outputs(slug)
 
         report = json.loads(download("report.json", 65536))
         source = download("source.png", 60 * 1024 * 1024)

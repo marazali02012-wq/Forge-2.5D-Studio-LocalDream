@@ -287,6 +287,17 @@ class BridgeTest(unittest.TestCase):
             self.assertEqual(stored["mask_sha256"], sha(mask))
             self.assertFalse({"engine_mask_png", "engine_source_png"} & set(stored))
             self.assertEqual(sorted(p.name for p in Path(temp).iterdir()), ["mask.png", "report.json"])
+        # The session's mobile GLB (F01.10 batch): fetched only when the report vouches for it.
+        self.assertIsNone(provider.mobile_output("test-notebook", received))
+        received["mobile"] = {"gate_passed": True, "glb_sha256": sha(model), "glb_bytes": len(model)}
+        provider.rpc = lambda *_: {"files": [
+            {"fileName": n, "url": f"https://storage.googleapis.com/fixture/{n}"} for n in (*names, "mobile.glb")]}
+        files["mobile.glb"] = model
+        self.assertEqual(provider.mobile_output("test-notebook", received), model)
+        files["mobile.glb"] = model[:-1] + b"x"                  # tampered mobile model
+        with self.assertRaises(ValueError):
+            provider.mobile_output("test-notebook", received)
+        files["mobile.glb"] = model
         files["mask.png"] = mask[:-1] + b"x"                     # tampered mask
         with self.assertRaises(ValueError):
             provider.output("test-notebook", "id", "digest")

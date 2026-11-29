@@ -89,6 +89,9 @@ def main():
                         folder = out / case
                         folder.mkdir(parents=True, exist_ok=True)
                         (folder / "model.glb").write_bytes(model)
+                        mobile = provider.mobile_output(slug, report)   # in-session LOD, orientation, colour
+                        if mobile is not None:
+                            (folder / "mobile.glb").write_bytes(mobile)
                         store_report(folder, report)
                         row.update(phase="ready", seconds=report.get("inference_seconds"))
                     elif status in ("error", "cancelled"):
