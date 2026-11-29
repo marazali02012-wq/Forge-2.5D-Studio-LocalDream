@@ -11,13 +11,13 @@ jobs:
     steps:
       - name: Read-only authentication and public Space metadata
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_TOKEN: ${{ secrets.FORGE2026 }}
         run: |
           python - <<'PY'
           import os, json, urllib.request, urllib.error
           token = os.environ.get("HF_TOKEN", "")
           if not token:
-              raise SystemExit("HF_TOKEN unavailable")
+              raise SystemExit("FORGE2026 secret unavailable")
           def get(path):
               req = urllib.request.Request("https://huggingface.co/api/" + path, headers={"Authorization": "Bearer " + token})
               try:
