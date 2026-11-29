@@ -358,3 +358,20 @@ Doğrulanmış tamamlanan: 9/14 (F01.01–F01.09; F01.09 fiziksel telefonla, di�
     - Uzun test şarjdayken yapıldı (pil %42→44). Pil ısısı açısından daha zor koşul, sayfa telefon sıcaklığını okuyamıyor.
     - Tek cihaz.
   - İlerleme 9/14 (%64). Sıradaki tek aktif iş: **F01.10** (kalan açık işler: görünmeyen yüz rengi, çok parçalı modeller için kesişmesiz mobil LOD, çizimlerden figür maskesi, TRELLIS.2 yön düzeltmesi, kalan görsel kabul).
+- 2026-11-30 00:05 TSİ — **F01.10 çizim kategorisi: otomatik maske AÇIK ENGEL; kullanıcı kesiti yolu gerçek 3D üretti (kusurlarla).** Görsel: Murillo, kalem-mürekkep çizim (MET CC0).
+  - **ALT3 (otomatik figür maskesi)** — [karşılaştırma](../verification/f01/evidence/f01-10-drawing-mask-alternatives.jpg):
+    - (1) BiRefNet tüm kâğıdı seçiyor (%94; `no_subject` ile reddediliyor).
+    - (2) Kâğıda kırpıp yeniden BiRefNet: kâğıdın üst yarısını seçti.
+    - (3) SAM2'ye kâğıt kutusuna göre sabit genel noktalar: en yüksek skor yine kâğıt (%50); figür adayında bacaklar yok.
+    - (4) Mürekkep çizgisinden siluet: çerçeveyle birleşti.
+    - KÖK NEDEN: çizgi çizimde figürün içi kâğıtla aynı renk; görünürlük (saliency) ve bölütleme modelleri nesne sınırı bulamıyor.
+    - Kural gereği otomatik çizim maskesi açık engel olarak kaydedildi; **kullanıcı kararı gerekiyor.**
+  - **Desteklenen yol: kullanıcının kendi kesiti** (saydam PNG; editör/sunucu kullanıcı alfasını korur). Burada SAM2'ye figür üzerine iki dokunuşla benzetildi: kesit %17,6, skor 0,391.
+    - Üretim: bu sunucunun CPU'sunda BiRefNet/kullanıcı alfası → TripoSG (50 adım, tohum 42) 41 dk → mobil teslim 2 dk.
+    - Ham model 925.606 yüz, 101 parça. Mobil 58.436 üçgen, 1,40 MB, Khronos 0/0. Ön siluet 0,878; yanlarda 0,49–0,59 (çizimde yan bilgi yok, beklenen).
+    - **Renk dürüstçe reddedildi** (TripoSR hizalama kalıntısı 0,0216 > 0,02 → gri teslim).
+  - **/GÖRSEL-DENETİM** ([6 görünüş](../verification/f01/evidence/f01-10-drawing-cutout-views.jpg), [JSON](../verification/f01/evidence/f01-10-drawing-cutout-eval.json)):
+    - Gerçek hacimli ayakta insan figürü: baş, yüz, gövde, kollar, bacaklar ve ayaklar var; yan görünüşte gerçek derinlik.
+    - Kusurlar: mürekkep tarama çizgileri pelerin ve şapkada ince yaprak/saçak geometrisine dönüşmüş; başta saç çizgisinden bir diken var; arka yüz daha düz ve gürültülü.
+    - Sonuç: çizim → 3D çalışıyor, **kalite kabulü açık** (tarama çizgisi gürültüsü).
+  - Sıradaki F01.10 kalemi: daktilonun mobil LOD'u (ana parça Euler −616, yaklaşık 309 tünel; topoloji korunarak 83 binin altına inemiyor, 19 kesişme kalıyor).

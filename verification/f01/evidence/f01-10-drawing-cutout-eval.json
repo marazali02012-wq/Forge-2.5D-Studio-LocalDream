@@ -1,0 +1,80 @@
+{
+ "case": "15b-drawing-cutout",
+ "raw": {
+  "faces": 925606,
+  "vertices": 462733,
+  "parts": 101,
+  "closed": false,
+  "volume_positive": true,
+  "bytes": 16660876
+ },
+ "report": {
+  "engine": "TripoSG",
+  "model_revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+  "device": "cpu",
+  "steps": 50,
+  "seed": 42,
+  "inference_seconds": 2314.8,
+  "denoise_seconds": 1574.4,
+  "batch_seconds": {
+   "generation": 2460,
+   "delivery": 119
+  },
+  "mobile_error": null
+ },
+ "mobile": {
+  "bytes": 1401860,
+  "triangles": 58436,
+  "vertices": 29148,
+  "vertex_colours": false,
+  "khronos": {
+   "file": "/tmp/claude-0/-home-user-Forge-2-5D-Studio-LocalDream/72fcca47-700d-5e51-aba8-9965f7120ffa/scratchpad/f0110/out/15b-drawing-cutout/mobile.glb",
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0,
+   "triangles": 58436,
+   "vertices": 29148
+  },
+  "mobile_color": {
+   "applied": false,
+   "triposr_vertices": 8743,
+   "align_residual": 0.02157,
+   "align_ok": false,
+   "reason": "colour step exited 2"
+  },
+  "silhouette": {
+   "scores": {
+    "front": 0.8777,
+    "left": 0.5894,
+    "back": 0.7255,
+    "right": 0.4877
+   },
+   "pitch": {
+    "front": 10,
+    "left": 40,
+    "back": 0,
+    "right": 40
+   },
+   "front": 0.8777,
+   "front_is_best": true
+  }
+ },
+ "mask": {
+  "method": "SAM2.1 tiny, two positive taps (user-guided cut-out simulation)",
+  "taps_rel": [
+   [
+    0.5,
+    0.45
+   ],
+   [
+    0.45,
+    0.62
+   ]
+  ],
+  "candidate": 2,
+  "score": 0.391,
+  "cover": 0.176,
+  "sha256": "b488312612332ab20f64ed649690155924d269dc62b00efea616054c64c7824c"
+ },
+ "note": "Kullanıcı kesiti yolu: SAM2 iki dokunuşla figür kesiti (kullanıcı benzetimi); otomatik maske bu çizimde çözülmedi (f01-10-drawing-mask-alternatives.jpg)."
+}
