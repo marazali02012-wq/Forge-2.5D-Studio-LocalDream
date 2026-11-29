@@ -375,3 +375,12 @@ Doğrulanmış tamamlanan: 9/14 (F01.01–F01.09; F01.09 fiziksel telefonla, di�
     - Kusurlar: mürekkep tarama çizgileri pelerin ve şapkada ince yaprak/saçak geometrisine dönüşmüş; başta saç çizgisinden bir diken var; arka yüz daha düz ve gürültülü.
     - Sonuç: çizim → 3D çalışıyor, **kalite kabulü açık** (tarama çizgisi gürültüsü).
   - Sıradaki F01.10 kalemi: daktilonun mobil LOD'u (ana parça Euler −616, yaklaşık 309 tünel; topoloji korunarak 83 binin altına inemiyor, 19 kesişme kalıyor).
+- 2026-11-30 00:25 TSİ — **F01.10 daktilo KÖK NEDEN ölçüldü: tüneller gerçek yapı, gürültü değil → 60 bin üçgen mobil bütçesi bu modelde kapıları gevşetmeden tutulamıyor (KULLANICI KARARI GEREKİYOR).** [`typewriter_topology_probe.py`](../verification/f01/typewriter_topology_probe.py) ile ölçüldü.
+  - Ana parça (2.537.312 yüz) 384³ vokselde Euler −564 (ham −616). 1 ve 2 voksellik kapamadan sonra (model boyutunun %0,26 / %0,52'si) Euler −466 / −530 kalıyor; yüzey sapması p99 %0,30–0,32.
+  - Yani yaklaşık 250–300 tünel bu ölçekte kapanmıyor: tuş kolları ve harf çubuğu sepetinin gerçek boşlukları.
+  - Topoloji korunarak, %0,3 sapma kapısıyla ana parça 83 binin altına inmiyor ve 19 kesişme kalıyor (önceki LOD raporu).
+  - **Seçenekler** (hiçbiri onaysız uygulanmadı):
+    - (a) Çok parçalı/yüksek cinsli modeller için ayrı "yüksek ayrıntı" teslimi, yaklaşık 85–100 bin üçgen. F01 kapsamındaki yüksek/düşük ayrıntı seçeneği; telefon performansı ayrıca ölçülmeli. Kalan kesişmeler ayrıca çözülmeli.
+    - (b) Mobil teslimde küçük gerçek boşlukları kapatmak: görsel kayıp, tuş aralıkları dolar.
+    - (c) Sapma kapısını gevşetmek: kalite düşer, kural gereği önerilmiyor.
+  - Daktilo teslimi yok, kategori açık.
