@@ -57,7 +57,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install Pillow==10.4.0 numpy==1.26.4
+      - run: pip install Pillow==10.4.0 numpy==1.26.4 scipy==1.13.1
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -69,6 +69,10 @@ jobs:
           for m in bicycle cafe clock; do
             node verification/f01/kaggle_editor_qa.mjs verification/f01/evidence/models/$m-mobile.glb editor-qa/$m
           done
+      - name: Coloured model downloaded from the editor keeps its colours (F01.06)
+        run: |
+          node verification/f01/kaggle_editor_qa.mjs verification/f01/evidence/models/hamburger-color-mobile.glb editor-qa/hamburger-color
+          python verification/f01/export_colour_qa.py verification/f01/evidence/models/hamburger-color-mobile.glb editor-qa/hamburger-color/roundtrip.glb
       - uses: actions/upload-artifact@v4
         if: always()
         with:

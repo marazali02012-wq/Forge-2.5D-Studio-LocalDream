@@ -60,11 +60,17 @@ def add_vertex_colors(data, linear):
 
 
 def read_vertex_colors(data):
+    """COLOR_0 as linear RGB 0..1; glTF allows float or normalised u8/u16, VEC3 or VEC4."""
     gltf, binary = forge_orient._split(data)
     index = forge_orient._primitive(gltf)["attributes"]["COLOR_0"]
-    start, count = forge_orient._view(gltf, index, "<u2", 4)
-    values = np.frombuffer(binary, "<u2", count * 4, start).reshape(count, 4)
-    return values[:, :3].astype(float) / 65535
+    accessor = gltf["accessors"][index]
+    dtype, scale = {5126: ("<f4", 1.0), 5121: ("<u1", 255.0), 5123: ("<u2", 65535.0)}[accessor["componentType"]]
+    if scale != 1.0 and not accessor.get("normalized"):
+        raise ValueError("integer COLOR_0 must be normalised")
+    width = {"VEC3": 3, "VEC4": 4}[accessor["type"]]
+    start, count = forge_orient._view(gltf, index, dtype, width)
+    values = np.frombuffer(binary, dtype, count * width, start).reshape(count, width)
+    return values[:, :3].astype(float) / scale
 
 
 # ---------------------------------------------------------------- photo side

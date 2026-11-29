@@ -1,0 +1,25 @@
+{
+ "source": "verification/f01/evidence/models/hamburger-color-mobile.glb (gerçek TripoSG + F01.08 renk)",
+ "path": "editörde Kaggle diyaloğu ile içe aktarma -> X 0.15 düzenleme -> Kaydet (indir)",
+ "editor_qa": {
+  "KhronosErrors": 0,
+  "KhronosWarnings": 0,
+  "renderedTriangles": 58486,
+  "jsErrors": 0
+ },
+ "colour_compare": {
+  "vertices": [
+   29303,
+   29303
+  ],
+  "max_position_error": 3.845486490990619e-08,
+  "max_colour_error": 2.9764577802460224e-08,
+  "mean_colour_error": 3.4693615223306706e-09,
+  "every_source_vertex_used": true
+ },
+ "grey_mutation": {
+  "max_colour_error": 0.5,
+  "qa": "FAILED as expected"
+ },
+ "note": "Masaüstü Chromium; telefonda indirme F01.09 tam testinde ve F01.14'te."
+}

@@ -41,6 +41,32 @@ class ColourWriter(unittest.TestCase):
         row = khronos(data)
         self.assertEqual((row["errors"], row["warnings"]), (0, 0))
 
+    def test_float_and_byte_colours_are_read_by_their_component_type(self):
+        # The editor exports COLOR_0 as float VEC3 (F01.06 download); reading those bytes
+        # as uint16 VEC4 gave wrong colours. glTF allows float, normalised u8 and u16.
+        raw = MODEL.read_bytes()
+        count = len(forge_orient.read_attribute(raw, "POSITION"))
+        linear = np.random.default_rng(5).random((count, 3))
+        for dtype, component, width, scale in (("<f4", 5126, 3, 1), ("<u1", 5121, 4, 255), ("<u2", 5123, 3, 65535)):
+            with self.subTest(dtype=dtype, width=width):
+                gltf, binary = forge_orient._split(raw)
+                values = np.ones((count, width))
+                values[:, :3] = linear
+                payload = (values if scale == 1 else np.rint(values * scale)).astype(dtype).tobytes()
+                binary += bytearray(-len(binary) % 4)
+                offset = len(binary)
+                binary += payload
+                gltf["buffers"][0]["byteLength"] = len(binary)
+                gltf["bufferViews"].append({"buffer": 0, "byteOffset": offset, "byteLength": len(payload)})
+                accessor = {"bufferView": len(gltf["bufferViews"]) - 1, "componentType": component,
+                            "count": count, "type": "VEC3" if width == 3 else "VEC4"}
+                if scale != 1:
+                    accessor["normalized"] = True
+                gltf["accessors"].append(accessor)
+                forge_orient._primitive(gltf)["attributes"]["COLOR_0"] = len(gltf["accessors"]) - 1
+                back = forge_color.read_vertex_colors(forge_orient._pack(gltf, binary))
+                self.assertLessEqual(float(np.abs(back - linear).max()), 0.5 / scale + 1e-6)
+
     def test_srgb_to_linear_reference_points(self):
         # IEC 61966-2-1: 0 -> 0, 1 -> 1, 0.5 -> 0.2140, 0.04045 -> 0.04045 / 12.92
         out = forge_color.srgb_to_linear(np.array([0.0, 1.0, 0.5, 0.04045]))
