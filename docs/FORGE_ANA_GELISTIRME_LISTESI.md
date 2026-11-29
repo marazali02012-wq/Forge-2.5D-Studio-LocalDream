@@ -419,3 +419,45 @@ Doğrulanmış tamamlanan: 9/14 (F01.01–F01.09; F01.09 fiziksel telefonla, di�
   - Telefon test sayfasına 11. model olarak eklendi. Telefonda FPS ölçümü kullanıcı testini bekliyor.
   - Telefon test sayfası [sürüm 13](https://claude.ai/artifact/PFUDZKLjAFbzEmubcPHtiF) yayınlandı: 11 model (daktilo yüksek ayrıntı eklendi) ve güncel editör kopyası (dokunarak seçim + yüksek sınırlar; SHA-256 c9e70acf…). Masaüstü QA (SwiftShader, telefon sonucu değildir) 11 modelle tam koşu ve negatif durumlar geçti.
 - 2026-11-30 00:50 TSİ — **CI doğrulaması:** [46313602226](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46313602226) (d8ce18c) 7/7. Kapsam: LOD profilleri, sunucu teslimi (auto), Worker ve Kaggle paketi eşleşmesi, 11 modelli cihaz sayfası QA'sı, editörde dokunarak seçim (gerçek ağdan SAM2.1 fp16, 20 sn, ön seçim figür). Sıradaki F01.10 işleri: (1) telefonda daktilonun (145 bin üçgen) FPS ölçümü (kullanıcı, hızlı test); (2) renk adımının sık reddi: 7 vakanın 3'ünde hizalama kalıntısı eşiği aşıyor (natürmort 0,030, çizim 0,0216, daktilo 0,032); görünmeyen yüz rengi.
+
+### Kullanıcı üretim listesi (2026-11-30, 28 kalem) — kanıta göre durum
+
+Kullanıcı talimatı: "F01 üretim listesini tamamla", 05–06'dan başlayarak sırayla. Ana dal olarak `forge-r70-surface-lab` adı verildi, ancak o dal 2026-11-28'de (ec7f75d) kalmış. En güncel gerçek geliştirme `forge-f01-sol-continuation` (F01 alt görevleri) ve `forge-cloudflare-connection-lab` (canlı sunucu); talimat gereği ("en güncel gerçek geliştirmeyi temel al") bu dallarda devam ediliyor. Onaysız birleştirme yok.
+
+Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. Kullanıcının bu listesi bunları F01 üretim listesine aldı. Kural korunuyor: 26 kemik yalnız uygun insansı modellere uygulanır, statik nesnelere zorunlu iskelet yok.
+
+| # | Kalem | Durum | Kanıt / eksik |
+|---|---|---|---|
+| 01 | R70.29 entegrasyon | ✔ (önceki denetim) | `forge-r70-connected.yml` gerçek tarayıcı yüklemesi + CPU üretimi |
+| 02 | Kaggle CPU bağlantısı | ✔ | Worker'ın açtığı canlı oturum 327f9e1b… gerçek TripoSG çıkarımı yaptı (7.278 sn); salt okunur getirme 46316256784 |
+| 03 | Kaggle güvenlik testleri | ✔ | Köprü QA (ücretli ölçekleme kapalı denetimi, kimlik), CI 46313602226 |
+| 04 | Cloudflare dağıtımı | ✔ | Dağıtım 46278225535; canlı denetimler (HTTPS, anahtar, CPU kabulü, eşgüdüm, sınır 1/gün) |
+| 05 | Güvenli kalıcı sunucu bağlantısı | AÇIK | Worker + editör aynı HTTPS adresinde. Uçtan uca başarılı iş henüz yok (06'ya bağlı) |
+| 06 | Cloudflare üzerinden gerçek 3D | AÇIK | İlk iş reddedildi; kök neden bulundu ve düzeltildi (aşağıda). Yeni iş 2026-11-30 00:03 UTC'de (günlük hak) |
+| 07 | Kullanıcının özgün resmi | AÇIK | Telefonda Worker editöründen kullanıcının kendi yüklemesi gerekiyor |
+| 08 | Gerçek TripoSR çıkarımı | ✔ (FACT CHECK notlu) | Geometri motoru TripoSG (daha iyi; gerçek çıkarım raporu `actual_inference: true`). TripoSR gerçek çıkarımı renk alanı olarak CI `colour` işinde koşuyor. TripoSR geometri yolu CI 46087227281 |
+| 09 | Resme sadık geometri | KISMEN | F01.03 ✔; F01.10 görsel kabul sürüyor (siluet 0,85–0,93) |
+| 10 | Yüzey pürüzleri | ✔ | F01.05 |
+| 11 | UV ve doku | AÇIK | Şu an köşe rengi (F01.08); UV/PBR yok |
+| 12 | Doğru yönlü GLB | ✔ | F01.04 |
+| 13 | Editöre aktarma | ✔ masaüstü | F01.07; telefonda F01.14 |
+| 14 | Editörden GLB indirme | ✔ | F01.06 + F01.09 telefonda indirme `saved` |
+| 15–22 | İskelet, ağırlık, 5 animasyon, deformasyon | AÇIK | F01 içinde başlanmadı (önceki deneyler `forge-motion-parallel-lab`) |
+| 23 | 10 özgün görselle uçtan uca | AÇIK | F01.10'da 8 görsel üretildi; uçtan uca (Worker + telefon) yok |
+| 24 | Görsel kalite denetimi | SÜRÜYOR | Her üretimde 6 açı |
+| 25 | Fiziksel Realme C55 | ✔ görüntüleyici | F01.09 tam test; üretim zinciri telefonda yok |
+| 26 | Bellek/FPS/çökme | ✔ görüntüleyici | F01.09 (sızıntı yok, 5 dk 60 FPS) |
+| 27 | Güvenlik ve süreklilik | AÇIK | |
+| 28 | Nihai onay | AÇIK | |
+
+- 2026-11-30 01:15 TSİ — **05/06 KÖK NEDEN: "başarısız canlı test" 46275583394.**
+  - (1) İş akışı 2–4 saatlik Kaggle CPU oturumunu yalnız 20 dk bekleyip "NO_MODEL (running)" ile çıkış 1 verdi: **çalışan bir iş başarısız test gibi göründü.** Düzeltme ([a79a25d](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/commit/a79a25d)): süre dolunca iş hâlâ çalışıyorsa sonuç `PENDING`, uyarı yazılır, çıkış 0 (sonuç sayılmaz). `rejected`/`error`/başlamadı durumları yine çıkış 1.
+  - (2) Aynı iş yeniden yoklandı ([46315977952](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46315977952)): **`rejected`**.
+    - Oturum günlüğü ([46316256784](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46316256784), salt okunur): `pip install openmesh==1.2.1` → `Failed building wheel for openmesh`.
+    - İş 14:57 UTC'de, openmesh `--no-build-isolation` düzeltmesinden önceki oturum koduyla başlamıştı. Mobil adım çalışamadı; Worker modeli dürüstçe teslim etmedi.
+    - Düzeltme Worker'da 15:30'dan beri var. Bugünkü `auto` LOD profiliyle yeniden eşitlendi (paket `--check` geçti, Worker QA 23 ok).
+  - (3) Gerçek üretimin kendisi sağlam. Oturumun ham TripoSG modeli (663.508 yüz) üretim teslim yolundan 48 sn'de geçti: 58.500 üçgen, Khronos 0/0, **renkli** (hizalama 0,011).
+    - /GÖRSEL-DENETİM ([6 görünüş](../verification/f01/evidence/live/cf-327f9e1b-degas-horse-views.jpg)): dört bacak, baş, kulak, kuyruk ve oranlar doğru. Arka yüzde açık renk lekeleri (görünmeyen yüz tahmini); kaide ince parçalar halinde.
+    - [GLB](../verification/f01/evidence/live/cf-327f9e1b-degas-horse-server.glb), [JSON](../verification/f01/evidence/live/cf-327f9e1b-degas-horse.json).
+  - Bu teslim Worker üzerinden değil; 06 için Worker'dan uçtan uca başarılı iş gerekiyor.
+  - **Sıradaki:** yeni gün hakkıyla (00:03 UTC) Worker sınırı 1 ile yeniden dağıtılacak. Hiç kullanılmamış CC0 karakter görseli ([Aziz George ve Ejderha, MET 467786](https://www.metmuseum.org/art/collection/search/467786); zırh, miğfer, mızrak) canlı Worker'a gönderilecek.
