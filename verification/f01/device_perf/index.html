@@ -215,7 +215,9 @@ function show(gltf) {
   current.traverse(o => {
     if (!o.isMesh) return;
     if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-    if (!o.material?.map) o.material = new THREE.MeshStandardMaterial({color: '#cfc8bb', roughness: 0.7, side: THREE.DoubleSide});
+    // F01.08 models carry vertex colours (COLOR_0); keep them, otherwise neutral clay.
+    const colours = Boolean(o.geometry?.attributes?.color);
+    if (!o.material?.map) o.material = new THREE.MeshStandardMaterial({color: colours ? '#ffffff' : '#cfc8bb', vertexColors: colours, roughness: 0.7, side: THREE.DoubleSide});
     triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
   });
   const box = new THREE.Box3().setFromObject(current);

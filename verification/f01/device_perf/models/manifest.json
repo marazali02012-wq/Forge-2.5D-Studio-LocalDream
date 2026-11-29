@@ -1,5 +1,33 @@
 [
  {
+  "name": "Hamburger · renkli (F01.08)",
+  "file": "models/hamburger-color-mobile.glb.b64.txt",
+  "encoding": "base64",
+  "triangles": 58486,
+  "sha256": "8fbc168a26ad277beec1b54e00fb2f211be35ffa97dba6e5f3c6095c84652b05"
+ },
+ {
+  "name": "Sandalye · renkli (F01.08)",
+  "file": "models/chair-color-mobile.glb.b64.txt",
+  "encoding": "base64",
+  "triangles": 58510,
+  "sha256": "9a70d4dbdd5a7f5cdddbccdab619b6ef169f1f19888b7e795858250d85d41ef3"
+ },
+ {
+  "name": "Zırh · renkli (F01.08)",
+  "file": "models/armor-color-mobile.glb.b64.txt",
+  "encoding": "base64",
+  "triangles": 58498,
+  "sha256": "371ab255ea90fd716ca18a86d74d1ae3f047043924bc5e0bfd3a84aef99ac7d7"
+ },
+ {
+  "name": "Saat · yönü düzeltilmiş (F01.04)",
+  "file": "models/clock-oriented-mobile.glb.b64.txt",
+  "encoding": "base64",
+  "triangles": 58494,
+  "sha256": "84ef5acf5e449fa4fe9aa11529de40f97640f5479f61e093b6a43d464bed7b42"
+ },
+ {
   "name": "Bisiklet · HARD10 mobil",
   "file": "models/bicycle-mobile.glb.b64.txt",
   "encoding": "base64",
@@ -21,32 +49,11 @@
   "sha256": "2e9d73bf20b142aab99f166ee65d056a61960eba9af3394db5264a9fce0a52aa"
  },
  {
-  "name": "Ejderha · HARD10 mobil",
-  "file": "models/dragon-mobile.glb.b64.txt",
+  "name": "Pazar · HARD10 mobil",
+  "file": "models/market-mobile.glb.b64.txt",
   "encoding": "base64",
-  "triangles": 58496,
-  "sha256": "d5ebc5862bb90bac99e198527e7041b9b48bc759625017d7ac751b8fc830b8dd"
- },
- {
-  "name": "Saat · HARD10 mobil",
-  "file": "models/clock-mobile.glb.b64.txt",
-  "encoding": "base64",
-  "triangles": 58494,
-  "sha256": "07a8bf89186745a6a2c659ff06a9e2fbe7fbdbda218bc27de5ff3b02bce5a7ac"
- },
- {
-  "name": "Zırh · HARD10 mobil",
-  "file": "models/armor-mobile.glb.b64.txt",
-  "encoding": "base64",
-  "triangles": 58498,
-  "sha256": "1254685c092174984101ba3301be6b2df96a3eacd7f0d72d65af4b7a25c17ba4"
- },
- {
-  "name": "Sandalye · HARD10 mobil",
-  "file": "models/chair-mobile.glb.b64.txt",
-  "encoding": "base64",
-  "triangles": 58510,
-  "sha256": "90c00e8de9e9218c1b408997474ee153d4fdc9dc36b1acfac8f43e85c241e36a"
+  "triangles": 58536,
+  "sha256": "505d5230bafa7f74c33da4ddb5f55301e6201d8b2f31dfee2f5d8a2044ea493a"
  },
  {
   "name": "Portal · HARD10 mobil",
@@ -56,10 +63,10 @@
   "sha256": "8495e184be98d71e5ec3e9109f0a78e9f3520d60b3c61a2bacbf6647aefa7ade"
  },
  {
-  "name": "Pazar · HARD10 mobil",
-  "file": "models/market-mobile.glb.b64.txt",
+  "name": "Ejderha · HARD10 mobil",
+  "file": "models/dragon-mobile.glb.b64.txt",
   "encoding": "base64",
-  "triangles": 58536,
-  "sha256": "505d5230bafa7f74c33da4ddb5f55301e6201d8b2f31dfee2f5d8a2044ea493a"
+  "triangles": 58496,
+  "sha256": "d5ebc5862bb90bac99e198527e7041b9b48bc759625017d7ac751b8fc830b8dd"
  }
 ]
