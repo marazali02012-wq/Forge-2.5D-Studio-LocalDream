@@ -358,7 +358,8 @@ export class Kaggle {
         || await sha256(model) !== mobile.glb_sha256) {
       throw new HttpError(502, 'Mobil model bütünlük denetimi başarısız');
     }
-    return {model, summary: {triangles: mobile.triangles, vertices: mobile.vertices, sha256: mobile.glb_sha256}};
+    return {model, summary: {triangles: mobile.triangles, vertices: mobile.vertices, sha256: mobile.glb_sha256,
+      profile: mobile.profile || 'mobile'}};   // 'high': many-part model, high-detail delivery (user decision 2026-11-30)
   }
 }
 

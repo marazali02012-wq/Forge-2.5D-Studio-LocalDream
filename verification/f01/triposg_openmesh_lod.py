@@ -31,7 +31,12 @@ deviation < 0.5 % (vertex and surface samples), p99 < 0.1 %, area change < 1 %,
 no crossing triangle pairs, Khronos 0 errors / 0 warnings. candidate.glb is
 written only when everything passes.
 
-Usage: python triposg_openmesh_lod.py RAW.glb OUT_DIR [--budget 58500]
+--profile high (user decision 2026-11-30, F01.10 typewriter): a separate high-detail delivery for
+many-part, high-genus models whose real tunnels cannot be kept crossing-free within the mobile
+limits. Only the triangle/vertex limits differ; every quality gate is the same, and the mobile
+limits are untouched.
+
+Usage: python triposg_openmesh_lod.py RAW.glb OUT_DIR [--profile mobile|high] [--budget N]
 """
 import argparse
 import io
@@ -551,6 +556,14 @@ def allocate(counts, budget):
     return minimum + remaining * (budget - minimum.sum()) // max(1, remaining.sum())
 
 
+# Limits per delivery profile; budget is the shared triangle target before the retry loop shrinks it.
+PROFILES = {
+    "mobile": {"triangles": 60000, "vertices": 30000, "bytes": 8_000_000, "budget": 58500},
+    # Typewriter: its dominant part (Euler -616) is crossing-free from 105k triangles; 424 parts add ~17k.
+    "high": {"triangles": 150000, "vertices": 75000, "bytes": 8_000_000, "budget": 145000},
+}
+
+
 def build(source, budget, tolerance_pct, max_normal_deviation):
     scale = float(np.linalg.norm(source.extents))
     tolerance = tolerance_pct / 100 * scale
@@ -633,15 +646,54 @@ def build(source, budget, tolerance_pct, max_normal_deviation):
     return models, rows
 
 
+def budget_only_failure(report):
+    """Failed gates of a mobile run, and whether the mobile size limit is the only problem.
+    Crossings are checked only inside the budget, so an unmeasured crossing gate is not a failure."""
+    gates = report.get("gates") or {}
+    failed = [name for name, ok in gates.items() if not ok]
+    if report.get("intersecting_pairs_without_shared_vertices") is None and "part_budget_feasible" not in gates:
+        failed = [name for name in failed if name != "no_crossings"]
+    return failed, bool(failed) and set(failed) <= {"mobile_budget", "part_budget_feasible"}
+
+
+def auto(args):
+    """Mobile LOD first; the high-detail profile only when the mobile budget alone failed."""
+    args.output.mkdir(mode=0o700, exist_ok=False)
+    def run(profile):
+        out = args.output / profile
+        command = [sys.executable, str(Path(__file__).resolve()), str(args.source), str(out), "--profile", profile,
+                   "--hausdorff-pct", str(args.hausdorff_pct), "--max-normal-deviation", str(args.max_normal_deviation)]
+        subprocess.run(command, stdin=subprocess.DEVNULL, check=False)
+        return json.loads((out / "report.json").read_text()), out
+    report, out = run("mobile")
+    failed, budget_only = budget_only_failure(report)
+    if budget_only:
+        mobile = {"failed_gates": failed, "triangles": report.get("triangles"), "reason": report.get("reason")}
+        report, out = run("high")
+        report["mobile_attempt"] = mobile
+    (args.output / "report.json").write_text(json.dumps(report, indent=1) + "\n")
+    if report.get("candidate_gate_passed") is True and (out / "candidate.glb").exists():
+        (args.output / "candidate.glb").write_bytes((out / "candidate.glb").read_bytes())
+        return
+    raise SystemExit("REJECTED: " + ", ".join(k for k, v in (report.get("gates") or {}).items() if not v))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--budget", type=int, default=58500)
+    parser.add_argument("--profile", choices=sorted(PROFILES) + ["auto"], default="mobile",
+                        help="auto: mobile first; high detail only when the mobile budget is the sole failure")
+    parser.add_argument("--budget", type=int, help="shared triangle target (default: the profile's)")
     parser.add_argument("--hausdorff-pct", type=float, default=0.3,
                         help="OpenMesh Hausdorff bound per collapse, percent of the diagonal (gate max is 0.5)")
     parser.add_argument("--max-normal-deviation", type=float, default=30.0)
     args = parser.parse_args()
+    if args.profile == "auto":
+        return auto(args)
+    limits = PROFILES[args.profile]
+    if args.budget is None:
+        args.budget = limits["budget"]
     started = time.monotonic()
     source = trimesh.load(args.source, force="mesh", process=False)
     if source.is_empty or source.visual.defined or not np.isfinite(source.vertices).all():
@@ -662,11 +714,11 @@ def main():
             triangles = sum(len(m.faces) for m in models)
             vertices = sum(len(m.vertices) for m in models)
             attempts.append({"budget": budget, "hausdorff_pct": hausdorff_pct, "triangles": triangles, "vertices": vertices})
-            if triangles <= 60000 and vertices <= 30000:
+            if triangles <= limits["triangles"] and vertices <= limits["vertices"]:
                 break
             # Many closed parts add vertices (V ~ F/2 + 2 per part): shrink the
             # shared budget by the measured excess and rebuild; limits stay fixed.
-            budget -= max(triangles - 59500, 2 * (vertices - 29800), 200)
+            budget -= max(triangles - (limits["triangles"] - 500), 2 * (vertices - (limits["vertices"] - 200)), 200)
             if budget < 1000:
                 break
         combined = trimesh.util.concatenate(models)
@@ -688,7 +740,7 @@ def main():
         except (RawTopologyError, BudgetInfeasible) as error:
             args.output.mkdir(mode=0o700, exist_ok=False)
             gate = "raw_closed_manifold" if isinstance(error, RawTopologyError) else "part_budget_feasible"
-            report = {"method": "openmesh_link_condition_quadric_hausdorff", "candidate_gate_passed": False,
+            report = {"method": "openmesh_link_condition_quadric_hausdorff", "profile": args.profile, "candidate_gate_passed": False,
                       "gates": {gate: False}, "reason": str(error)}
             (args.output / "report.json").write_text(json.dumps(report, indent=1) + "\n")
             print(json.dumps(report))
@@ -701,9 +753,11 @@ def main():
         log(f"surface max {worst:.3f} % at Hausdorff {hausdorff_pct:.3f} %: tightening")
     attempts = history
     boundary, nonmanifold = edge_counts(result)
-    in_budget = len(result.faces) <= 60000 and len(result.vertices) <= 30000 and len(data) <= 8_000_000
+    in_budget = (len(result.faces) <= limits["triangles"] and len(result.vertices) <= limits["vertices"]
+                 and len(data) <= limits["bytes"])
     report = {
         "method": "openmesh_link_condition_quadric_hausdorff",
+        "profile": args.profile, "limits": limits,
         "openmesh": "1.2.1 (BSD-3-Clause)",
         "source_triangles": len(source.faces), "source_parts": len(rows),
         "triangles": len(result.faces), "vertices": len(result.vertices), "bytes": len(data),
@@ -716,7 +770,7 @@ def main():
         "surface_samples": {"p99_pct": float(np.quantile(surface_delta, .99)), "max_pct": float(surface_delta.max())},
         "area_change_pct": float(abs(result.area / source.area - 1) * 100),
         "budget_attempts": attempts,
-        "settings": {"budget": args.budget, "hausdorff_pct": args.hausdorff_pct, "max_normal_deviation": args.max_normal_deviation},
+        "settings": {"profile": args.profile, "budget": args.budget, "hausdorff_pct": args.hausdorff_pct, "max_normal_deviation": args.max_normal_deviation},
     }
     report["raw_defects"] = {
         "boundary_edges": sum(r["raw_boundary_edges"] for r in rows),
@@ -742,7 +796,7 @@ def main():
         report["khronos"] = {"errors": None, "warnings": None, "unavailable": True}
     scratch.unlink()
     gates = {
-        "mobile_budget": in_budget,
+        f"{args.profile}_budget": in_budget,
         "no_boundary_nonmanifold": boundary == 0 and nonmanifold == 0,
         "no_zero_area": report["zero_area_faces"] == 0,
         "closed_no_pinch": report["closed_surface"],

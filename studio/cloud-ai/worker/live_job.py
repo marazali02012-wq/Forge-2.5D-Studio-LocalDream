@@ -8,7 +8,8 @@ Kaggle credentials. Each poll advances the Worker's job by one idempotent step.
 
 Env: URL (https://...workers.dev), ACCESS (key, never printed), IMAGE (path),
      WAIT_MINUTES (default 330), POLL_SECONDS (default 120), OUT (folder)
-Writes OUT/report.json and, when ready, OUT/model.glb. Exit 1 unless a model arrived.
+Writes OUT/report.json and, when ready, OUT/model.glb. Exit 0 with a model or while the job is still
+running (PENDING, not a result); exit 1 when it ended without a model or never started.
 """
 import hashlib
 import json
@@ -102,10 +103,20 @@ def main():
                       model_summary=summary, model_verified=ok)
         if ok:
             (out / "model.glb").write_bytes(data)
-    report["result"] = "MODEL_READY" if report.get("model_verified") else f"NO_MODEL ({job.get('state')})"
+    if report.get("model_verified"):
+        report["result"] = "MODEL_READY"
+    elif job.get("state") in TERMINAL:
+        report["result"] = f"NO_MODEL ({job.get('state')})"
+    else:
+        # Still running when this run's wait ended (a Kaggle CPU session takes 2-4 h). Not a result:
+        # reported as PENDING, and a later run polls the same job. Run 46275583394 showed a running
+        # job as a failed test.
+        report["result"] = f"PENDING ({job.get('state')})"
     save()
     print("LIVE: " + report["result"], flush=True)
-    if not report.get("model_verified"):
+    if report["result"].startswith("PENDING"):
+        print(f"::warning::Job {job.get('id', '')[:12]} is still {job.get('state')}; no result yet. Run again later to poll it.")
+    elif not report.get("model_verified"):
         raise SystemExit(1)
 
 
