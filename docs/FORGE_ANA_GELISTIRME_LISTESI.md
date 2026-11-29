@@ -471,3 +471,4 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
   - **TEST:** [`forge_color_qa.py`](../verification/f01/forge_color_qa.py) 4/4 (kırmızı → yeşil), CI'a eklendi. Renk, köprü, Worker ve gerçek TripoSR'lı teslim testleri (`mobile_model_qa` 5/5) geçti. Kaggle paketi yeniden üretildi.
   - **Natürmort yeniden teslim** (233 sn): renkli, 59.570 üçgen, Khronos 0/0. /GÖRSEL-DENETİM ([6 görünüş](../verification/f01/evidence/f01-10-still-life-photo-nearest-views.jpg)): şeftali, mavi-beyaz kâse, limon kabuğu ve yapraklar fotoğraf tonlarında. Arka yüz yayılım tahmini, yer yer koyu lekeler.
   - Çizim ve daktilo yeniden teslimi sürüyor.
+  - **Çizim yeniden teslim** (62 sn, `photo_nearest`, TripoSR kalıntısı 0,0216): renkli, 58.436 üçgen, Khronos 0/0. Kâğıt ve mürekkep tonları; ön yüzde çizgiler koyu, arka yüz kâğıt tonu (tahmin). Tarama saçakları değişmedi ([6 görünüş](../verification/f01/evidence/f01-10-drawing-photo-nearest-views.jpg)).
