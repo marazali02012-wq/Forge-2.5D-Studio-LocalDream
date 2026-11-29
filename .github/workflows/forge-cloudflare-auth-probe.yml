@@ -41,6 +41,8 @@ jobs:
                   account_id = account.get("id")
                   if not account_id:
                       continue
+                  kv_code, kv = get(f"accounts/{account_id}/storage/kv/namespaces?per_page=20")
+                  print(f"CF_PROBE: KV_LIST_HTTP {kv_code}; accessible={kv_code == 200 and kv.get('success') is True}")
                   code, scripts = get(f"accounts/{account_id}/workers/scripts")
                   if code == 200 and scripts.get("success"):
                       successes += 1
