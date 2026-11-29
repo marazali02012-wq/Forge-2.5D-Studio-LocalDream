@@ -22,7 +22,7 @@ jobs:
           EXISTING_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           python - <<'PY'
-          import json, os, re, subprocess, tempfile
+          import json, os, re, subprocess, tempfile, pathlib, base64, urllib.request, urllib.error
           user=os.environ.get("KAGGLE_USERNAME","").strip()
           key=os.environ.get("KAGGLE_KEY","").strip()
           source="separate_secrets"
@@ -42,7 +42,31 @@ jobs:
           print("LEGACY_FORMAT_OK",source)
           with tempfile.TemporaryDirectory() as home:
               env={k:v for k,v in os.environ.items() if not k.startswith("KAGGLE_") and k not in ("LEGACY_JSON","LEGACY_API_JSON","EXISTING_TOKEN")}
-              env.update(HOME=home,KAGGLE_CONFIG_DIR=home,KAGGLE_USERNAME=user,KAGGLE_KEY=key)
+              config=pathlib.Path(home)/"kaggle.json"
+              config.write_text(json.dumps({"username":user,"key":key}))
+              config.chmod(0o600)
+              env.update(KAGGLE_CONFIG_DIR=home,KAGGLE_USERNAME=user,KAGGLE_KEY=key)
+              # The documented file path is explicitly set; isolate any token sources.
+              env["HOME"]=home
+              class NoRedirect(urllib.request.HTTPRedirectHandler):
+                  def redirect_request(self,*a,**k): return None
+              opener=urllib.request.build_opener(NoRedirect())
+              def basic(label,url,data=None):
+                  auth=base64.b64encode((user+":"+key).encode()).decode()
+                  req=urllib.request.Request(url,data=data,headers={"Authorization":"Basic "+auth,"Accept":"application/json","Content-Type":"application/json","User-Agent":"ForgeStudioDiagnostics/1.0"})
+                  try:
+                      with opener.open(req,timeout=15) as res:
+                          code,raw=res.status,res.read(262144)
+                  except urllib.error.HTTPError as e:
+                      code,raw=e.code,e.read(65536)
+                  except (OSError,TimeoutError) as e:
+                      print(json.dumps({"test":label,"network_error":type(e).__name__}));return
+                  try: obj=json.loads(raw)
+                  except (ValueError,UnicodeError): obj=None
+                  print(json.dumps({"test":label,"status":code,"json_type":type(obj).__name__,"api_error":bool(isinstance(obj,dict) and (obj.get("error") or obj.get("errorMessage")))}))
+              basic("legacy_direct_quota","https://api.kaggle.com/v1/kernels.KernelsApiService/GetAcceleratorQuotaStatistics",b"{}")
+              basic("legacy_direct_private_list","https://api.kaggle.com/v1/datasets.DatasetApiService/ListDatasets",b'{"group":"DATASET_SELECTION_GROUP_MY_PRIVATE","pageSize":1}')
+              basic("legacy_v1_dataset_list","https://www.kaggle.com/api/v1/datasets/list?mine=true&page=1")
               def check(label,args):
                   try:
                       p=subprocess.run(["kaggle",*args],env=env,stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=35)
@@ -50,7 +74,7 @@ jobs:
                       print(json.dumps({"test":label,"timeout":True}))
                       return False
                   text=(p.stdout+" "+p.stderr).lower()
-                  markers=[name for name,phrase in [("unauthenticated","unauthenticated"),("authentication_required","authentication required"),("unauthorized","unauthorized"),("http_401","401"),("http_403","403")] if phrase in text]
+                  markers=[name for name,phrase in [("unauthenticated","unauthenticated"),("authentication_required","authentication required"),("unauthorized","unauthorized"),("http_401","401"),("http_403","403"),("config","config"),("permission_denied","permission denied"),("file_not_found","filenotfounderror"),("module_missing","modulenotfounderror"),("invalid_command","invalid choice"),("type_error","typeerror"),("value_error","valueerror"),("attribute_error","attributeerror"),("http_error","httperror"),("connection_error","connectionerror"),("legacy_unsupported","legacy"),("traceback","traceback")] if phrase in text]
                   print(json.dumps({"test":label,"exit":p.returncode,"markers":markers}))
                   return p.returncode==0
               quota=check("legacy_quota",["quota"])
