@@ -1,0 +1,60 @@
+[
+ {
+  "case": "16-still-life",
+  "raw": {
+   "faces": 2371540,
+   "vertices": 1185658,
+   "parts": 98,
+   "closed": false,
+   "volume_positive": true,
+   "bytes": 42687184
+  },
+  "report": {
+   "engine": "TripoSG",
+   "model_revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+   "device": "cpu",
+   "steps": 50,
+   "seed": 42,
+   "inference_seconds": 10710.1,
+   "denoise_seconds": 5136.3,
+   "batch_seconds": null,
+   "mobile_error": null
+  },
+  "mobile": {
+   "bytes": 1428068,
+   "triangles": 59570,
+   "vertices": 29673,
+   "vertex_colours": false,
+   "khronos": {
+    "file": "scratch/f0110/evalk/16-still-life/mobile.glb",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "triangles": 59570,
+    "vertices": 29673
+   },
+   "session": {
+    "gate_passed": false,
+    "orientation": null,
+    "color": null,
+    "error": "CalledProcessError"
+   },
+   "silhouette": {
+    "scores": {
+     "front": 0.8459,
+     "left": 0.5726,
+     "back": 0.4818,
+     "right": 0.5507
+    },
+    "pitch": {
+     "front": 30,
+     "left": 0,
+     "back": 10,
+     "right": 0
+    },
+    "front": 0.8459,
+    "front_is_best": true
+   }
+  }
+ }
+]
