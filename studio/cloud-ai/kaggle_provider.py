@@ -232,7 +232,7 @@ class Kaggle:
         else:
             here = Path(__file__).parent
             lod = here.parent.parent / "verification/f01"
-            files = {name: (here / name).read_text() for name in ("forge_image.py", "forge_mask.py", "triposg_cpu.py")}
+            files = {name: (here / name).read_text() for name in ("forge_image.py", "forge_mask.py", "forge_orient.py", "triposg_cpu.py")}
             files.update({name: (lod / name).read_text() for name in (
                 "triposg_openmesh_lod.py", "triposg_permissive_lod.py", "openmvs_mobile_lod.py", "khronos_check.mjs")})
             source = (header + f"FORGE_FILES={files!r}\nFORGE_BF16={self.bf16!r}\n"
@@ -297,4 +297,10 @@ class Kaggle:
                 or report.get("bytes") != len(model) or len(model) < 28
                 or struct.unpack_from("<4sII", model) != (b"glTF", 2, len(model))):
             raise ValueError("Kaggle output integrity check failed")
+        if "mask_sha256" in report:
+            # F01.04 orientation input, checked like every other output; older sessions have none.
+            mask = download("mask.png", 8 * 1024 * 1024)
+            if hashlib.sha256(mask).hexdigest() != report["mask_sha256"]:
+                raise ValueError("Kaggle output integrity check failed")
+            report["engine_mask_png"] = mask
         return model, report

@@ -39,7 +39,7 @@ assert shutil.disk_usage(base).free > 14 * 2**30, "14 GiB free disk required"
 forge = base / "forge"
 forge.mkdir(exist_ok=True)
 for name, source in FORGE_FILES.items():  # noqa: F821 - prepended by the server
-    assert name in ("forge_image.py", "forge_mask.py", "triposg_cpu.py", "triposg_openmesh_lod.py", "triposg_permissive_lod.py",
+    assert name in ("forge_image.py", "forge_mask.py", "forge_orient.py", "triposg_cpu.py", "triposg_openmesh_lod.py", "triposg_permissive_lod.py",
                     "openmvs_mobile_lod.py", "khronos_check.mjs")
     if name.endswith(".py"):
         compile(source, name, "exec")
@@ -85,6 +85,10 @@ run([py, forge / "forge_image.py", inputs[0], out / "source.png"])
 # F01.02: the mask step reads the original upload so the user's own cut-out alpha is kept.
 run([py, forge / "forge_mask.py", inputs[0], base / "rgba.png", "--sam2-checkpoint", checkpoint],
     timeout=1800)
+# F01.04: the engine's silhouette (1-bit alpha) for orienting the delivered model.
+run([py, "-c", "import sys, numpy as n; from PIL import Image as I; "
+     "a = n.asarray(I.open(sys.argv[1]).convert('RGBA').getchannel('A')) > 127; "
+     "I.fromarray(a).convert('1').save(sys.argv[2], optimize=True)", base / "rgba.png", out / "mask.png"])
 # bfloat16 autocast only helps with native AMX/AVX512-BF16; otherwise keep float32.
 flags = pathlib.Path("/proc/cpuinfo").read_text()
 bf16 = ["--bf16-transformer"] if (FORGE_BF16 and ("amx_bf16" in flags or "avx512_bf16" in flags)) else []  # noqa: F821
@@ -93,7 +97,7 @@ run([py, forge / "triposg_cpu.py", tripo_src, weights, base / "rgba.png", out / 
 local = json.loads((out / "model.report.json").read_text())
 mask = json.loads((base / "rgba.mask.json").read_text())
 report = dict(local, job_id=FORGE_JOB_ID, original_sha256=sha(inputs[0]),  # noqa: F821
-              source_sha256=sha(out / "source.png"), model_revision=tripo_rev,
+              source_sha256=sha(out / "source.png"), mask_sha256=sha(out / "mask.png"), model_revision=tripo_rev,
               background="BiRefNet+SAM2 bridge", mask=mask, visual_accepted=False, editor_accepted=False)
 assert report["engine"] == "TripoSG" and report["actual_inference"] is True
 (out / "report.json").write_text(json.dumps(report, indent=2))
@@ -124,7 +128,22 @@ for key in ("triangles", "vertices", "bytes", "vertex_samples", "surface_samples
             "intersecting_pairs_without_shared_vertices", "khronos"):
     mobile[key] = lod.get(key)
 if mobile["gate_passed"] and (lod_dir / "candidate.glb").exists():
-    shutil.copyfile(lod_dir / "candidate.glb", out / "mobile.glb")
+    # F01.04: exact quarter turns so the photographed side faces the editor's front view,
+    # then the Khronos check again on the bytes that are delivered.
+    try:
+        turned = subprocess.run([str(py), str(forge / "forge_orient.py"), str(lod_dir / "candidate.glb"),
+                                 str(out / "mask.png"), str(out / "mobile.glb")],
+                                cwd=forge, env=env, check=True, capture_output=True, text=True, timeout=600)
+        mobile["orientation"] = json.loads(turned.stdout.strip().splitlines()[-1])
+        final = subprocess.run([str(pathlib.Path(node_dir) / "node"), str(forge / "khronos_check.mjs"),
+                                str(out / "mobile.glb")], cwd=forge, env=env, capture_output=True, text=True)
+        mobile["khronos"] = json.loads(final.stdout.strip().splitlines()[-1])
+        if (mobile["khronos"].get("errors"), mobile["khronos"].get("warnings")) != (0, 0):
+            raise ValueError("oriented model failed validation")
+    except Exception as error:  # noqa: BLE001 - reported, never hidden; no mobile model then
+        (out / "mobile.glb").unlink(missing_ok=True)
+        mobile.update(gate_passed=False, error="orientation: " + type(error).__name__)
+if mobile["gate_passed"] and (out / "mobile.glb").exists():
     mobile["glb_sha256"] = hashlib.sha256((out / "mobile.glb").read_bytes()).hexdigest()
     mobile["glb_bytes"] = (out / "mobile.glb").stat().st_size
 report["mobile"] = mobile

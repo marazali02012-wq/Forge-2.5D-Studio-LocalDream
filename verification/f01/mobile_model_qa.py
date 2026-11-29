@@ -47,6 +47,22 @@ class MobileModelTest(unittest.TestCase):
         row = json.loads(run.stdout.strip().splitlines()[-1])
         self.assertEqual((row["errors"], row["warnings"]), (0, 0))
 
+    def test_side_facing_clock_is_delivered_facing_the_front(self):
+        # F01.04: TripoSG put the HARD10 clock's dial on the left side. With the engine
+        # mask the delivered model is turned so the photographed side is the front.
+        import forge_orient
+        raw = (ROOT / "verification/f01/evidence/models/clock-mobile.glb").read_bytes()
+        mask_png = (ROOT / "verification/f01/evidence/masks/clock.png").read_bytes()
+        mesh = trimesh.load(io.BytesIO(raw), file_type="glb", force="mesh", process=False)
+        report = {"faces": len(mesh.faces), "vertices": len(mesh.vertices), "engine_mask_png": mask_png}
+        glb = private_api_kaggle.mobile_model(raw, report)
+        self.assertNotIn("engine_mask_png", report)                      # never kept with the job
+        mask = forge_orient.mask_of(io.BytesIO(mask_png))
+        before, after = forge_orient.decide(raw, mask), forge_orient.decide(glb, mask)
+        self.assertEqual(before["quarter_turns"], 1)
+        self.assertEqual(after["quarter_turns"], 0)
+        self.assertGreater(after["scores"]["front"], before["scores"]["front"] + forge_orient.MARGIN)
+
     def test_wrong_report_is_refused(self):
         raw = (ROOT / "verification/f01/evidence/models/armor-mobile.glb").read_bytes()
         with self.assertRaises(ValueError):

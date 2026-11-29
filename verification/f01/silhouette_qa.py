@@ -37,27 +37,8 @@ def silhouette(vertices, faces, view, size=512):
     return np.asarray(image) > 0
 
 
-def crop(mask):
-    rows, cols = np.nonzero(mask)
-    return mask[rows.min():rows.max() + 1, cols.min():cols.max() + 1]
-
-
-def iou(reference, sil):
-    """IoU after scaling the silhouette to the reference's height (aspect kept), centres aligned.
-
-    Stretching both to the same box would make any two rectangles agree; the
-    height is the common scale because both images are +Y up.
-    """
-    ref = crop(reference)
-    s = crop(sil)
-    width = max(1, int(round(s.shape[1] * ref.shape[0] / s.shape[0])))
-    s = np.asarray(Image.fromarray(s.astype(np.uint8) * 255).resize((width, ref.shape[0]), Image.NEAREST)) > 0
-    canvas = max(ref.shape[1], s.shape[1])
-    a = np.zeros((ref.shape[0], canvas), bool)
-    b = np.zeros_like(a)
-    a[:, (canvas - ref.shape[1]) // 2:(canvas - ref.shape[1]) // 2 + ref.shape[1]] = ref
-    b[:, (canvas - s.shape[1]) // 2:(canvas - s.shape[1]) // 2 + s.shape[1]] = s
-    return float((a & b).sum() / (a | b).sum())
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "studio/cloud-ai"))
+from forge_orient import crop, iou, posed  # noqa: E402  one implementation for QA and production
 
 
 def best_view(vertices, faces, mask):
@@ -68,20 +49,12 @@ def best_view(vertices, faces, mask):
 
 def yaw_silhouette(vertices, faces, degrees, size=512):
     """Front view (+Z camera, +Y up) after turning the mesh by `degrees` about +Y."""
-    t = np.radians(degrees)
-    turned = vertices.copy()
-    turned[:, 0] = vertices[:, 0] * np.cos(t) + vertices[:, 2] * np.sin(t)
-    turned[:, 2] = -vertices[:, 0] * np.sin(t) + vertices[:, 2] * np.cos(t)
-    return silhouette(turned, faces, "front", size)
+    return silhouette(posed(vertices, degrees, 0), faces, "front", size)
 
 
 def pose_silhouette(vertices, faces, yaw, pitch, size=512):
-    """Turn by `yaw` about +Y, then tilt the camera down by `pitch` (a photo taken from above)."""
-    t, p = np.radians(yaw), np.radians(pitch)
-    x = vertices[:, 0] * np.cos(t) + vertices[:, 2] * np.sin(t)
-    z = -vertices[:, 0] * np.sin(t) + vertices[:, 2] * np.cos(t)
-    y = vertices[:, 1] * np.cos(p) + z * np.sin(p)        # camera above: the far side rises in the image
-    return silhouette(np.stack([x, y, z], axis=1), faces, "front", size)
+    """Turn by `yaw` about +Y, then look from `pitch` degrees above (far points rise)."""
+    return silhouette(posed(vertices, yaw, pitch), faces, "front", size)
 
 
 def best_pose(vertices, faces, mask, pitches=(0, 10, 20, 30, 40), step=10):

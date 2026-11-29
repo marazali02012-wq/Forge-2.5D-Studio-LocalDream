@@ -73,6 +73,7 @@ def mobile_model(raw, report):
     import numpy as np
     import trimesh
 
+    mask_png = report.pop("engine_mask_png", None)    # orientation input; never stored with the job
     mesh = trimesh.load(io.BytesIO(raw), file_type="glb", force="mesh", process=False)
     if (len(mesh.vertices) != report.get("vertices") or len(mesh.faces) != report.get("faces")
             or len(mesh.faces) < 100 or not np.isfinite(mesh.vertices).all()
@@ -94,7 +95,22 @@ def mobile_model(raw, report):
         model = output / "candidate.glb"
         if not 28 <= model.stat().st_size <= 8_000_000:
             raise ValueError("Mobile model size exceeded")
-        return model.read_bytes()
+        data = model.read_bytes()
+        if mask_png is None:
+            return data
+        # F01.04: exact quarter turns so the photographed side faces the editor's front view.
+        import forge_orient
+        decision = forge_orient.decide(data, forge_orient.mask_of(io.BytesIO(mask_png)))
+        if decision["quarter_turns"] == 0:
+            return data
+        turned = Path(temp) / "oriented.glb"
+        turned.write_bytes(forge_orient.turn_glb(data, decision["quarter_turns"]))
+        check = subprocess.run(["node", str(QA.parent / "khronos_check.mjs"), str(turned)],
+                               stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+        row = json.loads(check.stdout.strip().splitlines()[-1])
+        if (row.get("errors"), row.get("warnings")) != (0, 0):
+            raise ValueError("Oriented mobile model failed validation")
+        return turned.read_bytes()
 
 
 class Jobs:

@@ -254,11 +254,11 @@ await test('full lifecycle: one Kaggle CPU job per image, verified mobile GLB se
   const script = path.join(here, '.worker-kernel-check.py');
   fs.writeFileSync(script, saved.text.split('"""F01 private Kaggle CPU session', 1)[0]
     + '\nimport json, pathlib\nroot = pathlib.Path(' + JSON.stringify(path.resolve(here, '../..')) + ')\n'
-    + 'paths = {"forge_image.py": "studio/cloud-ai", "forge_mask.py": "studio/cloud-ai", "triposg_cpu.py": "studio/cloud-ai"}\n'
+    + 'paths = {"forge_image.py": "studio/cloud-ai", "forge_mask.py": "studio/cloud-ai", "forge_orient.py": "studio/cloud-ai", "triposg_cpu.py": "studio/cloud-ai"}\n'
     + 'for n, src in FORGE_FILES.items():\n    assert (root / paths.get(n, "verification/f01") / n).read_text() == src, n\n'
     + 'assert FORGE_JOB_ID == FORGE_IMAGE_SHA256 and FORGE_BF16 is False\nprint(len(FORGE_FILES))\n');
   try {
-    assert.equal(execFileSync('python3', [script]).toString().trim(), '7');
+    assert.equal(execFileSync('python3', [script]).toString().trim(), '8');
     execFileSync('python3', ['-c', 'import sys; compile(open(sys.argv[1]).read(), "k", "exec")', script]);
   } finally { fs.rmSync(script, {force: true}); }
   const download = await call(env, k, 'GET', `/v1/jobs/${job.id}/model`);

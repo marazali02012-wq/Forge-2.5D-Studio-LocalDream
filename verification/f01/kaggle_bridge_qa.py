@@ -257,6 +257,31 @@ class BridgeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             provider.output("test-notebook", "id", "digest")
 
+    def test_engine_mask_travels_with_the_output_and_is_verified(self):
+        # F01.04 orientation needs the engine mask; it is checked like every other output.
+        provider = Kaggle("fixture", "KGAT_fixture", "existing")
+        model = (Path(__file__).resolve().parent / "evidence/models/clock-mobile.glb").read_bytes()
+        mask = (Path(__file__).resolve().parent / "evidence/masks/clock.png").read_bytes()
+        source = image()
+        sha = lambda data: hashlib.sha256(data).hexdigest()  # noqa: E731
+        report = {"job_id": "id", "actual_inference": True, "original_sha256": "digest", "engine": "TripoSG",
+                  "model_revision": "2c1c516d22d58db486a058d98d31bb6177344e06", "source_sha256": sha(source),
+                  "glb_sha256": sha(model), "bytes": len(model), "mask_sha256": sha(mask)}
+        names = ("report.json", "source.png", "model.glb", "mask.png")
+        provider.rpc = lambda *_: {"files": [
+            {"fileName": n, "url": f"https://storage.googleapis.com/fixture/{n}"} for n in names]}
+        files = {"report.json": json.dumps(report).encode(), "source.png": source, "model.glb": model, "mask.png": mask}
+        provider.read = lambda request, *_: files[request.full_url.rsplit("/", 1)[1]]
+        _, received = provider.output("test-notebook", "id", "digest")
+        self.assertEqual(received["engine_mask_png"], mask)
+        files["mask.png"] = mask[:-1] + b"x"                     # tampered mask
+        with self.assertRaises(ValueError):
+            provider.output("test-notebook", "id", "digest")
+        del report["mask_sha256"]                                # older session without a mask
+        files["report.json"] = json.dumps(report).encode()
+        _, received = provider.output("test-notebook", "id", "digest")
+        self.assertNotIn("engine_mask_png", received)
+
     def test_cpu_session_skips_gpu_queue_and_ships_exact_sources(self):
         provider = Kaggle("fixture", "KGAT_fixture", "existing", accelerator="cpu")
         asked = []
@@ -299,9 +324,12 @@ class BridgeTest(unittest.TestCase):
         namespace = {}
         exec(payload["text"].split('"""F01 private Kaggle CPU session', 1)[0], namespace)
         root = Path(__file__).resolve().parents[2] / "studio/cloud-ai"
-        for name in ("forge_image.py", "forge_mask.py", "triposg_cpu.py"):
+        for name in ("forge_image.py", "forge_mask.py", "forge_orient.py", "triposg_cpu.py"):
             self.assertEqual(namespace["FORGE_FILES"][name], (root / name).read_text())
         self.assertIn('forge / "forge_image.py", inputs[0], out / "source.png"', payload["text"])
+        # F01.04: the session ships the engine mask and orients the mobile model before delivery.
+        self.assertIn('mask_sha256=sha(out / "mask.png")', payload["text"])
+        self.assertIn('str(forge / "forge_orient.py"), str(lod_dir / "candidate.glb")', payload["text"])
         # The session also builds the gated mobile GLB with the permissive LOD.
         lod = Path(__file__).resolve().parent
         for name in ("triposg_openmesh_lod.py", "triposg_permissive_lod.py", "openmvs_mobile_lod.py", "khronos_check.mjs"):
