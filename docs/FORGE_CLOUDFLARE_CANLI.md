@@ -22,6 +22,10 @@ Anahtarlar yalnız GitHub Secrets'ta (CLOUDFLARE_API_TOKEN, FORGE_ACCESS_TOKEN, 
 - TEST: Worker testleri 15/15. Yeni `worker_editor_qa.mjs`: gerçek R70.34 editörü, telefon boyutunda (412×915, dokunmatik), Worker modülünün kendisinden sunuluyor; Kaggle tarafı yerel taklit (**gerçek hesaplama yok**). Sonuç: sayfa 200, sunucu alanı otomatik, yanlış anahtar 401 ve Türkçe nedeni diyalogda, doğru anahtarla 1 yükleme + 1 Kaggle gönderimi, 5 yoklama sonrası doğrulanmış GLB (58.498 üçgen) editöre aktarıldı ve çizildi, yatay taşma 0, JS hatası 0.
 - Dağıtım editörü derleyip (`ai_import_patch.mjs` + `connected_patch.mjs`) KV'ye yüklüyor ve canlıda sayfanın 200 döndüğünü ve yüklenenle aynı SHA-256'yı taşıdığını denetliyor; editör protokolünde yanlış anahtar 401 / bilinmeyen iş 404.
 
+## 2026-11-29 — gerçek secret üzerinde biçim denetimi (run 46233430338)
+
+Onaylı çalışma CI'da Worker testlerini 13/13 geçti, sonra dağıtım betiği ilk adımda `ACCESS_TOKEN_FORMAT_INVALID … (non-ASCII characters present: yes; length in range: yes)` ile durdu: kök neden gerçek secret üzerinde doğrulandı, Cloudflare'de hiçbir şey değişmedi (Worker ve KV olduğu gibi). Anahtar değeri hiçbir yere yazılmadı. **Engel:** kullanıcı `FORGE_ACCESS_TOKEN`'ı yalnız İngilizce harf/rakamla (≥32) yenilemeli; sonraki dağıtım (son commit) onaylanınca yeni anahtarı mevcut Worker'a aktarır ve canlı denetimleri yapar.
+
 ## Ücretsiz kota ve ücret korumaları (durum)
 
 | Katman | Koruma | Durum |
