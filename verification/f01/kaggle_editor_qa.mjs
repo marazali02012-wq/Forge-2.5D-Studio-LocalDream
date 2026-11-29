@@ -85,6 +85,16 @@ try {
     assert(fits, 'Forge Kaggle dialog overflows');
     await page.screenshot({path: evidence + '/dialog-' + width + '.png'});
   }
+  // Font metrics differ between machines (a hint line fitted locally and overflowed
+  // in CI). Re-check with DejaVu Sans, the widest of the common Linux UI fonts.
+  const wide = await page.addStyleTag({content: '#forgeKaggleDialog, #forgeKaggleDialog * {font-family: "DejaVu Sans" !important}'});
+  for (const [width, height] of [[667, 375], [740, 360], [800, 360]]) {
+    await page.setViewportSize({width, height});
+    const fits = await page.locator('#forgeKaggleDialog').evaluate(dialog =>
+      dialog.scrollHeight <= dialog.clientHeight && dialog.scrollWidth <= dialog.clientWidth);
+    assert(fits, 'Forge Kaggle dialog overflows with a wide font at ' + width + 'x' + height);
+  }
+  await wide.evaluate(style => style.remove());
   await page.setViewportSize({width: 740, height: 360});
   // F01.01: the server's intake reason reaches the editor (16x16 PNG is too small).
   const tinyImage = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGNkYGhgIAUwkaR6VMOohiGlAQC6nwCgXe7drgAAAABJRU5ErkJggg==', 'base64');
