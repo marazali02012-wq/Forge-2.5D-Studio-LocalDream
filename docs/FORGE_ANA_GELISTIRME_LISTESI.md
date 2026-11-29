@@ -523,3 +523,4 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
   - KÖK NEDEN: eklemler yalnız yatay kesitlerden tahmin ediliyor. Kolları gövdeden ayrık, bacakları açık A/T duruşu gerekiyor; çocuğun kolları yüzünde (fotoğraf makinesi).
   - Plan (ALT3): eklemleri görseldeki insan duruşundan bulmak (2B anahtar noktalar, RTMPose / MediaPipe, Apache-2.0) ve modele taşımak; ağırlıklar yüzey/ısı yayılımıyla. Aziz George canlı işinin modeli ilk gerçek test olacak.
   - Kalem 15–22 AÇIK.
+  - **ALT3 ilk ölçüm:** rtmlib 0.0.16 (RTMPose, Apache-2.0, onnxruntime CPU) iki görselde de tek kişiyi buldu. Ortalama güven çocuk 0,71, Aziz George 0,81. Bükülü kollar (çocuk) ve kalçadaki el (George) doğru ([görüntü](../verification/f01/evidence/f01-15-pose-keypoints-rtmpose.jpg)). Sıradaki: 2B eklemleri 3B modele taşımak (izdüşüm eşlemesi + gövde içi derinlik).
