@@ -68,5 +68,13 @@
   "encoding": "base64",
   "triangles": 58496,
   "sha256": "d5ebc5862bb90bac99e198527e7041b9b48bc759625017d7ac751b8fc830b8dd"
+ },
+ {
+  "name": "Daktilo · yüksek ayrıntı (F01.10)",
+  "file": "models/typewriter-high.glb.b64.txt",
+  "encoding": "base64",
+  "triangles": 145038,
+  "sha256": "08ccd97eb5bc23842039a5a039610bf08a6ac6996a51505bb213ad7ce2b95d69",
+  "profile": "high"
  }
 ]

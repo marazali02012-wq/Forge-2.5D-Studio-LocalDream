@@ -68,7 +68,9 @@ try {
       }
       if (manifest.some(model => model.file === file)) {
         const name = path.basename(file, '.b64.txt');
-        const model = path.join(page_dir, '..', 'evidence', 'models', name);
+        // High-detail deliveries (F01.10 user decision) live apart from the <= 60k mobile set.
+        const mobile = path.join(page_dir, '..', 'evidence', 'models', name);
+        const model = fs.existsSync(mobile) ? mobile : path.join(page_dir, '..', 'evidence', 'models-high', name);
         return route.fulfill({contentType: 'text/plain', body: fs.readFileSync(model).toString('base64')});
       }
       const full = path.join(page_dir, file);

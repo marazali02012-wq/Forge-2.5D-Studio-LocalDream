@@ -403,3 +403,18 @@ Doğrulanmış tamamlanan: 9/14 (F01.01–F01.09; F01.09 fiziksel telefonla, di�
     - CI editör işine adım eklendi. Girdi CC0 çizim depoda: `verification/f01/live/murillo_drawing_met_cc0.jpg`.
   - Kanıt: [görüntü](../verification/f01/evidence/f01-10-tap-select-editor.jpg), [JSON](../verification/f01/evidence/f01-10-tap-select-editor.json).
   - Açık: telefonda dokunuşla seçimin fiziksel denemesi (F01.14 uçtan uca testine eklenecek). Mürekkep tarama çizgilerinin geometride saçak bırakması (kalite).
+- 2026-11-30 00:55 TSİ — **F01.10 mekanik kategori: daktilo yüksek ayrıntı olarak TESLİM EDİLDİ (kullanıcı kararı uygulandı).** Kaynak: Woodstock daktilo, Commons CC0.
+  - **Uygulama:** LOD aracına profil eklendi: `mobile` (60 bin / 30 bin / 8 MB, değişmedi) ve `high` (150 bin üçgen / 75 bin köşe / 8 MB; kalite kapıları aynı). `--profile auto` önce mobil profili dener; yalnız mobil boyut sınırı tek başarısız kapıysa yüksek profile geçer. Bir kalite kapısı düşerse yüksek profil denenmez. Sunucu teslimi ve Kaggle oturumu `auto` kullanıyor; teslim raporu profili yazıyor.
+  - **TEST:** LOD QA 12/12 (yeni: profil sınırları, aynı modelin mobilde azaltılıp yüksekte bütün kalması, auto'nun mobilde kalması, yalnız bütçe düşünce yükseğe geçmesi, kalite düşünce geçmemesi). Köprü, maske, renk ve Worker testleri geçti; Kaggle paketi yeniden üretildi.
+  - **Ölçüm** (ana parça, Euler −616): 95 bin üçgende 7 kesişme kalıyor, 105 / 110 / 120 / 150 binde 0.
+  - **Gerçek teslim** (üretim yolu `server_delivery.py`, 1.255 sn): mobil denendi, yalnız bütçe kapısı düştü → yüksek profil.
+    - 145.038 üçgen, 72.711 köşe, 3,49 MB, 424 parça topolojisi korundu, kesişme 0, yüzey sapması en fazla %0,25 (p99 %0,03), Khronos 0/0.
+    - **Renk dürüstçe reddedildi** (TripoSR hizalama 0,032 > 0,02 → gri).
+    - Kullanıcıya söylenen "85–100 bin" tahmini tutmadı: kesişmesiz ve kapıları geçen sonuç ~145 bin üçgen.
+  - **Editör:** içe aktarıcı sabit mobil sınırlar kullanıyordu (30 bin köşe / 60 bin üçgen) ve modeli reddetti. Test bunu zaman aşımıyla yakaladı. Sınırlar yüksek profile (75 bin / 150 bin) çıkarıldı, 8 MB sınırı aynı. Editör testi: 145.038 üçgen çizildi, 5 açı, parmakla döndürme, dışa aktarmada Khronos 0/0, JS hatası 0.
+  - **/GÖRSEL-DENETİM** ([6 görünüş](../verification/f01/evidence/f01-10-typewriter-high-views.jpg)):
+    - Tuş sıraları ve tek tek tuşlar, merdane ve düğmeleri, kâğıt, harf çubuğu sepeti ve gövde doğru; çapraz ve üst görünüşte mekanik yapı belirgin.
+    - Kusurlar: arka yüz kaba ve lekeli (görünmeyen taraf tahmini); kâğıt ince levha; fotoğraftaki kutu ve şişe modelde yok (maske daktiloyu seçti).
+  - Kanıt: [GLB](../verification/f01/evidence/models-high/typewriter-high.glb), [teslim JSON](../verification/f01/evidence/f01-10-typewriter-high-delivery.json), [LOD raporu](../verification/f01/evidence/f01-10-typewriter-high-lod-report.json).
+  - Telefon test sayfasına 11. model olarak eklendi. Telefonda FPS ölçümü kullanıcı testini bekliyor.
+  - Telefon test sayfası [sürüm 13](https://claude.ai/artifact/PFUDZKLjAFbzEmubcPHtiF) yayınlandı: 11 model (daktilo yüksek ayrıntı eklendi) ve güncel editör kopyası (dokunarak seçim + yüksek sınırlar; SHA-256 c9e70acf…). Masaüstü QA (SwiftShader, telefon sonucu değildir) 11 modelle tam koşu ve negatif durumlar geçti.
