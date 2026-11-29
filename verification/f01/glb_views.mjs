@@ -37,10 +37,12 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const S = ${Number(process.env.FORGE_VIEW_SIZE) || 260}, cases = ${JSON.stringify(cases)};
 const views = [['Ön', [0, 0, 1]], ['Arka', [0, 0, -1]], ['Sağ', [1, 0, 0]], ['Sol', [-1, 0, 0]], ['Çapraz', [0.7, 0.35, 0.7]]];
+// FORGE_VIEW_TOP=1 adds a view from above (F01.10 asks for front, back, sides, top and diagonal).
+if (${process.env.FORGE_VIEW_TOP === '1'}) views.push(['Üst', [0, 1, 0]]);
 const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
 renderer.setSize(S, S);
 const sheet = document.createElement('canvas');
-sheet.width = S * 6; sheet.height = (S + 26) * cases.length;
+sheet.width = S * (views.length + 1); sheet.height = (S + 26) * cases.length;
 const g = sheet.getContext('2d');
 g.fillStyle = '#1b2028'; g.fillRect(0, 0, sheet.width, sheet.height);
 const stats = [];
@@ -71,6 +73,7 @@ for (const [row, item] of cases.entries()) {
     const camera = new THREE.OrthographicCamera(-radius, radius, radius, -radius, .01, radius * 10);
     const d = new THREE.Vector3(...dir).normalize();
     camera.position.copy(center).addScaledVector(d, radius * 4);
+    if (Math.abs(d.y) > 0.99) camera.up.set(0, 0, -1);   // looking straight down: front (+Z) at the bottom
     camera.lookAt(center);
     const light = new THREE.DirectionalLight('#ffffff', 2.2);
     light.position.copy(camera.position).add(new THREE.Vector3(radius, radius * 2, 0));

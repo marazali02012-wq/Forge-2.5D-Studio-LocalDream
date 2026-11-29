@@ -2,7 +2,7 @@
  "version": "f01-10-r1",
  "rule": "Images never used before in Forge (not HARD10); CC0 only (commercial use allowed). Real generation only; no ready-made models.",
  "engines": {
-  "local": "this server, LocalTripoSG provider + mobile_model (OpenMesh LOD, orientation, TripoSR colour)",
+  "local": "this server, LocalTripoSG provider + mobile_model (OpenMesh LOD, orientation, TripoSR colour); queue: typewriter, teapot, drawing",
   "kaggle": "private Kaggle CPU session (GPU off), same kernel chain incl. in-session colour"
  },
  "cases": [
@@ -85,9 +85,29 @@
    ],
    "rendition_sha256": "43caa76ecbe8f15ea821927df11c9e8f53b6ae79f943a1b26428e9acfdde553d",
    "rendition_bytes": 827190
+  },
+  {
+   "id": "15-drawing",
+   "category": "drawing",
+   "challenge": "pen-and-ink figure study; face, arms, legs, hat, background lines (tree, column) and handwriting",
+   "met_object": 336191,
+   "title": "Standing Male Figure: Study for a Portrait",
+   "page": "https://www.metmuseum.org/art/collection/search/336191",
+   "license": "CC0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Bartolomé Estebán Murillo",
+   "original_size": [
+    2821,
+    3779
+   ],
+   "original_sha256": "79df45be0e1a674158de387ffaefcb4a1673790681756c624c60cf8ae3a603e6",
+   "rendition": "longest side 1920 px (LANCZOS, JPEG q92)",
+   "rendition_sha256": "1f68e36830c0bc17137decdda4de9d31fa5826c332aebd202ac10a4c692fc531",
+   "rendition_bytes": 806540
   }
  ],
- "pending": [
-  "drawing: Degas 'Horse Standing' (CC0, MET) — Commons rate-limited the download, retry"
+ "pending": [],
+ "fact_check": [
+  "Degas 'Horse Standing' (MET 196494) was first picked as the drawing; the MET record says Sculpture-Bronze, so it was replaced by a real drawing (Murillo, pen and ink)."
  ]
 }
