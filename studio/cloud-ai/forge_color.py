@@ -209,16 +209,39 @@ def triposr_colors(vertices, rgba_image, source, weights, resolution=128):
     return np.clip(np.concatenate(colors), 0, 1), report
 
 
+MIN_PHOTO_SHARE = 0.15             # fallback only when the photo covers enough of the model
+
+
+def propagate_hidden(vertices, photo, visible):
+    """Photographed vertices keep the photo colour; each hidden vertex takes the nearest one's."""
+    from scipy.spatial import cKDTree
+
+    if not np.any(visible):
+        raise ValueError("No photographed vertex to propagate from")
+    nearest = cKDTree(vertices[visible]).query(vertices[~visible])[1]
+    colours = np.array(photo, float, copy=True)
+    colours[~visible] = photo[visible][nearest]
+    return colours
+
+
 def colorize(data, rgba_image, source, weights, pitch=0):
     vertices = forge_orient.read_attribute(data, "POSITION").astype(float)
     faces = forge_orient.read_indices(data)
     photo, visible = front_projection(vertices, faces, rgba_image, pitch)
     field, report = triposr_colors(vertices, rgba_image, source, weights)
-    if field is None:
-        return None, report
-    srgb = np.where(visible[:, None], photo, field)
     report.update(vertices=int(len(vertices)), photo_vertices=int(visible.sum()),
                   field_vertices=int((~visible).sum()), pitch=pitch)
+    if field is None:
+        # TripoSR's shape disagrees with TripoSG's (F01.10 typewriter, still life, drawing): its colour
+        # field is refused, but the photographed side is still real colour. Hidden vertices take the
+        # nearest photographed colour, an estimate reported as such.
+        if visible.mean() < MIN_PHOTO_SHARE:
+            report["reason"] = f"too little photographed surface ({visible.mean():.2f}) for a colour fallback"
+            return None, report
+        report["mode"] = "photo_nearest"
+        return add_vertex_colors(data, srgb_to_linear(propagate_hidden(vertices, photo, visible))), report
+    report["mode"] = "photo_triposr_field"
+    srgb = np.where(visible[:, None], photo, field)
     return add_vertex_colors(data, srgb_to_linear(srgb)), report
 
 

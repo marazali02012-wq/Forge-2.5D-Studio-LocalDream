@@ -461,3 +461,13 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
     - [GLB](../verification/f01/evidence/live/cf-327f9e1b-degas-horse-server.glb), [JSON](../verification/f01/evidence/live/cf-327f9e1b-degas-horse.json).
   - Bu teslim Worker üzerinden değil; 06 için Worker'dan uçtan uca başarılı iş gerekiyor.
   - **Sıradaki:** yeni gün hakkıyla (00:03 UTC) Worker sınırı 1 ile yeniden dağıtılacak. Hiç kullanılmamış CC0 karakter görseli ([Aziz George ve Ejderha, MET 467786](https://www.metmuseum.org/art/collection/search/467786); zırh, miğfer, mızrak) canlı Worker'a gönderilecek.
+- 2026-11-30 01:45 TSİ — **Kalem 11 / F01.10 renk: TripoSR renk alanının sık reddi, KÖK NEDEN ve yedek yol.**
+  - **Ölçüm** ([tanı](../verification/f01/evidence/f01-10-colour-alignment-diagnosis.jpg), [JSON](../verification/f01/evidence/f01-10-colour-alignment-diagnosis.json)):
+    - Reddedilen vakalarda TripoSG noktalarının %18–20'si TripoSR yüzeyinden çeşitliliğin %5'inden uzak. Başarılı köpek ve atta bu pay %0–0,3.
+    - 4 yatay dönüşle yeniden başlatma kalıntıyı eşiğin altına indirmedi.
+    - KÖK NEDEN: TripoSR'ın kendi şekli farklı (daktilonun arkasında derin kütle, natürmortta fazladan yaprak). Hizalama yanlış oluyor; reddetmek doğru, eşik değişmedi.
+    - Sorun: ret, modelin **fotoğraflanan tarafının gerçek rengini de** atıyordu; model bütünüyle gri teslim ediliyordu.
+  - **Düzeltme** (`forge_color.py`): TripoSR alanı reddedilirse fotoğraflanan köşeler fotoğraf rengini korur. Görünmeyen köşeler en yakın fotoğraflanan köşenin rengini alır; bu bir tahmin, raporda `mode: photo_nearest`. Fotoğraf yüzeyin %15'inden azını görüyorsa renk uygulanmaz.
+  - **TEST:** [`forge_color_qa.py`](../verification/f01/forge_color_qa.py) 4/4 (kırmızı → yeşil), CI'a eklendi. Renk, köprü, Worker ve gerçek TripoSR'lı teslim testleri (`mobile_model_qa` 5/5) geçti. Kaggle paketi yeniden üretildi.
+  - **Natürmort yeniden teslim** (233 sn): renkli, 59.570 üçgen, Khronos 0/0. /GÖRSEL-DENETİM ([6 görünüş](../verification/f01/evidence/f01-10-still-life-photo-nearest-views.jpg)): şeftali, mavi-beyaz kâse, limon kabuğu ve yapraklar fotoğraf tonlarında. Arka yüz yayılım tahmini, yer yer koyu lekeler.
+  - Çizim ve daktilo yeniden teslimi sürüyor.
