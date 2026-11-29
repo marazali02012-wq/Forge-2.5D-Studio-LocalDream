@@ -472,3 +472,15 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
   - **Natürmort yeniden teslim** (233 sn): renkli, 59.570 üçgen, Khronos 0/0. /GÖRSEL-DENETİM ([6 görünüş](../verification/f01/evidence/f01-10-still-life-photo-nearest-views.jpg)): şeftali, mavi-beyaz kâse, limon kabuğu ve yapraklar fotoğraf tonlarında. Arka yüz yayılım tahmini, yer yer koyu lekeler.
   - Çizim ve daktilo yeniden teslimi sürüyor.
   - **Çizim yeniden teslim** (62 sn, `photo_nearest`, TripoSR kalıntısı 0,0216): renkli, 58.436 üçgen, Khronos 0/0. Kâğıt ve mürekkep tonları; ön yüzde çizgiler koyu, arka yüz kâğıt tonu (tahmin). Tarama saçakları değişmedi ([6 görünüş](../verification/f01/evidence/f01-10-drawing-photo-nearest-views.jpg)).
+- 2026-11-30 02:05 TSİ — **Kalem 11 (UV ve doku): ilk gerçek UV açılımı ve doku pişirme — DENEYSEL, teslim yoluna bağlanmadı.**
+  - [`forge_texture.py`](../studio/cloud-ai/forge_texture.py): xatlas 0.0.11 (MIT) ile UV açılımı; geometri değişmiyor, yüz sırası çalışma anında doğrulanıyor.
+  - Pişirme: her doku pikseli 3B noktasına çevriliyor. Fotoğrafın ön görünüş üçgen-kimliği tamponu o noktayı gösteriyorsa fotoğraf rengi alınıyor, yoksa köşe renginin aradeğeri. Parça kenarları dolguluyor. GLB'de TEXCOORD_0, JPEG baseColorTexture ve COLOR_0 (dokusuz görüntüleyiciler için) var.
+  - Kendi hatam test sırasında yakalandı: fotoğraf geçişi liste sırasını üçgen numarası sanıyordu, fotoğraftan yalnız 16 bin piksel geliyordu. Düzeltmeden sonra 409 bin.
+  - **Natürmortta:** 2048² doku, 12 sn, 3,4 MB, Khronos 0/0.
+    - Ön yüzde şeftalinin benekleri ve limon kabuğundaki parlamalar köşe renginden daha keskin ([ön karşılaştırma](../verification/f01/evidence/f01-11-texture-still-life-front.jpg), [atlas](../verification/f01/evidence/f01-11-texture-still-life-atlas.jpg)).
+    - **Kusur:** kâse iki sürümde de koyu, fotoğraftaki mavi-beyaz modele geçmemiş (incelenecek).
+  - **TEST:** [`forge_texture_qa.py`](../verification/f01/forge_texture_qa.py) 3/3 (geometri korunuyor, fotoğraf yalnız gördüğü yerde, Khronos 0/0).
+  - **Açık çakışmalar:**
+    - (a) UV dikişleri köşe sayısını 29.673'ten 47.216'ya çıkarıyor; mobil köşe sınırı 30 bin.
+    - (b) Editörün içe aktarıcısı dokulu malzemeyi reddediyor.
+    - Bu yüzden dokulu GLB şimdilik ayrı dışa aktarma çıktısı adayı; mobil teslim köşe renkli kalıyor. Kalem 11 AÇIK.
