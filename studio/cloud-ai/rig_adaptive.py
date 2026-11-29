@@ -140,6 +140,7 @@ def run(src,out,texture=False,save_poses=True):
  for clip,dur in [('idle',1.6),('walk',.9),('attack',.8),('hurt',.5),('death',1.4)]:
   t=np.linspace(0,dur,31);qs=[];ts=[];rat=[];moved=[];floor=[];sole_traces=[];contact_error=[]
   soles=[np.flatnonzero((y<.06*h)&(side*(v[:,0]-cx)>0)) for side in (-1,1)]
+  motion_lab=os.getenv('FORGE_MOTION_LAB')=='1'
   def pose_angles(f):
    x=np.sin(f*2*np.pi);pulse=np.sin(f*np.pi);ang=np.zeros((26,3));
    if clip=='idle':ang[5,1]=5*x;ang[3,2]=2*x
@@ -153,6 +154,19 @@ def run(src,out,texture=False,save_poses=True):
     ang[12,0]=-20*pulse;ang[13,2]=-7*pulse
    if clip=='hurt':ang[3,0]=-12*pulse;ang[5,2]=10*pulse
    if clip=='death':ang[0,0]=-82*f;ang[7,2]=10*f;ang[11,2]=-10*f
+   if motion_lab:
+    # Opt-in: anticipation, impact, recovery and settled terminal pose.
+    def ease(a,b):
+     u=np.clip((f-a)/(b-a),0.,1.);return u*u*(3.-2.*u)
+    if clip=='attack':
+     strike=-.22*ease(0.,.16)+1.22*ease(.16,.43)-.82*ease(.43,.68)-.18*ease(.68,1.)
+     ang[3,1]=-9*strike;ang[11,0]=-26*strike;ang[12,0]=-20*strike;ang[13,2]=-7*strike
+    elif clip=='hurt':
+     impact=ease(0.,.18)-ease(.18,.85)
+     ang[3,0]=-12*impact;ang[5,2]=10*impact
+    elif clip=='death':
+     fall=ease(.08,.82)
+     ang[0,0]=-82*fall;ang[7,2]=10*fall;ang[11,2]=-10*fall
    return ang
   # Fused armor may stretch at full range. Preserve at least 70% of the clip;
   # retain the full 31-frame rejection gate for every selected amplitude.
@@ -160,7 +174,7 @@ def run(src,out,texture=False,save_poses=True):
   if clip in ('walk','attack'):
    for gain in (1.,.85,.70):
     strain=[]
-    for phase in ((.25,.75) if clip=='walk' else (.5,)):
+    for phase in ((.25,.75) if clip=='walk' else ((.16,.43,.68) if motion_lab else (.5,))):
      peak=skin(Rotation.from_euler('xyz',pose_angles(phase)*gain,degrees=True).as_quat())
      lengths=np.linalg.norm(peak[edges[:,0]]-peak[edges[:,1]],axis=1)
      strain.append(np.quantile(lengths[mask]/rest[mask],.99))
@@ -318,6 +332,7 @@ def run(src,out,texture=False,save_poses=True):
    floor.append(float(sv[:,1].min()));sole_traces.append([sv[sole].mean(0) if len(sole) else [np.nan]*3 for sole in soles])
    if abs(f-.5)<1e-5 or abs(f-7/30)<1e-5 or f==1:frames[clip+('_mid' if abs(f-.5)<1e-5 else '_peak' if f<1 else '_end')]=sv
    if save_poses and clip=='walk' and os.getenv('FORGE_WALK_VISUAL_QA')=='1' and frame_index%3==0:frames[f'walk_frame_{frame_index:02d}']=sv.copy()
+   if save_poses and os.getenv('FORGE_MOTION_LAB_QA')=='1' and frame_index%3==0:frames[f'{clip}_cycle_{frame_index:02d}']=sv.copy()
   qs=np.asarray(qs,dtype='f4');ti=add(t.astype('f4'),'SCALAR',5126);sam=[];channels=[]
   for j in range(26):
    if np.max(np.abs(qs[:,j]-identity[j]))<1e-7:continue
