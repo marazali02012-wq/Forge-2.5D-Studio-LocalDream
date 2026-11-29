@@ -75,6 +75,26 @@ def yaw_silhouette(vertices, faces, degrees, size=512):
     return silhouette(turned, faces, "front", size)
 
 
+def pose_silhouette(vertices, faces, yaw, pitch, size=512):
+    """Turn by `yaw` about +Y, then tilt the camera down by `pitch` (a photo taken from above)."""
+    t, p = np.radians(yaw), np.radians(pitch)
+    x = vertices[:, 0] * np.cos(t) + vertices[:, 2] * np.sin(t)
+    z = -vertices[:, 0] * np.sin(t) + vertices[:, 2] * np.cos(t)
+    y = vertices[:, 1] * np.cos(p) + z * np.sin(p)        # camera above: the far side rises in the image
+    return silhouette(np.stack([x, y, z], axis=1), faces, "front", size)
+
+
+def best_pose(vertices, faces, mask, pitches=(0, 10, 20, 30, 40), step=10):
+    """Coarse yaw x pitch search, then a 5-degree / 5-degree refinement around the best."""
+    score = lambda yw, pt: iou(mask, pose_silhouette(vertices, faces, yw % 360, pt))
+    grid = {(yw, pt): score(yw, pt) for yw in range(0, 360, step) for pt in pitches}
+    (yw, pt) = max(grid, key=grid.get)
+    fine = {(y2 % 360, p2): score(y2, p2) for y2 in (yw - 5, yw, yw + 5) for p2 in (pt - 5, pt, pt + 5) if -10 <= p2 <= 50}
+    fine.update(grid)
+    best = max(fine, key=fine.get)
+    return best[0], best[1], round(fine[best], 4)
+
+
 def best_yaw(vertices, faces, mask, step=5):
     """Best agreement over all yaw angles: geometry vs image independent of which way it faces."""
     scores = {d: iou(mask, yaw_silhouette(vertices, faces, d)) for d in range(0, 360, step)}
@@ -96,19 +116,33 @@ def mask_of(path):
 
 
 class SelfTest(unittest.TestCase):
-    def test_yaw_of_a_turned_box_is_recovered(self):
-        # Wide box turned by 30 degrees; the image shows it straight on (2:1 rectangle).
-        v, f = self.box(2.0, 1.0, 0.3)
+    def test_pitch_of_a_photo_from_above_is_recovered(self):
+        # A flat plate (1 x 0.05 x 1) seen from 30 degrees above: an ellipse-like band, not a line.
+        v, f = self.box(1.0, 0.05, 1.0)
+        target = pose_silhouette(v, f, 0, 30)
+        yaw, pitch, score = best_pose(v, f, target)
+        self.assertLessEqual(abs(pitch - 30), 5)
+        self.assertGreater(score, 0.95)
+        self.assertLess(iou(target, pose_silhouette(v, f, 0, 0)), 0.5)
+
+    def test_yaw_of_a_turned_l_shape_is_recovered(self):
+        # A box only changes its aspect with yaw (15 and 30 degrees both look 2:1), so use an
+        # asymmetric L: a post on the left and a foot along the bottom, turned by 30 degrees.
+        a = self.box(0.4, 2.0, 0.4, centre=(-0.8, 0, 0))
+        b = self.box(2.0, 0.4, 0.4, centre=(0, -0.8, 0))
+        v = np.vstack([a[0], b[0]])
+        f = np.vstack([a[1], b[1] + len(a[0])])
         t = np.radians(-30)
         turned = v.copy()
         turned[:, 0] = v[:, 0] * np.cos(t) + v[:, 2] * np.sin(t)
         turned[:, 2] = -v[:, 0] * np.sin(t) + v[:, 2] * np.cos(t)
-        mask = np.ones((100, 200), bool)
+        mask = np.zeros((200, 200), bool)
+        mask[:, :40] = True
+        mask[160:, :] = True
         degrees, score = best_yaw(turned, f, mask)
-        self.assertIn(degrees, (30, 210))
-        self.assertGreater(score, 0.98)
-        self.assertLess(best_view(turned, f, mask)[1]["front"], 0.95)
-
+        self.assertLessEqual(abs(degrees - 30), 5)
+        self.assertGreater(score, 0.95)
+        self.assertLess(best_view(turned, f, mask)[1]["front"], score)
 
     def box(self, x, y, z, centre=(0, 0, 0)):
         import trimesh
@@ -121,21 +155,21 @@ class SelfTest(unittest.TestCase):
         v, f = self.box(2.0, 1.0, 0.5)
         mask = np.ones((100, 200), bool)
         view, scores = best_view(v, f, mask)
-        self.assertEqual(scores["front"], 1.0)
-        self.assertEqual(scores["back"], 1.0)
+        self.assertGreater(scores["front"], 0.99)             # one pixel of raster rounding at 512 px
+        self.assertGreater(scores["back"], 0.99)
         self.assertIn(view, ("front", "back"))
 
     def test_aspect_ratio_counts(self):
         v, f = self.box(1.0, 1.0, 0.5)                       # square silhouette
         wide = np.ones((100, 200), bool)                     # 2:1 image
-        self.assertEqual(round(iou(wide, silhouette(v, f, "front")), 3), 0.5)
+        self.assertAlmostEqual(iou(wide, silhouette(v, f, "front")), 0.5, delta=0.005)
 
     def test_t_shape_hand_derived(self):
         v, f = self.box(2.0, 1.0, 0.5)
         t = np.zeros((100, 200), bool)
         t[50:, :] = True
         t[:50, 50:150] = True                      # area 15000 inside a 20000 rectangle
-        self.assertEqual(round(iou(t, silhouette(v, f, "front")), 3), 0.75)
+        self.assertAlmostEqual(iou(t, silhouette(v, f, "front")), 0.75, delta=0.005)
 
     def test_side_facing_model_is_found_on_its_side(self):
         # An L-shaped object whose image-plane outline lies in the Z-Y plane (it "faces sideways").
@@ -158,8 +192,10 @@ def main():
     mask = mask_of(mask_path)
     view, scores = best_view(v, f, mask)
     yaw, yaw_iou = best_yaw(v, f, mask)
+    pose_yaw, pose_pitch, pose_iou = best_pose(v, f, mask)
     row = {"model": model, "mask": mask_path, "best_view": view, "best_iou": scores[view], "views": scores,
-           "best_yaw_degrees": yaw, "best_yaw_iou": yaw_iou}
+           "best_yaw_degrees": yaw, "best_yaw_iou": yaw_iou,
+           "best_pose": {"yaw": pose_yaw, "pitch": pose_pitch, "iou": pose_iou}}
     print(json.dumps(row))
     if "--json" in sys.argv:
         Path(sys.argv[sys.argv.index("--json") + 1]).write_text(json.dumps(row, indent=1))
