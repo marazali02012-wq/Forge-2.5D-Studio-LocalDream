@@ -159,9 +159,19 @@ def main():
     if len(namespaces) != 1 or not re.fullmatch("[a-f0-9]{32}", namespaces[0]["id"]):
         stop("KV_NOT_UNIQUE (never created here)")
     scripts = api(cf, base + "workers/scripts")
-    existed = any(row.get("id") == NAME for row in scripts)
+    existing = next((row for row in scripts if row.get("id") == NAME), None)
+    existed = existing is not None
     if not existed:
         stop("EXISTING_WORKER_NOT_FOUND; not recreated")
+    migration = existing.get("migration_tag")
+    if migration not in (None, "", "forge-coordinator-v1"):
+        stop("UNRECOGNIZED_EXISTING_MIGRATION; no migration attempted")
+    if not migration:
+        # Existing jobs must not be silently abandoned by moving metadata to SQLite.
+        for prefix in ("job%3A", "active", "day%3A"):
+            rows = api(cf, base + f"storage/kv/namespaces/{namespaces[0]['id']}/keys?prefix={prefix}&limit=1")
+            if rows:
+                stop("LEGACY_JOB_METADATA_PRESENT; manual migration required")
     sub = api(cf, base + "workers/subdomain", allow_missing_subdomain=True).get("subdomain", "")
     if not re.fullmatch("[a-z0-9-]+", sub or ""):
         stop("WORKERS_DEV_SUBDOMAIN_MISSING (first deployment registers it; not changed here)")
@@ -170,11 +180,14 @@ def main():
         stop("INVALID_EDITOR_ORIGIN")
     bindings = [{"name": "JOBS", "type": "kv_namespace", "namespace_id": namespaces[0]["id"]},
                 {"name": "KAGGLE_JSON", "type": "secret_text", "text": kaggle},
-                {"name": "FORGE_ACCESS_TOKEN", "type": "secret_text", "text": access}]
+                {"name": "FORGE_ACCESS_TOKEN", "type": "secret_text", "text": access},
+                {"name": "COORDINATOR", "type": "durable_object_namespace", "class_name": "ForgeCoordinator"}]
     for key, value in {"KAGGLE_OWNER": "nurettindon", "ALLOWED_ORIGINS": origin, "MAX_ACTIVE": "1",
-                       "MAX_NEW_PER_DAY": per_day}.items():
+                       "MAX_NEW_PER_DAY": per_day, "REQUIRE_COORDINATOR": "1"}.items():
         bindings.append({"name": key, "type": "plain_text", "text": value})
     metadata = {"main_module": "forge_worker.mjs", "compatibility_date": "2026-11-01", "bindings": bindings}
+    if not migration:
+        metadata["migrations"] = {"new_tag": "forge-coordinator-v1", "new_sqlite_classes": ["ForgeCoordinator"]}
     boundary = "forge-" + uuid.uuid4().hex
     body = io.BytesIO()
 
@@ -239,6 +252,7 @@ def main():
     upstream = view.get("kaggle", {}) if isinstance(view, dict) else {}
     say("KAGGLE_DIAGNOSTIC status=" + str(upstream.get("http_status", "unknown")) + " stage=" + str(upstream.get("diagnostic_stage", "none")))
     checks.append(check("health_kv_readable", view.get("kv"), True))
+    checks.append(check("health_atomic_coordinator", view.get("atomic_coordinator"), True))
     checks.append(check("health_kaggle_reachable", (view.get("kaggle") or {}).get("reachable"), True))
     checks.append(check("health_kaggle_paid_scaling_off", (view.get("kaggle") or {}).get("paid_scaling_off"), True))
     checks.append(check("health_limits_deployed", (view.get("limits") or {}).get("max_new_per_day"), int(per_day)))

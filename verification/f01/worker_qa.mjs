@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import zlib from 'node:zlib';
-import worker from '../../studio/cloud-ai/worker/forge_worker.mjs';
+import worker, {ForgeCoordinator} from '../../studio/cloud-ai/worker/forge_worker.mjs';
 
 import {here, MODEL, realPng, PNG, sha, TOKEN, KV, kaggleDouble, goodReport} from './worker_doubles.mjs';
 
@@ -387,4 +387,46 @@ await test('platform fetch retains global receiver in Worker runtime', async () 
     assert.equal(result.kaggle.reachable,true);
     assert.equal(calls,1);
   } finally { globalThis.fetch=original; }
+});
+
+await test('singleton coordinator serializes distinct regions and retains reservation after restart', async () => {
+  const env={...environment(),MAX_ACTIVE:'1',MAX_NEW_PER_DAY:'1',REQUIRE_COORDINATOR:'1'};
+  const data=new Map();
+  let batches=0;
+  const storage={get:async(k)=>data.get(k),put:async(k,v)=>{
+    if(typeof k==='object'){batches++;for(const [a,b] of Object.entries(k))data.set(a,b);}
+    else data.set(k,v);
+  },delete:async(k)=>data.delete(k)};
+  const state={storage};
+  const k=kaggleDouble();
+  const original=globalThis.fetch;
+  globalThis.fetch=k.fetch;
+  try {
+    let object=new ForgeCoordinator(state,env);
+    env.COORDINATOR={idFromName:n=>n,get:n=>{assert.equal(n,'forge-f01-singleton-v1');return object;}};
+    const [first,second]=await Promise.all([
+      call(env,k,'POST','/v1/jobs',{body:PNG}),
+      call(env,k,'POST','/v1/jobs',{body:realPng(129,128)})
+    ]);
+    assert.deepEqual([first.status,second.status].sort(),[202,429]);
+    assert.equal(batches,1);
+    assert.equal(k.uploads,1);
+    const accepted=first.status===202?first:second;
+    const job=await accepted.json();
+    assert.equal(JSON.parse(data.get('active')).length,1);
+    assert.equal(env.JOBS.map.has('job:'+job.id),false);
+    object=new ForgeCoordinator(state,env);
+    const view=await(await call(env,k,'GET','/v1/health')).json();
+    assert.equal(view.atomic_coordinator,true);
+    assert.equal(view.limits.active,1);
+    assert.equal(view.limits.today,1);
+    const replies=await Promise.all(Array.from({length:5},()=>call(env,k,'GET','/v1/jobs/'+job.id)));
+    assert.ok(replies.every(x=>x.status===200));
+    assert.equal(k.calls.filter(x=>x==='SaveKernel').length,1);
+  } finally {globalThis.fetch=original;}
+});
+await test('required coordinator missing refuses live API without Kaggle calls',async()=>{
+  const env={...environment(),REQUIRE_COORDINATOR:'1'},k=kaggleDouble();
+  assert.equal((await call(env,k,'GET','/v1/health')).status,503);
+  assert.deepEqual(k.calls,[]);
 });
