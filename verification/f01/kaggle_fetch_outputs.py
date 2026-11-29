@@ -35,6 +35,16 @@ def main():
         row = summary.setdefault(case, {"job": job, "slug": slug})
         try:
             row["status"] = provider.status(slug)
+            # The session's own log (read-only), to find why an in-session step failed. Only the
+            # tail and the error lines are kept; the notebook has no credentials to print.
+            listing = provider.rpc("kernels.KernelsApiService", "ListKernelSessionOutput",
+                                   {**provider.target(slug), "versionLabel": "v1", "pageSize": 100})
+            log = listing.get("log")
+            if isinstance(log, str) and log:
+                folder = out / case
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / "session.log.tail.txt").write_text(log[-60000:])
+                row["log_chars"] = len(log)
             if row["status"] == "complete":
                 model, report = provider.output(slug, job, job)
                 folder = out / case
