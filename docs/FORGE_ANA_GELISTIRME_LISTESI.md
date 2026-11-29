@@ -484,3 +484,4 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
     - (a) UV dikişleri köşe sayısını 29.673'ten 47.216'ya çıkarıyor; mobil köşe sınırı 30 bin.
     - (b) Editörün içe aktarıcısı dokulu malzemeyi reddediyor.
     - Bu yüzden dokulu GLB şimdilik ayrı dışa aktarma çıktısı adayı; mobil teslim köşe renkli kalıyor. Kalem 11 AÇIK.
+  - **FACT CHECK (düzeltme):** "kâse koyu" kusuru yanlış tespitti. [İzdüşüm](../verification/f01/evidence/f01-11-still-life-projection-check.jpg) maskeyle örtüşüyor. Kâsenin dış yüzündeki 2.514 köşenin kayıtlı rengi fotoğraf pikselleriyle aynı (sRGB ortalama 0,227/0,228/0,19 ↔ 0,223/0,221/0,184): tablodaki kâse o bölgede gölgede. Görüntüleyicinin ışığı da koyulaştırıyor.
