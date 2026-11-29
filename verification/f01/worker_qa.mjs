@@ -413,6 +413,7 @@ await test('singleton coordinator serializes distinct regions and retains reserv
     assert.equal(k.uploads,1);
     const accepted=first.status===202?first:second;
     const job=await accepted.json();
+    k.report=goodReport(job.id); // Concurrent polls can reach model verification; use the valid fixture report.
     assert.equal(JSON.parse(data.get('active')).length,1);
     assert.equal(env.JOBS.map.has('job:'+job.id),false);
     object=new ForgeCoordinator(state,env);
@@ -421,8 +422,11 @@ await test('singleton coordinator serializes distinct regions and retains reserv
     assert.equal(view.limits.active,1);
     assert.equal(view.limits.today,1);
     const replies=await Promise.all(Array.from({length:5},()=>call(env,k,'GET','/v1/jobs/'+job.id)));
-    assert.ok(replies.every(x=>x.status===200));
+    assert.deepEqual(replies.map(x=>x.status),[200,200,200,200,200]);
     assert.equal(k.calls.filter(x=>x==='SaveKernel').length,1);
+    const terminal=await(await call(env,k,'GET','/v1/jobs/'+job.id)).json();
+    assert.equal(terminal.state,'ready');
+    assert.deepEqual(JSON.parse(data.get('active')),[]);
   } finally {globalThis.fetch=original;}
 });
 await test('required coordinator missing refuses live API without Kaggle calls',async()=>{
