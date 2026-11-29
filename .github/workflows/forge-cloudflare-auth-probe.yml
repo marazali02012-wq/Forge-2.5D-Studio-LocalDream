@@ -1,0 +1,56 @@
+name: Forge Cloudflare read-only connectivity
+on:
+  push:
+    branches: [forge-cloudflare-connection-lab]
+    paths: ['.github/workflows/forge-cloudflare-auth-probe.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify token without creating resources
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request, urllib.error
+          token = os.environ.get("CF_TOKEN", "").strip()
+          if not token:
+              raise SystemExit("CF_PROBE: SECRET_MISSING")
+          def get(path):
+              request = urllib.request.Request("https://api.cloudflare.com/client/v4/" + path, headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
+              try:
+                  with urllib.request.urlopen(request, timeout=25) as response:
+                      return response.status, json.load(response)
+              except urllib.error.HTTPError as error:
+                  return error.code, {}
+              except Exception:
+                  raise SystemExit("CF_PROBE: NETWORK_ERROR")
+          status, result = get("user/tokens/verify")
+          if status != 200 or not result.get("success") or result.get("result", {}).get("status") != "active":
+              raise SystemExit(f"CF_PROBE: TOKEN_NOT_VERIFIED HTTP {status}")
+          print("CF_PROBE: TOKEN_ACTIVE")
+          status, result = get("accounts?per_page=50")
+          if status == 200 and result.get("success"):
+              accounts = result.get("result", [])
+              print(f"CF_PROBE: ACCESSIBLE_ACCOUNTS {len(accounts)}")
+              successes = 0
+              for account in accounts:
+                  account_id = account.get("id")
+                  if not account_id:
+                      continue
+                  code, scripts = get(f"accounts/{account_id}/workers/scripts")
+                  if code == 200 and scripts.get("success"):
+                      successes += 1
+                      print("CF_PROBE: WORKERS_LIST_OK")
+                  else:
+                      print(f"CF_PROBE: WORKERS_LIST_HTTP {code}")
+              print(f"CF_PROBE: WORKERS_LIST_ACCESS_COUNT {successes}")
+              if not successes:
+                  print("CF_PROBE: WORKERS ACCESS UNCONFIRMED")
+          else:
+              print(f"CF_PROBE: ACCOUNT_DISCOVERY_HTTP {status}; account ID or account read access may be needed")
+          print("CF_PROBE: NO_RESOURCES_CREATED; NO_DEPLOYMENT; NO_PAID_CHANGES")
+          PY
