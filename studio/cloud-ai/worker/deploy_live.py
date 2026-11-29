@@ -236,6 +236,8 @@ def main():
     checks.append(check("authorized_health_200", status, 200))
     view = json.loads(data) if status == 200 else {}
     report["health"] = view
+    upstream = view.get("kaggle", {}) if isinstance(view, dict) else {}
+    say("KAGGLE_DIAGNOSTIC status=" + str(upstream.get("http_status", "unknown")) + " stage=" + str(upstream.get("diagnostic_stage", "none")))
     checks.append(check("health_kv_readable", view.get("kv"), True))
     checks.append(check("health_kaggle_reachable", (view.get("kaggle") or {}).get("reachable"), True))
     checks.append(check("health_kaggle_paid_scaling_off", (view.get("kaggle") or {}).get("paid_scaling_off"), True))

@@ -51,7 +51,7 @@ export class KV {
 
 export function kaggleDouble(options = {}) {
   const k = {calls: [], datasets: new Map(), kernels: new Map(), uploads: 0, statusSeq: options.statusSeq || [{}, {status: 1}, {status: 2}],
-    quota: options.quota ?? {gpuQuota: {totalTimeAllowed: '108000s'}, tpuQuota: {}}, report: null, model: MODEL, outputHost: 'www.kaggleusercontent.com'};
+    quota: options.quota ?? {gpuQuota: {totalTimeAllowed: '108000s', isPayToScaleEnabled: false}, tpuQuota: {}}, report: null, model: MODEL, outputHost: 'www.kaggleusercontent.com'};
   const reply = (status, body) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
   k.fetch = async (url, init = {}) => {
     const u = new URL(url);

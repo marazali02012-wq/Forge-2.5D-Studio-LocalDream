@@ -186,17 +186,29 @@ export class Kaggle {
   }
 
   async rpc(service, method, body) {
-    const response = await this.fetch(KAGGLE + service + '/' + method, {
-      method: 'POST', redirect: 'manual',
-      headers: {Authorization: this.authorization, 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'ForgeStudioDiagnostics/1.0'},
-      body: JSON.stringify(body),
-    });
-    const text = await response.text();
+    let response;
+    try {
+      response = await this.fetch(KAGGLE + service + '/' + method, {
+        method: 'POST', redirect: 'manual',
+        headers: {Authorization: this.authorization, 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'ForgeStudioDiagnostics/1.0'},
+        body: JSON.stringify(body),
+      });
+    } catch {
+      const error = new HttpError(502, 'Kaggle bağlantısı kurulamadı');
+      error.kaggleStage = 'fetch_failed';
+      throw error;
+    }
     let data;
-    try { data = JSON.parse(text); } catch { throw new HttpError(502, 'Kaggle yanıtı okunamadı'); }
+    try { data = JSON.parse(await response.text()); } catch {
+      const error = new HttpError(502, 'Kaggle yanıtı okunamadı');
+      error.kaggleStatus = response.status;
+      error.kaggleStage = 'non_json';
+      throw error;
+    }
     if (!response.ok || !data || typeof data !== 'object' || Array.isArray(data) || data.error || data.errorMessage || (typeof data.code === 'number' && data.code >= 400)) {
       const error = new HttpError(502, 'Kaggle isteği reddetti');
       error.kaggleStatus = response.status;
+      error.kaggleStage = 'api_rejected';
       throw error;
     }
     return data;
@@ -204,19 +216,20 @@ export class Kaggle {
 
   // CPU only. Explicit paid scaling (anything but false) or an unreadable quota stops new jobs.
   // {reachable, off}: the account answered, and no accelerator reports paid scaling
-  // as anything but false (proto3 omits a false flag, so an absent flag is false).
+  // as anything but false; an omitted GPU paid-scaling flag is unknown, not free.
   async paidScaling() {
     let quotas;
     try { quotas = await this.rpc(KERNELS, 'GetAcceleratorQuotaStatistics', {}); } catch (error) {
-      return {reachable: false, off: false, status: Number.isInteger(error.kaggleStatus) ? error.kaggleStatus : null};
+      return {reachable: false, off: false, status: Number.isInteger(error.kaggleStatus) ? error.kaggleStatus : null, stage: error.kaggleStage || 'unknown'};
     }
     // A successful HTTP code alone is insufficient. Require the known GPU quota schema.
     const gpu = quotas?.gpuQuota;
     if (!gpu || typeof gpu !== 'object' || !/^\d+(?:\.\d+)?s$/.test(gpu.totalTimeAllowed || '')) {
       return {reachable: true, off: false};
     }
-    return {reachable: true, off: Object.values(quotas).every(q => !q || typeof q !== 'object' || !('isPayToScaleEnabled' in q)
-      || q.isPayToScaleEnabled === false)};
+    // An omitted GPU paid-scaling flag is not a guarantee of free execution.
+    return {reachable: true, off: gpu.isPayToScaleEnabled === false &&
+      Object.values(quotas).every(q => !q || typeof q !== 'object' || !('isPayToScaleEnabled' in q) || q.isPayToScaleEnabled === false)};
   }
 
   async admitCpu() {
@@ -479,10 +492,10 @@ async function health(env, kaggle) {
     today = Number(await env.JOBS.get('day:' + new Date().toISOString().slice(0, 10)) || 0);
     kv = true;
   } catch { kv = false; }
-  const {reachable, off: paidOff, status} = await kaggle.paidScaling();
+  const {reachable, off: paidOff, status, stage} = await kaggle.paidScaling();
   const limits = {max_active: Number(env.MAX_ACTIVE || 1), max_new_per_day: Number(env.MAX_NEW_PER_DAY || 0),
     active: active.length, today};
-  return {https: true, kv, kaggle: {reachable, paid_scaling_off: paidOff, ...(status ? {http_status: status} : {})}, limits,
+  return {https: true, kv, kaggle: {reachable, paid_scaling_off: paidOff, ...(status ? {http_status: status} : {}), ...(stage ? {diagnostic_stage: stage} : {})}, limits,
     compute_enabled: kv && reachable && paidOff && limits.max_new_per_day > 0};
 }
 

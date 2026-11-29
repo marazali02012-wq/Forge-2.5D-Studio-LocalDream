@@ -345,3 +345,26 @@ await test('unknown quota schema never enables compute', async () => {
   assert.equal(result.kaggle.paid_scaling_off,false);
   assert.equal(result.compute_enabled,false);
 });
+
+await test('missing paid-scaling flag fails closed', async () => {
+  const env = environment(), k = kaggleDouble({quota:{gpuQuota:{totalTimeAllowed:'108000s'}}});
+  const result = await (await call(env,k,'GET','/v1/health')).json();
+  assert.equal(result.kaggle.reachable,true);
+  assert.equal(result.kaggle.paid_scaling_off,false);
+  assert.equal(result.compute_enabled,false);
+});
+await test('upstream HTML error preserves HTTP status without exposing body', async () => {
+  const env = environment(), k = {fetch: async () => new Response('<html>private upstream body</html>',{status:403})};
+  const result = await (await call(env,k,'GET','/v1/health')).json();
+  assert.equal(result.kaggle.http_status,403);
+  assert.equal(result.kaggle.diagnostic_stage,'non_json');
+  assert.equal(result.compute_enabled,false);
+  assert.ok(!JSON.stringify(result).includes('private upstream body'));
+});
+await test('upstream fetch exception remains sanitized and fail-closed', async () => {
+  const env=environment(), k={fetch:async()=>{throw new Error('private transport detail')}};
+  const result=await(await call(env,k,'GET','/v1/health')).json();
+  assert.equal(result.kaggle.diagnostic_stage,'fetch_failed');
+  assert.equal(result.compute_enabled,false);
+  assert.ok(!JSON.stringify(result).includes('private transport detail'));
+});
