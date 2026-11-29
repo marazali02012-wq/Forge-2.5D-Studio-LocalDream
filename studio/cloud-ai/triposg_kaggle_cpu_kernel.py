@@ -182,10 +182,12 @@ if mobile["gate_passed"] and (out / "mobile.glb").exists() and mobile.get("color
     # User list item 11: UV unwrap + baked colour texture as an extra download (textured.glb). The
     # mobile model above is final and untouched; any failure here is reported and nothing else changes.
     try:
-        run([py, "-m", "pip", "install", "xatlas==0.0.11"])
+        run([py, "-m", "pip", "install", "xatlas==0.0.10"])
         baked = subprocess.run([str(py), str(forge / "forge_texture.py"), str(out / "mobile.glb"), str(base / "rgba.png"),
-                                str(base / "textured.glb"), "--pitch", str(mobile["orientation"]["pitch"])],
-                               cwd=forge, env=env, capture_output=True, text=True, timeout=900)
+                                str(base / "textured.glb"), "--pitch", str(mobile["orientation"]["pitch"]),
+                                # Same vertex limit as the delivered profile (mobile 30k, high detail 75k).
+                                "--max-vertices", "75000" if mobile.get("profile") == "high" else "30000"],
+                               cwd=forge, env=env, capture_output=True, text=True, timeout=2400)
         if baked.returncode != 0:
             raise ValueError("texture step failed")
         textured = json.loads(baked.stdout.strip().splitlines()[-1])
