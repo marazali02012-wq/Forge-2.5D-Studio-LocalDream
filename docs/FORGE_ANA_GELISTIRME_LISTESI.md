@@ -489,3 +489,8 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
   - /GÖRSEL-DENETİM: ön ve üst yüz fotoğrafla uyumlu (siyah gövde, beyaz kâğıt, tuşlar).
   - **Kusur:** arka ve sol yanda mavimsi-gri ve yeşilimsi lekeler. En yakın renk yayılımı açık renkleri (kâğıt, masa örtüsü kenarı) görünmeyen yüzlere taşıyor. Bu yöntemin sınırı; görünmeyen yüz rengi açık iş olarak kalıyor (aday: TRELLIS.2 dokusu ya da yüzey boyunca jeodezik yayılım).
   - Telefon sayfasındaki daktilo (sürüm 13) gri sürüm; FPS ölçümü için geometri aynı.
+- 2026-11-30 02:25 TSİ — **Görünmeyen yüz rengi: iki KÖK NEDEN düzeltildi** ([karşılaştırma](../verification/f01/evidence/f01-10-typewriter-colour-propagation-compare.jpg)).
+  - (1) "En yakın köşe" 3B uzayda seçiliyordu; renk boşlukların üstünden atlıyordu (kâğıt beyazı arka gövdeye). Artık yüzey boyunca seçiliyor (kenar grafiğinde çok kaynaklı Dijkstra). Fotoğrafın hiç görmediği parçalar için 3B en yakın yedek.
+  - (2) Silüet kenarındaki köşeler maske kenarında arka plan pikselini (duvar) örnekliyordu. Maske yüksekliğinin %1,5'inden daha içerideki köşeler kaynak sayılıyor, kenardakiler içeriden boyanıyor (daktiloda 26.479 → 24.079 güvenilir köşe).
+  - **TEST:** `forge_color_qa` 6/6 (yeni: yüzey boyunca yayılım, kenar dışlama). Renk, köprü, Worker, gerçek TripoSR'lı teslim (`mobile_model_qa`) ve doku testleri geçti; paket yeniden üretildi.
+  - **/GÖRSEL-DENETİM daktilo:** arka yüz koyu ve düzgün, sol yandaki açık renk büyük ölçüde azaldı. Arkada birkaç açık leke kaldı (tahmin sınırı). Teslim GLB'si güncellendi.
