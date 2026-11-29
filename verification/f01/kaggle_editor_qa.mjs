@@ -146,6 +146,53 @@ try {
     assert.equal(await page.evaluate(() => three.renderer.info.render.triangles), count);
     await page.screenshot({path: evidence + '/' + angle + '.png'});
   }
+  // F01.07: the user turns the model a full 360 degrees by dragging (mouse and finger).
+  const grid = () => page.evaluate(() => {
+    draw();                                              // read the frame in the same task it was drawn
+    const small = document.createElement('canvas');
+    small.width = small.height = 32;
+    const context = small.getContext('2d');
+    context.drawImage(three.renderer.domElement, 0, 0, 32, 32);
+    return Array.from(context.getImageData(0, 0, 32, 32).data.filter((_, i) => i % 4 === 0));
+  });
+  const difference = (a, b) => a.reduce((sum, x, i) => sum + Math.abs(x - b[i]), 0) / a.length;
+  const view = await page.locator('#view').boundingBox();
+  const cx = view.x + view.width / 2, cy = view.y + view.height / 2;
+  await page.evaluate(() => {yaw = 0; pitch = .08; draw();});
+  const start = await grid();
+  const step = (Math.PI / 4) / .012;                       // pixels for 45 degrees (editor: 0.012 rad per px)
+  let previous = start;
+  for (let k = 1; k <= 8; k++) {
+    const before = await page.evaluate(() => yaw);
+    await page.mouse.move(cx - step / 2, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + step / 2, cy, {steps: 6});
+    await page.mouse.up();
+    const turned = await page.evaluate(() => yaw) - before;
+    assert(Math.abs(turned - Math.PI / 4) < 1e-6, 'drag did not turn 45 degrees: ' + turned);
+    assert.equal(await page.evaluate(() => three.renderer.info.render.triangles), count);
+    const now = await grid();
+    if (k < 8) assert(difference(now, previous) > 0.5, 'view did not change after a 45 degree drag');
+    previous = now;
+    await page.screenshot({path: evidence + '/drag-' + (45 * k) + '.png'});
+  }
+  assert(difference(previous, start) < 0.5, 'a full 360 degree drag does not return to the start view');
+  // Finger drag: real touch events; the model turns and the page does not scroll.
+  const cdp = await context.newCDPSession(page);
+  const yawBefore = await page.evaluate(() => yaw);
+  const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y: cy}]});
+  await touch('touchStart', cx - 50);
+  for (let x = cx - 40; x <= cx + 50; x += 10) await touch('touchMove', x);
+  await touch('touchEnd');
+  const fingerTurn = await page.evaluate(() => yaw) - yawBefore;
+  assert(Math.abs(fingerTurn - 100 * .012) < 1e-6, 'finger drag did not turn the model: ' + fingerTurn);
+  assert.equal(await page.evaluate(() => scrollX + scrollY), 0);
+  // A long vertical drag never flips the model over (pitch is clamped).
+  await page.mouse.move(cx, cy - 100);
+  await page.mouse.down();
+  await page.mouse.move(cx, cy + 150, {steps: 5});
+  await page.mouse.up();
+  assert(await page.evaluate(() => Math.abs(pitch) <= 1.45));
   await page.getByRole('button', {name: 'Düzenle', exact: true}).click();
   const translateX = page.locator('#edit label').filter({hasText: /^X$/}).first().locator('input');
   await translateX.fill('0.15');
@@ -161,7 +208,7 @@ try {
   assert.deepEqual(calls, ['/v1/kaggle-jobs', '/v1/kaggle-jobs']);   // rejected, then accepted
   assert.deepEqual(issues, []);
   console.log(JSON.stringify({provider: 'local test double', rejectedTooSmall: true, renderedTriangles: count,
-    angles: 5, dialogSizes: 3, normalisedSize: 2, centred: true, translationEdited: true, KhronosErrors: 0, KhronosWarnings: 0, jsErrors: issues.length}));
+    angles: 5, dragTurns360: 8, fingerDrag: true, dialogSizes: 3, normalisedSize: 2, centred: true, translationEdited: true, KhronosErrors: 0, KhronosWarnings: 0, jsErrors: issues.length}));
 } finally {
   await browser?.close();
   fixture.kill();
