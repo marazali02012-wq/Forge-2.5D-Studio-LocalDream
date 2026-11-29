@@ -161,7 +161,7 @@ def run(src,out,texture=False,save_poses=True):
     if clip=='attack':
      strike=-.22*ease(0.,.16)+1.22*ease(.16,.43)-.82*ease(.43,.68)-.18*ease(.68,1.)
      # Shoulder and elbow share a larger forward strike; chest participates.
-     ang[3,1]=-14*strike;ang[10,0]=-12*strike;ang[11,0]=-40*strike;ang[11,2]=-10*strike;ang[12,0]=-32*strike;ang[13,2]=-9*strike
+     ang[3,1]=12*strike;ang[10,0]=-12*strike;ang[11,0]=-55*strike;ang[11,2]=8*strike;ang[12,0]=-20*strike;ang[13,2]=-5*strike
     elif clip=='hurt':
      impact=ease(0.,.18)-ease(.18,.85)
      ang[3,0]=-12*impact;ang[5,2]=10*impact
