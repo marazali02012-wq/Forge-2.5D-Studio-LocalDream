@@ -1,0 +1,7 @@
+{
+  "checks": 79984,
+  "parameter_sets": 9,
+  "worst_target_stance_drift_m": 8.881784197001252e-16,
+  "worst_target_loop_error_m": 2.9976642894365607e-15,
+  "scope": "Analytic foot targets only; not IK, skinning, GLB or physical QA"
+}
