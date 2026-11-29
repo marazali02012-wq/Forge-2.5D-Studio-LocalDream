@@ -58,7 +58,8 @@ try {
     }
     return route.fulfill({status: 204, body: ''});  // fonts etc.: not needed offline
   });
-  await page.goto('http://forge.local/?selftest');
+  // https like the real artifact: crypto.subtle (model SHA-256 check) exists only in secure contexts.
+  await page.goto('https://forge.local/?selftest');
   await page.waitForFunction(() => /model hazır/.test(document.getElementById('status').textContent), null, {timeout: 60000})
     .catch(async e => { console.error(JSON.stringify({errors, status: await page.evaluate(() => document.getElementById('status').textContent)})); throw e; });
 

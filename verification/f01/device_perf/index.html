@@ -326,9 +326,15 @@ async function fetchModel(m) {
   const response = await fetch(m.file);
   if (!response.ok) throw new Error(`${m.name} indirilemedi (HTTP ${response.status})`);
   // Artifacts serve GLB as base64 text; decode back to the exact bytes.
-  return m.encoding === 'base64'
+  const bytes = m.encoding === 'base64'
     ? Uint8Array.from(atob((await response.text()).trim()), c => c.charCodeAt(0)).buffer
     : await response.arrayBuffer();
+  // The measured model must be the one the manifest names (a stale file once slipped through).
+  if (m.sha256) {
+    const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (digest !== m.sha256) throw new Error(`${m.name}: dosya manifest ile uyuşmuyor (SHA-256)`);
+  }
+  return bytes;
 }
 function setBusy(on) {
   for (const id of ['start', 'long', 'interact']) $(id).disabled = on || !models.length;
