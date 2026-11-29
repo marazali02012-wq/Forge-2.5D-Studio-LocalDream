@@ -160,7 +160,8 @@ def run(src,out,texture=False,save_poses=True):
      u=np.clip((f-a)/(b-a),0.,1.);return u*u*(3.-2.*u)
     if clip=='attack':
      strike=-.22*ease(0.,.16)+1.22*ease(.16,.43)-.82*ease(.43,.68)-.18*ease(.68,1.)
-     ang[3,1]=-9*strike;ang[11,0]=-26*strike;ang[12,0]=-20*strike;ang[13,2]=-7*strike
+     # Shoulder and elbow share a larger forward strike; chest participates.
+     ang[3,1]=-14*strike;ang[10,0]=-12*strike;ang[11,0]=-40*strike;ang[11,2]=-10*strike;ang[12,0]=-32*strike;ang[13,2]=-9*strike
     elif clip=='hurt':
      impact=ease(0.,.18)-ease(.18,.85)
      ang[3,0]=-12*impact;ang[5,2]=10*impact
@@ -174,7 +175,7 @@ def run(src,out,texture=False,save_poses=True):
   if clip in ('walk','attack'):
    for gain in (1.,.85,.70):
     strain=[]
-    for phase in ((.25,.75) if clip=='walk' else ((.16,.43,.68) if motion_lab else (.5,))):
+    for phase in ((.25,.75) if clip=='walk' else (np.linspace(0,1,31) if motion_lab else (.5,))):
      peak=skin(Rotation.from_euler('xyz',pose_angles(phase)*gain,degrees=True).as_quat())
      lengths=np.linalg.norm(peak[edges[:,0]]-peak[edges[:,1]],axis=1)
      strain.append(np.quantile(lengths[mask]/rest[mask],.99))
