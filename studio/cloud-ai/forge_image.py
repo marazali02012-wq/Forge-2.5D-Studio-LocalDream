@@ -42,6 +42,7 @@ MESSAGES = {
     "too_small": f"Görselin kısa kenarı en az {MIN_SIDE} piksel olmalı.",
     "transparent": "Görsel tamamen saydam; görünür bir nesne yok.",
     "blank": "Görsel tek renk; üretilecek bir nesne görünmüyor.",
+    "no_subject": "Nesne yerine kâğıdın veya çerçevenin tamamı seçildi; nesneyi kırpın ya da arka planı saydam PNG yükleyin.",
 }
 
 

@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "studio/cloud-ai"))
+from forge_image import ImageRejected
 from forge_mask import bridge_occluders, clean_alpha, combine_user_alpha, final_alpha
 
 
@@ -177,6 +178,35 @@ class UserAlphaTest(unittest.TestCase):
         out, _ = combine_user_alpha(model, user)
         self.assertEqual(float(out[5, 5]), 0.0)
         self.assertTrue((out <= user / 255 + 1e-6).all())
+
+
+
+class SheetGuard(unittest.TestCase):
+    """F01.10 drawing (Murillo, MET CC0): BiRefNet chose the whole mounted sheet (94.2 % of the
+    image, 97.1 % of its box) and TripoSG made a flat slab with holes. Real subjects measured:
+    HARD10 + F01.10 masks cover at most 63 % and fill at most 69 % of their box."""
+
+    def test_whole_sheet_prediction_is_refused_with_a_reason(self):
+        image = np.full((300, 220, 3), 200, np.uint8)
+        sheet = np.zeros((300, 220), np.float32)
+        sheet[6:296, 5:216] = 1.0                           # paper inside a thin mount
+        with self.assertRaises(ImageRejected) as caught:
+            final_alpha(image, None, sheet)
+        self.assertEqual(caught.exception.code, "no_subject")
+        self.assertIn("saydam PNG", caught.exception.message)
+
+    def test_real_subjects_pass(self):
+        image = np.full((300, 300, 3), 200, np.uint8)
+        alpha, _ = final_alpha(image, None, disc((300, 300), (150, 150), 120))   # large round object, 50 % of image
+        self.assertGreater(float(alpha.mean()), 0.4)
+
+    def test_the_users_own_cut_out_is_never_refused(self):
+        image = np.full((300, 220, 3), 200, np.uint8)
+        sheet = np.zeros((300, 220), np.float32)
+        sheet[6:296, 5:216] = 1.0
+        user = (sheet * 255).astype(np.uint8)              # the uploader cut out a rectangular card on purpose
+        alpha, info = final_alpha(image, user, sheet)
+        self.assertEqual(info["user_alpha"]["decision"], "user")
 
 
 if __name__ == "__main__":
