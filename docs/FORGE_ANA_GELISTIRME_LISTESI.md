@@ -517,3 +517,9 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
   - **FACT CHECK (düzeltme):** "xatlas 0.0.11 NumPy 1.26 ile çöküyor" teşhisim yanlıştı. Her iki sürüm de gerçek modellerde ve küçük kürelerde çalışıyor; çökme yalnız büyük, kusursuz düzgün sentetik kürede (81.920 yüz). Test gerçek modelle yapılıyor; xatlas 0.0.10 iki ortamda da doğrulandı ve sabitlendi.
   - **TEST:** `forge_texture_qa` 5/5 (yeni: gerçek hamburger 38k → ≤30k, sığan model azaltılmıyor). CI: LOD işine doku testi, editör işine dokulu modellerin açılması eklendi. Köprü QA geçti, paket yeniden üretildi. Kanıt GLB'leri: `evidence/models-textured/`.
   - **CI:** [46322174894](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46322174894) yeşil. Doku testi ve dokulu modellerin editörde açılması dahil. Önceki 91–92 kırmızıydı: F01 dalının Worker testi oturumun 9 dosyasını bekliyordu, `forge_texture.py` ile 10 oldu; test güncellendi. Cloudflare dağıtımı 22 [46321598618](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46321598618) başarılı.
+- 2026-11-30 02:40 TSİ — **Kalem 15–22 (iskelet / animasyon) ön inceleme.**
+  - Depoda deneysel [`rig_adaptive.py`](../studio/cloud-ai/rig_adaptive.py) var: 26 eklem, 5 klip (bekleme, yürüme, saldırı, hasar, ölüm), "görsel onay yok" notlu.
+  - Bugünkü TripoSG modelinde denendi (çocuk, glTF ekseninden TripoSR eksenine çevrilerek): **reddedildi** ("No reliable bilateral limb bands").
+  - KÖK NEDEN: eklemler yalnız yatay kesitlerden tahmin ediliyor. Kolları gövdeden ayrık, bacakları açık A/T duruşu gerekiyor; çocuğun kolları yüzünde (fotoğraf makinesi).
+  - Plan (ALT3): eklemleri görseldeki insan duruşundan bulmak (2B anahtar noktalar, RTMPose / MediaPipe, Apache-2.0) ve modele taşımak; ağırlıklar yüzey/ısı yayılımıyla. Aziz George canlı işinin modeli ilk gerçek test olacak.
+  - Kalem 15–22 AÇIK.
