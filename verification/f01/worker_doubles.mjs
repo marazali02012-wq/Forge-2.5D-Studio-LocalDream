@@ -58,7 +58,7 @@ export function kaggleDouble(options = {}) {
     if (u.hostname === 'api.kaggle.com') {
       const method = u.pathname.split('/').pop();
       const body = init.body ? JSON.parse(init.body) : {};
-      assert.equal(init.headers.Authorization, 'Bearer KGAT_test-token');
+      assert.equal(init.headers.Authorization, options.authorization || 'Bearer KGAT_test-token');
       k.calls.push(method);
       switch (method) {
         case 'GetAcceleratorQuotaStatistics':

@@ -326,3 +326,22 @@ await test('the editor served by the Worker itself: page without a key, API same
 });
 
 console.log(JSON.stringify({worker_tests: results.length}));
+
+await test('legacy credentials: Basic auth only, health read-only, zero compute', async () => {
+  const env = {...environment(), KAGGLE_JSON: JSON.stringify({username: 'fixture', key: 'fake-legacy-key'}), MAX_NEW_PER_DAY: '0'};
+  const k = kaggleDouble({authorization: 'Basic ' + Buffer.from('fixture:fake-legacy-key').toString('base64')});
+  const response = await call(env, k, 'GET', '/v1/health');
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.kaggle.reachable, true);
+  assert.equal(result.compute_enabled, false);
+  assert.equal((await call(env,k,'POST','/v1/jobs',{body:PNG})).status,429);
+  assert.deepEqual(k.calls,['GetAcceleratorQuotaStatistics']);
+  assert.equal((await call({...env,KAGGLE_JSON:'{}'},k,'GET','/v1/health')).status,503);
+});
+await test('unknown quota schema never enables compute', async () => {
+  const env = environment(), k = kaggleDouble({quota:{}});
+  const result = await (await call(env,k,'GET','/v1/health')).json();
+  assert.equal(result.kaggle.paid_scaling_off,false);
+  assert.equal(result.compute_enabled,false);
+});

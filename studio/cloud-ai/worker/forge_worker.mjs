@@ -3,7 +3,7 @@
 // private Kaggle CPU session per distinct image, and serves the mobile GLB that the
 // session itself built and gated (triposg_kaggle_cpu_kernel.py -> mobile.glb).
 //
-// Bindings (wrangler.toml.example): KV namespace JOBS; secrets KAGGLE_API_TOKEN and
+// Bindings: KV namespace JOBS; secrets KAGGLE_JSON (preferred legacy credentials) or KAGGLE_API_TOKEN and
 // FORGE_ACCESS_TOKEN; vars KAGGLE_OWNER, ALLOWED_ORIGINS, MAX_ACTIVE, MAX_NEW_PER_DAY.
 //
 // Safety rules mirrored from studio/cloud-ai/kaggle_provider.py:
@@ -170,24 +170,31 @@ function allowedHost(url, hosts, suffixes) {
 
 export class Kaggle {
   constructor(env, fetcher = fetch) {
-    if (!/^[\w-]+$/.test(env.KAGGLE_OWNER || '') || !/^KGAT_[!-~]+$/.test(env.KAGGLE_API_TOKEN || '')) {
-      throw new HttpError(503, 'Kaggle sunucu ayarı eksik');
-    }
+    if (!/^[\w-]+$/.test(env.KAGGLE_OWNER || '')) throw new HttpError(503, 'Kaggle sunucu ayarı eksik');
     this.owner = env.KAGGLE_OWNER;
-    this.token = env.KAGGLE_API_TOKEN;
+    if (env.KAGGLE_JSON) {
+      let credential;
+      try { credential = JSON.parse(env.KAGGLE_JSON); } catch { throw new HttpError(503, 'Kaggle JSON ayarı geçersiz'); }
+      if (!credential || credential.username !== this.owner || typeof credential.key !== 'string' ||
+          !/^[!-~]+$/.test(credential.key)) throw new HttpError(503, 'Kaggle JSON ayarı geçersiz');
+      this.authorization = 'Basic ' + btoa(credential.username + ':' + credential.key);
+    } else {
+      if (!/^KGAT_[!-~]+$/.test(env.KAGGLE_API_TOKEN || '')) throw new HttpError(503, 'Kaggle sunucu ayarı eksik');
+      this.authorization = 'Bearer ' + env.KAGGLE_API_TOKEN;
+    }
     this.fetch = fetcher;
   }
 
   async rpc(service, method, body) {
     const response = await this.fetch(KAGGLE + service + '/' + method, {
       method: 'POST', redirect: 'manual',
-      headers: {Authorization: 'Bearer ' + this.token, 'Content-Type': 'application/json'},
+      headers: {Authorization: this.authorization, 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'ForgeStudioDiagnostics/1.0'},
       body: JSON.stringify(body),
     });
     const text = await response.text();
     let data;
     try { data = JSON.parse(text); } catch { throw new HttpError(502, 'Kaggle yanıtı okunamadı'); }
-    if (!response.ok || !data || typeof data !== 'object' || data.error || data.errorMessage) {
+    if (!response.ok || !data || typeof data !== 'object' || Array.isArray(data) || data.error || data.errorMessage || (typeof data.code === 'number' && data.code >= 400)) {
       const error = new HttpError(502, 'Kaggle isteği reddetti');
       error.kaggleStatus = response.status;
       throw error;
@@ -200,8 +207,14 @@ export class Kaggle {
   // as anything but false (proto3 omits a false flag, so an absent flag is false).
   async paidScaling() {
     let quotas;
-    try { quotas = await this.rpc(KERNELS, 'GetAcceleratorQuotaStatistics', {}); } catch { return {reachable: false, off: false}; }
-    if (!quotas || typeof quotas !== 'object') return {reachable: true, off: false};
+    try { quotas = await this.rpc(KERNELS, 'GetAcceleratorQuotaStatistics', {}); } catch (error) {
+      return {reachable: false, off: false, status: Number.isInteger(error.kaggleStatus) ? error.kaggleStatus : null};
+    }
+    // A successful HTTP code alone is insufficient. Require the known GPU quota schema.
+    const gpu = quotas?.gpuQuota;
+    if (!gpu || typeof gpu !== 'object' || !/^\d+(?:\.\d+)?s$/.test(gpu.totalTimeAllowed || '')) {
+      return {reachable: true, off: false};
+    }
     return {reachable: true, off: Object.values(quotas).every(q => !q || typeof q !== 'object' || !('isPayToScaleEnabled' in q)
       || q.isPayToScaleEnabled === false)};
   }
@@ -370,10 +383,10 @@ async function admit(request, env, kaggle, bytes, kind, id) {
   const again = await env.JOBS.get(jobKey(id), 'json');
   if (again && !(again.state === 'error' && !again.submitted)) return {status: 200, body: publicView(again)};
   const active = (await env.JOBS.get('active', 'json')) || [];
-  if (active.length >= Number(env.MAX_ACTIVE || 3)) throw new HttpError(429, 'Aynı anda en fazla birkaç iş çalışabilir; biraz sonra deneyin');
+  if (active.length >= Number(env.MAX_ACTIVE || 1)) throw new HttpError(429, 'Aynı anda en fazla birkaç iş çalışabilir; biraz sonra deneyin');
   const day = 'day:' + new Date().toISOString().slice(0, 10);
   const today = Number(await env.JOBS.get(day) || 0);
-  if (today >= Number(env.MAX_NEW_PER_DAY || 10)) throw new HttpError(429, 'Günlük yeni iş sınırına ulaşıldı');
+  if (today >= Number(env.MAX_NEW_PER_DAY || 0)) throw new HttpError(429, 'Günlük yeni iş sınırına ulaşıldı');
   if (!await kaggle.admitCpu()) throw new HttpError(503, 'Kaggle hesabında ücretli ölçekleme kapalı olduğu doğrulanamadı; iş başlatılmadı');
   const {slug, dataset} = slugs(id);
   const job = await save(env, {id, state: 'reserved', created: new Date().toISOString(), slug, dataset, kind: kind[0]});
@@ -405,6 +418,7 @@ async function advance(env, kaggle, job) {
     return finish(env, job, 'error', 'Görsel yüklemesi tamamlanmadı; görseli yeniden gönderin.');
   }
   if (job.state === 'dataset') {
+    if (!(Number(env.MAX_NEW_PER_DAY || 0) > 0)) return job;
     if (!await kaggle.datasetReady(job.dataset)) return job;
     if (!await kaggle.notebookExists(job.slug)) {
       if (!await kaggle.admitCpu()) {                    // re-checked right before compute starts
@@ -434,7 +448,7 @@ async function advance(env, kaggle, job) {
   if (job.state === 'submitting') {
     // An earlier submit may or may not have reached Kaggle: never submit twice blindly.
     if (await kaggle.notebookExists(job.slug)) { job.state = 'submitted'; return save(env, job); }
-    job.state = 'dataset';
+    job.message = 'Önceki gönderim belirsiz; otomatik yeniden gönderim güvenlik nedeniyle kapalı.';
     return save(env, job);
   }
   if (job.state === 'submitted' || job.state === 'running') {
@@ -465,10 +479,10 @@ async function health(env, kaggle) {
     today = Number(await env.JOBS.get('day:' + new Date().toISOString().slice(0, 10)) || 0);
     kv = true;
   } catch { kv = false; }
-  const {reachable, off: paidOff} = await kaggle.paidScaling();
-  const limits = {max_active: Number(env.MAX_ACTIVE || 3), max_new_per_day: Number(env.MAX_NEW_PER_DAY || 10),
+  const {reachable, off: paidOff, status} = await kaggle.paidScaling();
+  const limits = {max_active: Number(env.MAX_ACTIVE || 1), max_new_per_day: Number(env.MAX_NEW_PER_DAY || 0),
     active: active.length, today};
-  return {https: true, kv, kaggle: {reachable, paid_scaling_off: paidOff}, limits,
+  return {https: true, kv, kaggle: {reachable, paid_scaling_off: paidOff, ...(status ? {http_status: status} : {})}, limits,
     compute_enabled: kv && reachable && paidOff && limits.max_new_per_day > 0};
 }
 
