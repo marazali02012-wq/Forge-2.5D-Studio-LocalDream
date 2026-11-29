@@ -358,13 +358,30 @@ export class Kaggle {
         || await sha256(model) !== mobile.glb_sha256) {
       throw new HttpError(502, 'Mobil model bütünlük denetimi başarısız');
     }
-    return {model, summary: {triangles: mobile.triangles, vertices: mobile.vertices, sha256: mobile.glb_sha256,
-      profile: mobile.profile || 'mobile'}};   // 'high': many-part model, high-detail delivery (user decision 2026-11-30)
+    const summary = {triangles: mobile.triangles, vertices: mobile.vertices, sha256: mobile.glb_sha256,
+      profile: mobile.profile || 'mobile'};
+    // Item 11: UV + baked texture, a second download. Verified like the model; a missing or bad one is
+    // reported and dropped, never blocking the verified mobile model.
+    let textured = null;
+    const claim = mobile.textured;
+    if (claim && /^[0-9a-f]{64}$/.test(String(claim.glb_sha256 || ''))) {
+      try {
+        const bytes = await download('textured.glb', MAX_MODEL);
+        if (bytes && bytes.byteLength === claim.glb_bytes && await sha256(bytes) === claim.glb_sha256) {
+          textured = bytes;
+          summary.textured = {sha256: claim.glb_sha256, bytes: claim.glb_bytes};
+        } else summary.textured_error = 'integrity';
+      } catch {
+        summary.textured_error = 'download';
+      }
+    }
+    return {model, textured, summary};   // 'high': many-part model, high-detail delivery (user decision 2026-11-30)
   }
 }
 
 const jobKey = id => 'job:' + id;
 const modelKey = id => 'model:' + id;
+const texturedKey = id => 'textured:' + id;
 const slugs = id => ({slug: 'forge-f01-job-' + id.slice(0, 32), dataset: 'forge-f01-input-' + id.slice(0, 32)});
 
 async function save(env, job) {
@@ -505,6 +522,7 @@ async function advance(env, kaggle, job) {
       return finish(env, job, 'rejected', result.legacy ? 'Bu oturum mobil model üretmeyen eski şablonla çalıştı; model teslim edilmedi.' : MESSAGES.rejected);
     }
     await env.JOBS.put(modelKey(job.id), result.model);
+    if (result.textured) await env.JOBS.put(texturedKey(job.id), result.textured);
     job.summary = result.summary;
     return finish(env, job, 'ready', MESSAGES.ready);
   }
@@ -530,7 +548,9 @@ async function health(env, kaggle) {
 // statuses are ready, error, cancelled, timed_out. A refused (rejected) session is an error.
 function editorView(job) {
   const view = publicView(job);
-  return {id: view.id, status: job.state === 'rejected' ? 'error' : job.state, message: view.message};
+  const out = {id: view.id, status: job.state === 'rejected' ? 'error' : job.state, message: view.message};
+  if (job.state === 'ready' && job.summary?.textured) out.textured = true;     // item 11: second download
+  return out;
 }
 
 // The editor page itself, uploaded to KV by the deployment (same origin as the API, so
@@ -584,14 +604,17 @@ const worker = {
         const {status, body} = await createJob(request, env, kaggle);
         return json(status, editor ? editorView(body) : body, headers);
       }
-      const match = url.pathname.match(/^\/v1\/(?:kaggle-)?jobs\/([0-9a-f]{64})(\/model)?$/);
+      const match = url.pathname.match(/^\/v1\/(?:kaggle-)?jobs\/([0-9a-f]{64})(\/model|\/textured)?$/);
       if (request.method === 'GET' && match) {
         let job = await env.JOBS.get(jobKey(match[1]), 'json');
         if (!job) throw new HttpError(404, 'İş bulunamadı');
         if (match[2]) {
           if (job.state !== 'ready') throw new HttpError(409, 'Model henüz hazır değil');
-          const model = await env.JOBS.get(modelKey(job.id), 'arrayBuffer');
-          if (!model || await sha256(model) !== job.summary.sha256) throw new HttpError(500, 'Saklanan model doğrulanamadı');
+          const textured = match[2] === '/textured';
+          if (textured && !job.summary.textured) throw new HttpError(404, 'Bu iş için dokulu model yok');
+          const model = await env.JOBS.get(textured ? texturedKey(job.id) : modelKey(job.id), 'arrayBuffer');
+          const expected = textured ? job.summary.textured.sha256 : job.summary.sha256;
+          if (!model || await sha256(model) !== expected) throw new HttpError(500, 'Saklanan model doğrulanamadı');
           return new Response(model, {headers: {...headers, 'Content-Type': 'model/gltf-binary', 'Cache-Control': 'no-store',
             'Content-Length': String(model.byteLength)}});
         }

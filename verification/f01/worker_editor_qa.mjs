@@ -8,6 +8,7 @@
 // Usage: node worker_editor_qa.mjs EDITOR_HTML OUT_DIR
 //   (EDITOR_HTML: Forge_R70_34_Studio.html built by ai_import_patch.mjs + connected_patch.mjs)
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import {chromium} from 'playwright';
 import worker from '../../studio/cloud-ai/worker/forge_worker.mjs';
@@ -71,6 +72,10 @@ try {
     Uint8Array.from(atob(bytes), c => c.charCodeAt(0))))].map(b => b.toString(16).padStart(2, '0')).join(''),
   picture.toString('base64'));
   k.report = goodReport(id);
+  // Item 11: the session also wrote a verified textured GLB (second download).
+  const TEXTURED = Buffer.concat([MODEL]);
+  k.textured = TEXTURED;
+  k.report.mobile.textured = {glb_sha256: crypto.createHash('sha256').update(TEXTURED).digest('hex'), glb_bytes: TEXTURED.length};
   await page.locator('#forgeKaggleImage').setInputFiles({name: 'phone.png', mimeType: 'image/png', buffer: picture});
   await page.locator('#forgeKaggleAccess').fill(TOKEN);
   await page.locator('#forgeKaggleStart').click();
@@ -79,6 +84,13 @@ try {
   await page.evaluate(() => { yaw = 0.6; pitch = 0.2; draw(); });
   assert.equal(await page.evaluate(() => three.renderer.info.render.triangles), 58498);
   await page.screenshot({path: out + '/imported.png'});
+  await page.locator('#quickAi').click();
+  await page.locator('#forgeKaggleOpen').click();
+  assert(await page.locator('#forgeKaggleTextured').isVisible(), 'textured download offered');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#forgeKaggleTextured').click()]);
+  const texturedBytes = fs.readFileSync(await file.path());
+  assert.equal(crypto.createHash('sha256').update(texturedBytes).digest('hex'), k.report.mobile.textured.glb_sha256);
+  assert.match(file.suggestedFilename(), /^forge-[0-9a-f]{12}-dokulu\.glb$/);
   const saves = k.calls.filter(c => c === 'SaveKernel').length;
   assert.equal(saves, 1, 'exactly one Kaggle submission');
   assert.equal(k.uploads, 1);
@@ -86,7 +98,7 @@ try {
   assert.deepEqual(errors, []);
   const result = {editor_served_by_worker: true, prefilled_origin: true, wrong_key: 401, kaggle_submissions: saves,
     uploads: k.uploads, imported_triangles: 58498, model_bytes: MODEL.length, overflow_px: overflow,
-    requests: seen, compute: 'Kaggle double (no real job)'};
+    textured_download: true, requests: seen, compute: 'Kaggle double (no real job)'};
   fs.writeFileSync(out + '/worker-editor.json', JSON.stringify(result, null, 1));
   console.log(JSON.stringify(result));
 } finally {

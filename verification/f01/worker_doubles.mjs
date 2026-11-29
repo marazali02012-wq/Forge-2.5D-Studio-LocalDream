@@ -86,6 +86,7 @@ export function kaggleDouble(options = {}) {
           return reply(200, {files: [
             {fileName: 'forge-f01-auto/report.json', url: `https://${k.outputHost}/out/report.json?sig=1`},
             {fileName: 'forge-f01-auto/mobile.glb', url: `https://${k.outputHost}/out/mobile.glb?sig=1`},
+            ...(k.textured ? [{fileName: 'forge-f01-auto/textured.glb', url: `https://${k.outputHost}/out/textured.glb?sig=1`}] : []),
           ]});
         default:
           throw new Error('unexpected Kaggle method ' + method);
@@ -94,6 +95,7 @@ export function kaggleDouble(options = {}) {
     if (u.hostname === 'www.googleapis.com' && init.method === 'PUT') { k.uploads++; return new Response('', {status: 200}); }
     if (u.pathname === '/out/report.json') return new Response(JSON.stringify(k.report));
     if (u.pathname === '/out/mobile.glb') return new Response(k.model);
+    if (u.pathname === '/out/textured.glb' && k.textured) return new Response(k.textured);
     throw new Error('unexpected fetch ' + url);
   };
   return k;

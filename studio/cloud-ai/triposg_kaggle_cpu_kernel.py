@@ -39,7 +39,7 @@ assert shutil.disk_usage(base).free > 14 * 2**30, "14 GiB free disk required"
 forge = base / "forge"
 forge.mkdir(exist_ok=True)
 for name, source in FORGE_FILES.items():  # noqa: F821 - prepended by the server
-    assert name in ("forge_color.py", "forge_image.py", "forge_mask.py", "forge_orient.py", "triposg_cpu.py", "triposg_openmesh_lod.py", "triposg_permissive_lod.py",
+    assert name in ("forge_color.py", "forge_image.py", "forge_mask.py", "forge_orient.py", "forge_texture.py", "triposg_cpu.py", "triposg_openmesh_lod.py", "triposg_permissive_lod.py",
                     "openmvs_mobile_lod.py", "khronos_check.mjs")
     if name.endswith(".py"):
         compile(source, name, "exec")
@@ -178,6 +178,30 @@ if mobile["gate_passed"] and (out / "mobile.glb").exists():
         mobile["color"]["applied"] = True
     except Exception as error:  # noqa: BLE001 - reported, never hidden; the uncoloured model stays
         mobile.setdefault("color", {}).update(applied=False, error=type(error).__name__)
+if mobile["gate_passed"] and (out / "mobile.glb").exists() and mobile.get("color", {}).get("applied"):
+    # User list item 11: UV unwrap + baked colour texture as an extra download (textured.glb). The
+    # mobile model above is final and untouched; any failure here is reported and nothing else changes.
+    try:
+        run([py, "-m", "pip", "install", "xatlas==0.0.11"])
+        baked = subprocess.run([str(py), str(forge / "forge_texture.py"), str(out / "mobile.glb"), str(base / "rgba.png"),
+                                str(base / "textured.glb"), "--pitch", str(mobile["orientation"]["pitch"])],
+                               cwd=forge, env=env, capture_output=True, text=True, timeout=900)
+        if baked.returncode != 0:
+            raise ValueError("texture step failed")
+        textured = json.loads(baked.stdout.strip().splitlines()[-1])
+        final = subprocess.run([str(pathlib.Path(node_dir) / "node"), str(forge / "khronos_check.mjs"),
+                                str(base / "textured.glb")], cwd=forge, env=env, capture_output=True, text=True)
+        textured["khronos"] = json.loads(final.stdout.strip().splitlines()[-1])
+        if (textured["khronos"].get("errors"), textured["khronos"].get("warnings")) != (0, 0) \
+                or (base / "textured.glb").stat().st_size > 8_000_000:
+            raise ValueError("textured model failed validation")
+        shutil.copyfile(base / "textured.glb", out / "textured.glb")
+        textured["glb_sha256"] = hashlib.sha256((out / "textured.glb").read_bytes()).hexdigest()
+        textured["glb_bytes"] = (out / "textured.glb").stat().st_size
+        mobile["textured"] = textured
+    except Exception as error:  # noqa: BLE001 - reported, never hidden; no textured download then
+        (out / "textured.glb").unlink(missing_ok=True)
+        mobile["textured"] = {"error": type(error).__name__}
 if mobile["gate_passed"] and (out / "mobile.glb").exists():
     mobile["glb_sha256"] = hashlib.sha256((out / "mobile.glb").read_bytes()).hexdigest()
     mobile["glb_bytes"] = (out / "mobile.glb").stat().st_size

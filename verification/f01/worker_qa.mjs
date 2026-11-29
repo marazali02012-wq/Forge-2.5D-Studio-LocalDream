@@ -162,11 +162,11 @@ await test('full lifecycle: one Kaggle CPU job per image, verified mobile GLB se
   const script = path.join(here, '.worker-kernel-check.py');
   fs.writeFileSync(script, saved.text.split('"""F01 private Kaggle CPU session', 1)[0]
     + '\nimport json, pathlib\nroot = pathlib.Path(' + JSON.stringify(path.resolve(here, '../..')) + ')\n'
-    + 'paths = {"forge_image.py": "studio/cloud-ai", "forge_mask.py": "studio/cloud-ai", "forge_orient.py": "studio/cloud-ai", "forge_color.py": "studio/cloud-ai", "triposg_cpu.py": "studio/cloud-ai"}\n'
+    + 'paths = {"forge_image.py": "studio/cloud-ai", "forge_mask.py": "studio/cloud-ai", "forge_orient.py": "studio/cloud-ai", "forge_color.py": "studio/cloud-ai", "forge_texture.py": "studio/cloud-ai", "triposg_cpu.py": "studio/cloud-ai"}\n'
     + 'for n, src in FORGE_FILES.items():\n    assert (root / paths.get(n, "verification/f01") / n).read_text() == src, n\n'
     + 'assert FORGE_JOB_ID == FORGE_IMAGE_SHA256 and FORGE_BF16 is False\nprint(len(FORGE_FILES))\n');
   try {
-    assert.equal(execFileSync('python3', [script]).toString().trim(), '9');
+    assert.equal(execFileSync('python3', [script]).toString().trim(), '10');
     execFileSync('python3', ['-c', 'import sys; compile(open(sys.argv[1]).read(), "k", "exec")', script]);
   } finally { fs.rmSync(script, {force: true}); }
   const download = await call(env, k, 'GET', `/v1/jobs/${job.id}/model`);
@@ -174,6 +174,34 @@ await test('full lifecycle: one Kaggle CPU job per image, verified mobile GLB se
   assert.equal(download.headers.get('content-type'), 'model/gltf-binary');
   assert.equal(sha(Buffer.from(await download.arrayBuffer())), sha(MODEL));
   assert.deepEqual(JSON.parse(await env.JOBS.get('active')), []);
+});
+
+await test('item 11: the verified textured GLB is a second download; a bad one never blocks the model', async () => {
+  for (const variant of ['good', 'tampered', 'absent']) {
+    const env = environment(), k = kaggleDouble();
+    const job = await (await call(env, k, 'POST', '/v1/jobs', {body: PNG})).json();
+    k.report = goodReport(job.id);
+    const TEXTURED = Buffer.concat([MODEL, Buffer.alloc(0)]);
+    if (variant !== 'absent') {
+      k.textured = TEXTURED;
+      k.report.mobile.textured = {glb_sha256: variant === 'good' ? sha(TEXTURED) : '0'.repeat(64), glb_bytes: TEXTURED.length};
+    }
+    let last;
+    for (let i = 0; i < 6; i++) last = await (await call(env, k, 'GET', '/v1/jobs/' + job.id)).json();
+    assert.equal(last.state, 'ready', variant);
+    assert.equal((await call(env, k, 'GET', `/v1/jobs/${job.id}/model`)).status, 200, variant);
+    const textured = await call(env, k, 'GET', `/v1/jobs/${job.id}/textured`);
+    const editor = await (await call(env, k, 'GET', '/v1/kaggle-jobs/' + job.id)).json();
+    if (variant === 'good') {
+      assert.equal(textured.status, 200);
+      assert.equal(textured.headers.get('content-type'), 'model/gltf-binary');
+      assert.equal(sha(Buffer.from(await textured.arrayBuffer())), sha(TEXTURED));
+      assert.equal(editor.textured, true);
+    } else {
+      assert.equal(textured.status, 404, variant);
+      assert.equal(editor.textured, undefined, variant);
+    }
+  }
 });
 
 await test('tampered or misplaced output is never served', async () => {
