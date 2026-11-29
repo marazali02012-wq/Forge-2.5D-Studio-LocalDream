@@ -75,6 +75,6 @@ edit('<body>','<body><dialog id="forgeBatchDialog" style="box-sizing:border-box;
 edit('<button id="closeAiTools">','<button id="forgeBatchOpen">Toplu 3D üret</button><button id="closeAiTools">');
 edit('<body>','<body>'+read('kaggle_dialog.html'));
 edit('<button id="closeAiTools">','<button id="forgeKaggleOpen">Sunucuda 3D üret</button><button id="closeAiTools">');
-edit('</script></body></html>',read('rig_viewer.js')+'\n'+read('batch_static.js')+'\n'+read('kaggle_jobs.js')+'\n</script></body></html>');
+edit('</script></body></html>',read('rig_viewer.js')+'\n'+read('batch_static.js')+'\n'+read('kaggle_jobs.js')+'\n'+read('tap_select.js')+'\n</script></body></html>');
 h=h.replaceAll(/(Forge Studio |FORGE |Forge )R70\.(17|29)/g,'$1R70.34');
 for(const file of ['Forge_R70_34_Studio.html','Forge_R70_29_AI_Connected.html']) fs.writeFileSync(file,h);
