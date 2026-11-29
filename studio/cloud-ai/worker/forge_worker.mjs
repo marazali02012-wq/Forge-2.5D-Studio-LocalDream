@@ -182,7 +182,9 @@ export class Kaggle {
       if (!/^KGAT_[!-~]+$/.test(env.KAGGLE_API_TOKEN || '')) throw new HttpError(503, 'Kaggle sunucu ayarı eksik');
       this.authorization = 'Bearer ' + env.KAGGLE_API_TOKEN;
     }
-    this.fetch = fetcher;
+    // Workers native fetch must not be called with the Kaggle instance as receiver.
+    // Use the platform global explicitly; injected test fetchers remain plain functions.
+    this.fetch = (...args) => fetcher === globalThis.fetch ? globalThis.fetch(...args) : fetcher(...args);
   }
 
   async rpc(service, method, body) {

@@ -368,3 +368,23 @@ await test('upstream fetch exception remains sanitized and fail-closed', async (
   assert.equal(result.compute_enabled,false);
   assert.ok(!JSON.stringify(result).includes('private transport detail'));
 });
+
+await test('platform fetch retains global receiver in Worker runtime', async () => {
+  const original=globalThis.fetch;
+  const env=environment();
+  let calls=0;
+  globalThis.fetch=function(...args) {
+    assert.equal(this,globalThis,'native fetch receiver must be globalThis');
+    assert.equal(new URL(args[0]).hostname,'api.kaggle.com');
+    calls++;
+    return Promise.resolve(new Response(JSON.stringify({gpuQuota:{totalTimeAllowed:'108000s',isPayToScaleEnabled:false}}),{status:200}));
+  };
+  try {
+    const request=new Request('https://worker.example/v1/health',{headers:{Authorization:'Bearer '+TOKEN}});
+    const response=await worker.fetch(request,env,{});
+    assert.equal(response.status,200);
+    const result=await response.json();
+    assert.equal(result.kaggle.reachable,true);
+    assert.equal(calls,1);
+  } finally { globalThis.fetch=original; }
+});
