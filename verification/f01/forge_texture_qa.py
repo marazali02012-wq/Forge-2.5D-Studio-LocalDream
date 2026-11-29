@@ -3,7 +3,7 @@
 A coloured sphere is unwrapped and baked with a photo showing only its front half: texels whose
 point the photo sees take the photo colour (pure red here), the rest keep the vertex colour (blue);
 the GLB carries TEXCOORD_0, a JPEG baseColorTexture and COLOR_0, and geometry is unchanged.
-Needs xatlas 0.0.11 (MIT), trimesh, NumPy, SciPy, Pillow; Khronos check when Node is available.
+Needs xatlas 0.0.10 (MIT), trimesh, NumPy, SciPy, Pillow; Khronos check when Node is available.
 """
 from pathlib import Path
 import json
@@ -66,6 +66,28 @@ class Bake(unittest.TestCase):
             row = json.loads(subprocess.run(["node", str(HERE / "khronos_check.mjs"), str(path)],
                                             capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1])
             self.assertEqual((row["errors"], row["warnings"]), (0, 0))
+
+
+class VertexLimit(unittest.TestCase):
+    """User decision 2026-11-30: the textured GLB must meet the 30,000-vertex mobile limit without
+    loosening the geometry gates. UV seams add vertices (+12 % to +57 % measured), so the model is first
+    reduced with the same OpenMesh LOD and gates, colours carried over from the gated model."""
+
+    def test_dense_model_is_reduced_until_the_textured_glb_fits(self):
+        # Real coloured TripoSG model (29,303 vertices; its UV unwrap has ~38k: seams). A large perfectly
+        # regular synthetic sphere was avoided: xatlas crashes on it in both 0.0.10 and 0.0.11.
+        source = (HERE / "evidence/models/hamburger-color-mobile.glb").read_bytes()
+        photo = np.zeros((128, 128, 4), np.uint8)
+        photo[16:112, 16:112] = [0, 255, 0, 255]
+        glb, image, stats = forge_texture.texture_model(source, Image.fromarray(photo, "RGBA"), 0, 256,
+                                                        max_vertices=30000)
+        self.assertLessEqual(stats["vertices"], 30000)
+        self.assertTrue(stats["reduced"]["gate_passed"])
+        self.assertLess(stats["reduced"]["surface_max_pct"], 0.5)
+        self.assertEqual(stats["vertices"], len(forge_orient.read_attribute(glb, "POSITION")))
+
+    def test_model_that_already_fits_is_not_reduced(self):
+        self.assertIsNone(Bake.stats.get("reduced"))
 
 
 if __name__ == "__main__":

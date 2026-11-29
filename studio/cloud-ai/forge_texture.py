@@ -162,7 +162,50 @@ def write_glb(vertices, normals, colours, uvs, faces, image, quality=88):
             + struct.pack("<I4s", len(binary), b"BIN\0") + binary)
 
 
-def texture_model(data, rgba_image, pitch=0, size=2048):
+MAX_VERTICES = 30000                 # F01 mobile vertex limit, also for the textured GLB (user decision)
+
+
+def lod_script():
+    """The production OpenMesh LOD (same gates): next to this file in the Kaggle session, else in the repo."""
+    here = Path(__file__).resolve().parent
+    for candidate in (here / "triposg_openmesh_lod.py", here.parents[1] / "verification/f01/triposg_openmesh_lod.py"):
+        if candidate.exists():
+            return candidate
+    raise FileNotFoundError("triposg_openmesh_lod.py")
+
+
+def reduce_for_seams(vertices, faces, colours, budget):
+    """Same OpenMesh LOD and gates at a lower triangle budget; colours from the nearest gated vertex.
+    Returns (vertices, faces, normals, colours, report) or raises when the gate is not passed."""
+    import subprocess
+    import sys
+    import tempfile
+    import trimesh
+    from scipy.spatial import cKDTree
+
+    with tempfile.TemporaryDirectory(prefix="forge-texture-") as temp:
+        source = Path(temp) / "source.glb"
+        trimesh.Trimesh(vertices, faces, process=False).export(source)
+        out = Path(temp) / "lod"
+        subprocess.run([sys.executable, str(lod_script()), str(source), str(out), "--profile", "mobile",
+                        "--budget", str(int(budget))], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=3600)
+        report = json.loads((out / "report.json").read_text())
+        if report.get("candidate_gate_passed") is not True:
+            raise ValueError("reduced geometry failed the gate: " + ",".join(k for k, v in (report.get("gates") or {}).items() if not v))
+        data = (out / "candidate.glb").read_bytes()
+    reduced_v = forge_orient.read_attribute(data, "POSITION").astype(float)
+    reduced_f = forge_orient.read_indices(data).reshape(-1, 3)
+    normals = forge_orient.read_attribute(data, "NORMAL").astype(float)
+    reduced_c = colours[cKDTree(vertices).query(reduced_v)[1]]
+    surface = report["surface_samples"]
+    summary = {"gate_passed": True, "budget": int(budget), "triangles": int(len(reduced_f)),
+               "surface_max_pct": round(max(surface["max_pct"], report["vertex_samples"]["max_pct"]), 4),
+               "surface_p99_pct": round(max(surface["p99_pct"], report["vertex_samples"]["p99_pct"]), 4)}
+    return reduced_v, reduced_f, normals, reduced_c, summary
+
+
+def texture_model(data, rgba_image, pitch=0, size=2048, max_vertices=MAX_VERTICES):
     started = time.monotonic()
     vertices = forge_orient.read_attribute(data, "POSITION").astype(float)
     faces = forge_orient.read_indices(data).reshape(-1, 3)
@@ -173,8 +216,22 @@ def texture_model(data, rgba_image, pitch=0, size=2048):
         normals = trimesh.Trimesh(vertices, faces, process=False).vertex_normals
     colours = forge_color.read_vertex_colors(data)
     vmap, uv_faces, uvs, image, stats = bake(vertices, faces, colours, rgba_image, pitch, size)
+    tries = []
+    budget = len(faces)
+    while max_vertices and len(vmap) > max_vertices and len(tries) < 3:
+        # UV seams duplicate vertices; reduce with the same gates until the textured mesh fits.
+        budget = int(budget * max_vertices / len(vmap) * 0.97)
+        v2, f2, n2, c2, reduced = reduce_for_seams(vertices, faces, colours, budget)
+        vmap2, uv2, uvs2, image2, stats2 = bake(v2, f2, c2, rgba_image, pitch, size)
+        tries.append({"budget": budget, "triangles": int(len(f2)), "uv_vertices": int(len(vmap2))})
+        reduced["tries"] = tries
+        stats = {**stats2, "reduced": reduced}
+        vertices, faces, normals, colours, vmap, uv_faces, uvs, image = v2, f2, n2, c2, vmap2, uv2, uvs2, image2
+    if max_vertices and len(vmap) > max_vertices:
+        raise ValueError(f"textured mesh still has {len(vmap)} vertices after {len(tries)} reductions")
     glb = write_glb(vertices[vmap], normals[vmap], colours[vmap], uvs, uv_faces.astype(np.int64), image)
-    stats.update(seconds=round(time.monotonic() - started, 1), bytes=len(glb))
+    stats.update(seconds=round(time.monotonic() - started, 1), bytes=len(glb), vertices=int(len(vmap)),
+                 triangles=int(len(uv_faces)))
     return glb, image, stats
 
 
@@ -187,8 +244,10 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--pitch", type=float, default=0)
     ap.add_argument("--size", type=int, default=2048)
+    ap.add_argument("--max-vertices", type=int, default=MAX_VERTICES, help="0: no limit")
     args = ap.parse_args()
-    glb, image, stats = texture_model(Path(args.model).read_bytes(), Image.open(args.rgba), args.pitch, args.size)
+    glb, image, stats = texture_model(Path(args.model).read_bytes(), Image.open(args.rgba), args.pitch, args.size,
+                                       args.max_vertices)
     Path(args.out).write_bytes(glb)
     image.save(Path(args.out).with_suffix(".texture.jpg"), quality=88)
     print(json.dumps(stats))
