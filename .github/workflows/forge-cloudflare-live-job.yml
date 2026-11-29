@@ -4,6 +4,11 @@ name: Forge Cloudflare live generation (one real CPU job)
 # again only polls the existing job; it never opens a second Kaggle session. When the
 # model is ready: Khronos validation, six views, import into the R70.34 editor, artifact.
 on:
+  # A push of this file registers the workflow (dispatch alone is not registered on a
+  # non-default branch) and runs it once with the defaults; later runs only poll the same job.
+  push:
+    branches: [forge-cloudflare-connection-lab]
+    paths: ['.github/workflows/forge-cloudflare-live-job.yml']
   workflow_dispatch:
     inputs:
       image:
@@ -32,8 +37,8 @@ jobs:
         env:
           URL: https://forge-f01-proxy.forge-8ebdafe353b8.workers.dev
           ACCESS: ${{ secrets.FORGE_ACCESS_TOKEN }}
-          IMAGE: ${{ inputs.image }}
-          WAIT_MINUTES: ${{ inputs.wait_minutes }}
+          IMAGE: ${{ inputs.image || 'verification/f01/live/degas_horse_met_cc0.jpg' }}
+          WAIT_MINUTES: ${{ inputs.wait_minutes || '20' }}
           POLL_SECONDS: '60'
         run: python3 studio/cloud-ai/worker/live_job.py
       - uses: actions/setup-node@v4
@@ -47,7 +52,7 @@ jobs:
           npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10 three@0.170.0
           npx playwright install --with-deps chromium
           node verification/f01/khronos_check.mjs $OUT/model.glb | tee $OUT/khronos.json
-          FORGE_VIEW_TOP=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three $OUT/views.png "Canlı Worker|${{ inputs.image }}|$OUT/model.glb"
+          FORGE_VIEW_TOP=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three $OUT/views.png "Canlı Worker|${{ inputs.image || 'verification/f01/live/degas_horse_met_cc0.jpg' }}|$OUT/model.glb"
           node studio/cloud-ai/ai_import_patch.mjs && node studio/cloud-ai/connected_patch.mjs
           FORGE_QA_PYTHON=python node verification/f01/kaggle_editor_qa.mjs $OUT/model.glb $OUT/editor | tail -1 > $OUT/editor_import.json
           cat $OUT/editor_import.json
