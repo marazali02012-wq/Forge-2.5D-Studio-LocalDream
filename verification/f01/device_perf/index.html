@@ -82,7 +82,7 @@
     <div class="hud"><span id="hudModel">Hazır</span><span id="hudFps">— FPS</span></div>
   </section>
 
-  <p class="status" id="fullStatus" role="status" aria-live="polite">Tam test: önce 30 sn modeli parmakla döndürüp yakınlaştırırsınız; sonra yaklaşık 9 dakika telefona dokunmayın, ekran açık kalsın. Telefon titreyince yeni aşama başlar.</p>
+  <p class="status" id="fullStatus" role="status" aria-live="polite">Tam test: başlamadan önce telefonun ekran zaman aşımını en az 10 dk yapın. Önce 30 sn modeli parmakla döndürüp yakınlaştırırsınız ve çıkan indirme sorusunu onaylarsınız; sonra yaklaşık 9 dakika telefona dokunmayın, ekran açık kalsın. Telefon titreyince yeni aşama başlar.</p>
   <section class="controls">
     <button id="full" class="primary" type="button" disabled>Tam F01.09 testi (≈10 dk, tek düğme)</button>
     <button id="start" type="button">Hızlı test (her model 10 sn)</button>
@@ -248,7 +248,8 @@ function show(gltf) {
 }
 
 function measure(seconds, label) {
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
+    const hides = pageHides;
     const deltas = [];
     let last = null, start = null, shown = 0;
     function frame(t) {
@@ -263,6 +264,7 @@ function measure(seconds, label) {
         shown = t;
       }
       if (t - start < seconds * 1000) requestAnimationFrame(frame);
+      else if (pageHides !== hides) reject(new Error(SCREEN_OFF));
       else {
         const sorted = [...deltas].sort((a, b) => a - b);
         const q = p => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
@@ -343,11 +345,36 @@ async function save(rows, kind, extra = {}) {
   }
 }
 
+// Whether the page could keep the screen on. Android WebView (the Claude app) may refuse the
+// Screen Wake Lock; then the phone's own screen timeout decides. Recorded in the full report.
+let wakeLockState = 'not-requested';
 async function withWakeLock(task) {
   let lock = null;
-  try { lock = await navigator.wakeLock?.request('screen'); } catch {}
+  try {
+    if (!navigator.wakeLock) wakeLockState = 'unsupported';
+    else { lock = await navigator.wakeLock.request('screen'); wakeLockState = 'held'; }
+  } catch (e) { wakeLockState = String(e?.name || 'refused'); }
   try { return await task(); } finally { try { await lock?.release(); } catch {} }
 }
+
+// Screen-off guard. A phone that dims and locks stops drawing, so a window that spans a hidden
+// page is not a measurement; no test may save one (the quick test once could, silently).
+let pageHides = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) pageHides++; });
+const SCREEN_OFF = 'ekran kapandı veya sayfa arka plana geçti, ölçüm geçersiz. Telefonun ekran zaman aşımını en az 10 dk yapıp testi yeniden başlatın.';
+function assertAwake(since) {
+  if (pageHides !== since) throw new Error(SCREEN_OFF);
+}
+
+// What to do when the GLB download fails; codes from the platform's downloads contract
+// (unknown codes count as unavailable). Some Claude Android apps cannot write files at all.
+const DOWNLOAD_HELP = {
+  host_unavailable: 'Bu Claude Android uygulaması dosya kaydedemiyor. Aynı bağlantıyı telefonda Chrome ile (claude.ai) açıp testi orada başlatın.',
+  declined: 'İndirme onaylanmadı. Testi yeniden başlatın ve 30 sn sonra çıkan indirme sorusunu onaylayın.',
+  rate_limited: 'Açık bir indirme sorusu var; onu yanıtlayıp testi yeniden başlatın.',
+  unavailable: 'Bu görünümde indirme kapalı. Sayfanın İzinler menüsünden indirmeye izin verin ya da bağlantıyı telefonda Chrome ile açın.',
+};
+const downloadHelp = code => `GLB indirilemiyor (${code}): ${DOWNLOAD_HELP[code] || DOWNLOAD_HELP.unavailable}`;
 
 async function fetchModel(m) {
   const response = await fetch(m.file);
@@ -372,10 +399,12 @@ $('start').onclick = () => withWakeLock(async () => {
   setBusy(true);
   $('current').textContent = '';
   const rows = [];
+  const hides = pageHides;
   try {
     for (const m of models) {
       $('status').textContent = `${m.name} ölçülüyor (${SECONDS} sn)…`;
       const row = await runOne(m.name, await fetchModel(m));
+      assertAwake(hides);
       if (row.triangles !== m.triangles || !row.frames) throw new Error(`${m.name}: geçerli çizim ölçümü yok`);
       rows.push({...row, sha256: m.sha256});
     }
@@ -427,19 +456,13 @@ $('long').onclick = () => withWakeLock(async () => {
     const triangles = show(await new GLTFLoader().parseAsync(await fetchModel(m), ''));
     const loadMs = Math.round(performance.now() - t0);
     const windows = [];
-    let hidden = false;
-    const onHide = () => { if (document.hidden) hidden = true; };
-    document.addEventListener('visibilitychange', onHide);
-    try {
-      for (let i = 0; i < LONG_SECONDS / WINDOW; i++) {
-        const r = await measure(WINDOW, `${m.name} · ${(i + 1) * WINDOW} sn`);
-        if (hidden) throw new Error('sayfa arka plana geçti, ölçüm geçersiz');
-        windows.push(r.fps);
-        drawSpark(windows);
-        $('longStatus').textContent = `${(i + 1) * WINDOW} / ${LONG_SECONDS} sn · son pencere ${r.fps} FPS`;
-      }
-    } finally {
-      document.removeEventListener('visibilitychange', onHide);
+    const hides = pageHides;
+    for (let i = 0; i < LONG_SECONDS / WINDOW; i++) {
+      const r = await measure(WINDOW, `${m.name} · ${(i + 1) * WINDOW} sn`);
+      assertAwake(hides);
+      windows.push(r.fps);
+      drawSpark(windows);
+      $('longStatus').textContent = `${(i + 1) * WINDOW} / ${LONG_SECONDS} sn · son pencere ${r.fps} FPS`;
     }
     const first = average(windows.slice(0, 3)), last = average(windows.slice(-3));
     const summary = {model: m.name, sha256: m.sha256, triangles, loadMs, windowSeconds: WINDOW, windows, firstFps: first, lastFps: last,
@@ -505,6 +528,7 @@ $('interact').onclick = () => withWakeLock(async () => {
     let rotationRadians = 0;
     let near = startDistance, far = startDistance;
     const deltas = [];
+    const hides = pageHides;
     await new Promise(resolve => {
       const start = performance.now();
       let last = null;
@@ -525,6 +549,7 @@ $('interact').onclick = () => withWakeLock(async () => {
       requestAnimationFrame(frame);
     });
     listeners.forEach(([type, fn]) => canvas.removeEventListener(type, fn));
+    assertAwake(hides);
     const sorted = [...deltas].sort((a, b) => a - b);
     session = {model: m.name, sha256: m.sha256, triangles, rotateGestures: rotate, zoomGestures: pinch,
       touchRotated, touchPinched, rotationRadians: +rotationRadians.toFixed(3),
@@ -670,6 +695,7 @@ async function switchTest(cycles = SELFTEST ? 2 : 3) {
   const loaded = [];
   for (const m of models) loaded.push([m.name, await fetchModel(m)]);
   const samples = [];
+  const hides = pageHides;
   for (let c = 1; c <= cycles; c++) {
     const t0 = performance.now();
     for (const [name, bytes] of loaded) {
@@ -678,6 +704,7 @@ async function switchTest(cycles = SELFTEST ? 2 : 3) {
       renderer.render(scene, camera);
       await new Promise(r => requestAnimationFrame(r));
     }
+    assertAwake(hides);
     samples.push({cycle: c, ms: Math.round(performance.now() - t0), ...gpuObjects(), jsHeapMB: jsHeapMB()});
     $('status').textContent = `Art arda değiştirme ${c}/${cycles}: GPU geometri ${samples.at(-1).geometries}, JS ${samples.at(-1).jsHeapMB ?? '—'} MB`;
   }
@@ -702,7 +729,9 @@ const BENCH = `window.__forgeBench = async (buffer, seconds) => {
     p95Ms: +sorted[Math.floor(0.95 * (sorted.length - 1))].toFixed(1), worstMs: +sorted[sorted.length - 1].toFixed(1),
     triangles: three.renderer.info.render.triangles};
 };`;
-async function editorBench(count = 3) {
+// Opens the real editor full screen with the bench hook installed. Also run once before the
+// full test starts, so a view that cannot host it fails in seconds, not after four minutes.
+async function openEditor() {
   const frame = document.createElement('iframe');
   frame.src = 'editor.html';
   frame.title = 'Forge editörü (karşılaştırma)';
@@ -713,15 +742,27 @@ async function editorBench(count = 3) {
       frame.onload = resolve;
       setTimeout(() => reject(new Error('editör 90 sn içinde açılmadı')), 90000);
     });
+    if (!frame.contentDocument) throw new Error('editör bu görünümde açılamadı (erişim engellendi)');
     const script = frame.contentDocument.createElement('script');
     script.textContent = BENCH;
     frame.contentDocument.head.append(script);
     const bench = frame.contentWindow.__forgeBench;
     if (typeof bench !== 'function') throw new Error('editör ölçüm kancası kurulamadı');
+    return {frame, bench};
+  } catch (e) {
+    frame.remove();
+    throw e;
+  }
+}
+async function editorBench(count = 3) {
+  const {frame, bench} = await openEditor();
+  try {
     const rows = [];
+    const hides = pageHides;
     for (const m of models.slice(0, count)) {
       $('status').textContent = `Gerçek editörde ${m.name} ölçülüyor (${SECONDS} sn)…`;
       const row = await bench(await fetchModel(m), SECONDS);
+      assertAwake(hides);
       if (row.triangles !== m.triangles || !row.frames) throw new Error(`${m.name}: editör çizim ölçümü geçersiz`);
       rows.push({model: m.name, sha256: m.sha256, ...row});
     }
@@ -743,35 +784,56 @@ async function saveShots() {
 
 let fullRunning = false;
 $('full').onclick = () => withWakeLock(async () => {
-  const summary = {started: new Date().toISOString(), mode: SELFTEST ? 'selftest' : 'full'};
+  const summary = {started: new Date().toISOString(), mode: SELFTEST ? 'selftest' : 'full', wakeLock: wakeLockState};
   const step = text => { $('status').textContent = text; $('fullStatus').textContent = text; };
   try {
     fullRunning = true;
     setBusy(true);
-    step('1/5 Şimdi 30 sn modeli tek parmakla döndürün, iki parmakla yakınlaştırın.');
+    // Preflight: the run needs a download on the way and ends with a saved report. Check both
+    // before any of the phone's time is spent (a Claude app view can lack either).
+    db = db ?? await window.claude?.use?.('db') ?? null;
+    if (!db) throw new Error('sonuç kaydedilemez (claude.ai oturumu gerekli); sayfayı oturum açıkken yeniden açın.');
+    if (!await window.claude?.use?.('downloads')) throw new Error(downloadHelp('unavailable'));
+    step('Hazırlık: gerçek Forge editörü açılabiliyor mu (ekran bir an editöre geçer)…');
+    try {
+      (await openEditor()).frame.remove();
+    } catch (e) {
+      throw new Error(`gerçek Forge editörü bu görünümde açılamıyor (${e.message || e}). Aynı bağlantıyı telefonda Chrome ile (claude.ai) açıp testi orada başlatın.`);
+    }
+    const screenNote = wakeLockState === 'held' ? '' : ' Ekran açık tutulamıyor: telefonun ekran zaman aşımı en az 10 dk olmalı.';
+    step(`1/5 Şimdi 30 sn modeli tek parmakla döndürün, iki parmakla yakınlaştırın; ardından çıkan indirme sorusunu onaylayın.${screenNote}`);
     navigator.vibrate?.(200);
+    const hidesTouch = pageHides;
     await $('interact').onclick();
+    assertAwake(hidesTouch);
     if (!session?.interactiveFrames || !session.touchRotated || !session.touchPinched || !session.rotationRadians || session.zoomRange <= 1) {
       throw new Error('dokunma ölçümü eksik (tek parmakla döndürme ve iki parmakla yakınlaştırma gerekir)');
     }
     $('editScale').onclick();
     $('editTurn').onclick();
-    await $('export').onclick();
-    if (!session.export?.reimportMatches || session.export.download !== 'saved') throw new Error('GLB dışa aktarma, geri okuma veya indirme doğrulanamadı');
+    await $('export').onclick();   // a system save dialog may cover the page here; that is not a screen-off
+    if (!session.export?.reimportMatches) throw new Error('GLB dışa aktarma veya geri okuma doğrulanamadı');
+    if (session.export.download !== 'saved') throw new Error(downloadHelp(session.export.download));
     summary.interaction = session;
-    step('2/5 Hızlı test — telefona dokunmayın (yaklaşık 2 dk).');
+    // From here on nothing should leave the screen: any hide means the phone dimmed or locked.
+    const hides = pageHides;
+    step(`2/5 Hızlı test — telefona dokunmayın, ekran açık kalmalı (yaklaşık 2 dk).${screenNote}`);
     navigator.vibrate?.([100, 100, 100]);
     shots = [];
     summary.quick = await $('start').onclick();
+    assertAwake(hides);
     if (summary.quick?.length !== models.length) throw new Error('hızlı testte eksik model ölçümü');
     summary.shotsSaved = await saveShots();
     if (summary.shotsSaved !== models.length) throw new Error('model görüntülerinin tamamı kaydedilemedi');
     step('3/5 Art arda model değiştirme ve bellek kontrolü.');
     summary.switching = await switchTest();
+    assertAwake(hides);
     step('4/5 Gerçek Forge editörü ile karşılaştırma.');
     summary.editor = await editorBench();
-    step('5/5 Uzun test, 5 dk — telefona dokunmayın.');
+    assertAwake(hides);
+    step(`5/5 Uzun test, 5 dk — telefona dokunmayın, ekran açık kalmalı.${screenNote}`);
     summary.longRun = await $('long').onclick();
+    assertAwake(hides);
     if (summary.longRun?.windows.length !== LONG_SECONDS / WINDOW) throw new Error('uzun test ölçümü eksik');
     summary.finished = new Date().toISOString();
     if (!await save([summary], 'full-f0109')) throw new Error('tam test raporu kaydedilemedi');

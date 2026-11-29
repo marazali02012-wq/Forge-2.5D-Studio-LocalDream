@@ -3,6 +3,9 @@
 // quick run, long run, touch-like rotate/zoom, two edits, GLB export, re-import
 // and the zip download. It is NOT a phone measurement; FPS here is SwiftShader.
 // The platform's db and downloads capabilities are stubbed and recorded.
+// The strict full test must also stop, with an actionable message and nothing measured saved,
+// when the screen goes off mid-run, when the view has no downloads, and when the Claude Android
+// app cannot write files (downloads code host_unavailable).
 //
 // Generate Forge_R70_34_Studio.html with ai_import_patch.mjs and connected_patch.mjs first.
 // Usage from the repository root: node verification/f01/device_page_qa.mjs THREE_PACKAGE_DIR OUT_DIR
@@ -35,8 +38,11 @@ try {
         orderBy: () => ({limit: () => ({onSnapshot: cb => cb({empty: true, docs: [], metadata: {fromCache: false}})})}),
       }),
     };
+    // 'ok' saves; 'null' = the view has no downloads; any other value = save() rejects with that code.
+    window.__downloadMode = 'ok';
     const downloads = {
       save: async ({filename, data}) => {
+        if (window.__downloadMode !== 'ok') throw {code: window.__downloadMode, message: 'stubbed refusal'};
         const bytes = new Uint8Array(await data.arrayBuffer());
         let bin = '';
         for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -44,8 +50,11 @@ try {
         return {status: 'saved'};
       },
     };
-    window.claude = {use: async name => (name === 'db' ? db : name === 'downloads' ? downloads : null)};
+    window.claude = {use: async name => (name === 'db' ? db
+      : name === 'downloads' ? (window.__downloadMode === 'null' ? null : downloads) : null)};
   });
+  // 'csp' serves the editor with a policy that blocks injected scripts: a view that cannot host the bench.
+  let editorMode = 'ok';
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.href.startsWith(CDN)) {
@@ -54,7 +63,8 @@ try {
     if (url.host === 'forge.local') {
       const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
       if (file === 'editor.html') {
-        return route.fulfill({contentType: 'text/html', path: 'Forge_R70_34_Studio.html'});
+        const headers = editorMode === 'csp' ? {'Content-Security-Policy': "script-src 'none'"} : {};
+        return route.fulfill({contentType: 'text/html', headers, path: 'Forge_R70_34_Studio.html'});
       }
       if (manifest.some(model => model.file === file)) {
         const name = path.basename(file, '.b64.txt');
@@ -124,21 +134,26 @@ try {
   // F01.09 one-button full test: interaction, quick test with phone-side pictures, model
   // switching (GPU objects must stay constant: no leak), the real editor, long run.
   const before = writes.length;
-  await page.click('#full');
-  await page.waitForFunction(() => /Kalan/.test(document.getElementById('interactStatus').textContent), null, {timeout: 120000});
-  await page.locator('#view').scrollIntoViewIfNeeded();
-  const touchBox = await page.locator('#view').boundingBox();
-  const tx = Math.round(touchBox.x + touchBox.width / 2);
-  const ty = Math.round(touchBox.y + touchBox.height / 2);
   const cdp = await context.newCDPSession(page);
   const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
-  await touch('touchStart', {x: tx - 45, y: ty});
-  await touch('touchMove', {x: tx + 10, y: ty + 20});
-  await touch('touchEnd');
-  await touch('touchStart', {x: tx - 25, y: ty, id: 1}, {x: tx + 25, y: ty, id: 2});
-  await touch('touchMove', {x: tx - 70, y: ty, id: 1}, {x: tx + 70, y: ty, id: 2});
-  await touch('touchEnd');
-  await page.waitForFunction(() => /Tam test bitti|Tam test durdu/.test(document.getElementById('fullStatus').textContent), null, {timeout: 900000});
+  // One-finger rotate and two-finger pinch on the canvas once the 30 s touch phase is running.
+  const gestures = async () => {
+    await page.waitForFunction(() => /Kalan/.test(document.getElementById('interactStatus').textContent), null, {timeout: 120000});
+    await page.locator('#view').scrollIntoViewIfNeeded();
+    const touchBox = await page.locator('#view').boundingBox();
+    const tx = Math.round(touchBox.x + touchBox.width / 2);
+    const ty = Math.round(touchBox.y + touchBox.height / 2);
+    await touch('touchStart', {x: tx - 45, y: ty});
+    await touch('touchMove', {x: tx + 10, y: ty + 20});
+    await touch('touchEnd');
+    await touch('touchStart', {x: tx - 25, y: ty, id: 1}, {x: tx + 25, y: ty, id: 2});
+    await touch('touchMove', {x: tx - 70, y: ty, id: 1}, {x: tx + 70, y: ty, id: 2});
+    await touch('touchEnd');
+  };
+  const fullEnded = () => page.waitForFunction(() => /Tam test bitti|Tam test durdu/.test(document.getElementById('fullStatus').textContent), null, {timeout: 900000});
+  await page.click('#full');
+  await gestures();
+  await fullEnded();
   const fullStatus = await page.evaluate(() => document.getElementById('fullStatus').textContent);
   assert.match(fullStatus, /bitti/, fullStatus);
   const after = (await page.evaluate(() => window.__writes)).slice(before);
@@ -156,6 +171,8 @@ try {
   assert(Array.isArray(full.editor) && full.editor.length === 3, 'editor bench: ' + JSON.stringify(full.editor));
   assert(full.editor.every(r => r.fps > 0 && r.triangles > 50000), JSON.stringify(full.editor));
   assert.equal(full.shotsSaved, quick.rows.length);
+  // Whether the page could keep the screen on is part of the record (Android WebView may refuse).
+  assert(typeof full.wakeLock === 'string' && full.wakeLock.length > 0, 'wake lock state missing: ' + full.wakeLock);
   const fullReport = {status: fullStatus, ...full, shots: shots.length};
   const successfulRuns = (await page.evaluate(() => window.__writes)).filter(w => w.kind === 'full-f0109').length;
   await page.screenshot({path: path.join(outDir, 'device-full-completed.png'), fullPage: true});
@@ -166,9 +183,92 @@ try {
   assert.match(noTouchStatus, /durdu.*dokunma/i);
   assert.equal((await page.evaluate(() => window.__writes)).filter(w => w.kind === 'full-f0109').length, successfulRuns);
   await page.screenshot({path: path.join(outDir, 'device-full-rejected.png'), fullPage: true});
-  assert.deepEqual(errors, []);
-  fs.writeFileSync(path.join(outDir, 'device-page-full.json'), JSON.stringify({...fullReport, noTouchStatus}, null, 1));
-  console.log(JSON.stringify({...fullReport, noTouchStatus}));
+
+  const writesSince = async mark => (await page.evaluate(() => window.__writes)).slice(mark).map(w => w.kind ?? 'shot');
+  const fullStatusNow = () => page.locator('#fullStatus').textContent();
+  // A preflight stop shows no step text first: clear the previous run's verdict before starting.
+  const startFull = async () => {
+    await page.evaluate(() => { document.getElementById('fullStatus').textContent = ''; });
+    await page.click('#full');
+  };
+  // What the phone shows when a run stops: the top of the page (model view, verdict, buttons).
+  const verdictShot = async name => {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({path: path.join(outDir, name)});
+  };
+
+  // Screen goes off while a quick-test window is being measured (a phone that dims and locks):
+  // the run stops with the reason, and no measurement, picture or full record is saved.
+  let mark = (await page.evaluate(() => window.__writes)).length;
+  await startFull();
+  await gestures();
+  await page.waitForFunction(first => /2\/5/.test(document.getElementById('fullStatus').textContent)
+    && document.getElementById('hudModel').textContent === first, manifest[0].name, {timeout: 120000});
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', {configurable: true, get: () => true});
+    Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.hidden;
+    delete document.visibilityState;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await fullEnded();
+  const screenOffStatus = await fullStatusNow();
+  assert.match(screenOffStatus, /durdu.*ekran kapandı.*10 dk/i, screenOffStatus);
+  await verdictShot('device-full-screen-off.png');
+  assert.deepEqual(await writesSince(mark), ['interaction'], 'nothing measured may be saved once the screen went off');
+
+  // The view has no downloads: stop before the touch phase, so no phone time is spent.
+  await page.evaluate(() => { window.__downloadMode = 'null'; });
+  mark = (await page.evaluate(() => window.__writes)).length;
+  const preflightStart = Date.now();
+  await startFull();
+  await fullEnded();
+  const noDownloadStatus = await fullStatusNow();
+  assert.match(noDownloadStatus, /durdu.*indirme/i, noDownloadStatus);
+  await verdictShot('device-full-no-downloads.png');
+  assert.deepEqual(await writesSince(mark), [], 'a run without downloads must stop before measuring');
+  assert(Date.now() - preflightStart < 15000, 'the downloads preflight must fail fast');
+  await page.evaluate(() => { window.__downloadMode = 'ok'; });
+
+  // The view cannot host the editor bench (a policy blocks its hook): stop before the touch phase
+  // instead of at step 4, about four minutes into the run.
+  editorMode = 'csp';
+  mark = (await page.evaluate(() => window.__writes)).length;
+  const editorStart = Date.now();
+  await startFull();
+  await fullEnded();
+  const editorStatus = await fullStatusNow();
+  editorMode = 'ok';
+  assert.match(editorStatus, /durdu.*editörü bu görünümde açılamıyor.*Chrome/i, editorStatus);
+  await verdictShot('device-full-no-editor.png');
+  assert.deepEqual(await writesSince(mark), [], 'a view without the editor must stop before measuring');
+  assert(Date.now() - editorStart < 60000, 'the editor preflight must fail fast');
+
+  // The Claude Android app that cannot write files (host_unavailable): stop at the download with
+  // the remedy (the same link in the phone's Chrome), never a vague "could not verify".
+  await page.evaluate(() => { window.__downloadMode = 'host_unavailable'; });
+  mark = (await page.evaluate(() => window.__writes)).length;
+  await startFull();
+  await gestures();
+  await fullEnded();
+  const hostStatus = await fullStatusNow();
+  assert.match(hostStatus, /durdu.*Chrome/i, hostStatus);
+  await verdictShot('device-full-host-unavailable.png');
+  const hostWrites = (await page.evaluate(() => window.__writes)).slice(mark);
+  assert.deepEqual(hostWrites.map(w => w.kind ?? 'shot'), ['interaction']);
+  assert.equal(hostWrites[0].results[0].export.download, 'host_unavailable');
+  await page.evaluate(() => { window.__downloadMode = 'ok'; });
+  assert.equal((await page.evaluate(() => window.__writes)).filter(w => w.kind === 'full-f0109').length, successfulRuns);
+
+  // The simulated policy also blocks the editor's own scripts; the browser logs those violations.
+  // They are the simulation itself (no other step sets script-src 'none'); anything else fails.
+  const simulated = errors.filter(e => /script-src 'none'/.test(e));
+  assert.deepEqual(errors.filter(e => !simulated.includes(e)), []);
+  const negatives = {noTouchStatus, screenOffStatus, noDownloadStatus, editorStatus, hostStatus,
+    simulatedPolicyMessages: simulated.length};
+  fs.writeFileSync(path.join(outDir, 'device-page-full.json'), JSON.stringify({...fullReport, ...negatives}, null, 1));
+  console.log(JSON.stringify({...fullReport, ...negatives}));
 } finally {
   await browser.close();
 }
