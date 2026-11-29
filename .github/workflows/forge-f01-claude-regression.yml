@@ -78,6 +78,13 @@ jobs:
           node verification/f01/device_page_qa.mjs node_modules/three editor-qa/device-page
           unzip -p editor-qa/device-page/forge-cihaz-testi-glb.zip > editor-qa/device-page/roundtrip.glb
           node verification/f01/khronos_check.mjs editor-qa/device-page/roundtrip.glb > editor-qa/device-page/khronos.jsonl
+      - name: F01.10 tap-to-select in the editor (browser SAM2.1 tiny; transparent PNG upload)
+        run: |
+          node verification/f01/tap_select_qa.mjs verification/f01/live/murillo_drawing_met_cc0.jpg editor-qa/tap-select 0.5,0.45 0.45,0.62
+          node -e "
+            const r = JSON.parse(require('fs').readFileSync('editor-qa/tap-select/tap-select.json'));
+            const chosen = r.choices.find(c => c.pressed === 'true');
+            if (!chosen || !/%1[5-9]|%2[0-2]/.test(chosen.text)) { console.error(JSON.stringify(r.choices)); process.exit(1); }"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

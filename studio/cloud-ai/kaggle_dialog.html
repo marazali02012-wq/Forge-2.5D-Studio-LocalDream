@@ -9,8 +9,22 @@
     <label style="display:block;margin:0" for="forgeKaggleAccess">Forge erişim anahtarı</label>
     <input id="forgeKaggleAccess" type="password" autocomplete="off">
   </form>
+  <section id="forgeTapPanel" hidden style="margin:6px 0">
+    <p style="margin:0 0 6px">Otomatik kesit kâğıdı veya çerçeveyi seçerse (ör. çizimler) nesnenin üzerine dokun. Seçim telefonda yapılır.</p>
+    <canvas id="forgeTapCanvas" style="display:block;width:100%;touch-action:none;background:#111;cursor:crosshair"></canvas>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">
+      <button id="forgeTapMode" type="button">Dokunuş: nesne</button>
+      <button id="forgeTapUndo" type="button">Geri al</button>
+      <button id="forgeTapRun" type="button">Kesiti çıkar</button>
+    </div>
+    <div id="forgeTapChoices" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    <p id="forgeTapStatus" role="status" aria-live="polite" style="margin:6px 0"></p>
+    <button id="forgeTapUse" type="button" disabled>Bu kesiti kullan</button>
+    <button id="forgeTapCancel" type="button">Vazgeç</button>
+  </section>
   <p id="forgeKaggleStatus" role="status" aria-live="polite" style="min-height:2.4em;margin:8px 0">Arka planı saydam PNG'de kendi kesitin aynen kullanılır.</p>
   <button id="forgeKaggleStart" type="button">Üret</button>
+  <button id="forgeTapOpen" type="button">Dokunarak seç</button>
   <button id="forgeKaggleOpenModel" type="button" hidden>Editörde aç</button>
   <button id="forgeKaggleClose" type="button">Kapat</button>
 </dialog>

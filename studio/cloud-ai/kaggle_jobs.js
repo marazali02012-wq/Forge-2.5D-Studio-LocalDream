@@ -21,7 +21,9 @@ $('forgeKaggleClose').onclick = () => kaggleDialog.close();
 kaggleOpenModel.onclick = openKaggleModel;
 
 kaggleStart.onclick = async () => {
-  const image = $('forgeKaggleImage').files[0];
+  // A tap-selected cut-out of this same file (tap_select.js) goes instead of the photo.
+  const picked = $('forgeKaggleImage').files[0];
+  const image = forgeTapCutout && forgeTapCutout.file === picked ? forgeTapCutout.blob : picked;
   if (!image || !['image/png', 'image/jpeg', 'image/webp'].includes(image.type)
       || !image.size || image.size > 5 * 1024 * 1024) {
     kaggleStatus.textContent = 'En fazla 5 MiB boyutunda bir PNG, JPEG veya WebP seç.';

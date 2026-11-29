@@ -387,3 +387,19 @@ Doğrulanmış tamamlanan: 9/14 (F01.01–F01.09; F01.09 fiziksel telefonla, di�
 - 2026-11-30 00:35 TSİ — **Kullanıcı kararları (F01.10):**
   - (1) **Daktilo:** çok parçalı ve yüksek cinsli modeller için "yüksek ayrıntı" teslimi (yaklaşık 85–100 bin üçgen). Mobil 60 bin kapısı diğer modeller için aynen kalır. Kalan kesişmeler çözülecek, telefon FPS'i ayrıca ölçülecek.
   - (2) **Çizim:** dokunuşla seçim desteklenecek. Otomatik maske kâğıt/çerçeve seçerse kullanıcı figüre dokunur, SAM2 kesiti çıkarır; editör ve sunucuya F01.10 içinde eklenip test edilecek.
+- 2026-11-30 00:45 TSİ — **F01.10 çizim: editöre "Dokunarak seç" eklendi (kullanıcı kararı).** Kesit tarayıcıda (telefonda) çıkarılıyor ve mevcut, test edilmiş kullanıcı kesiti yolundan saydam PNG olarak gidiyor. Sunucu, Kaggle ve Worker değişmedi; görsel bu adım için cihazdan çıkmıyor.
+  - **ALT3 (tarayıcı modeli), aynı iki dokunuşla:**
+    - SlimSAM (Apache-2.0): figürün içi delik delik, sütun parçası karıştı; Python SAM2'ye IoU 0,68. Reddedildi.
+    - SAM2.1 tiny ONNX (Apache-2.0) fp32: IoU 0,960 ama 155 MB. int8: 0,854.
+    - **fp16: IoU 0,961, ~77 MB.** Seçildi. transformers.js 4.3.2 (Apache-2.0, 27.10.2026) ile, yalnız kullanılınca yükleniyor.
+  - **Ön seçim:** SAM2 üç aday veriyor (parça / nesne / bütün sayfa).
+    - İlk kural (dokunuşları içeren en küçük aday) gövde parçasını seçti (%3): test yakaladı.
+    - Yeni kural: görüntünün %60'ından büyük "bütün sayfa" adayları dışarıda; dokunuşlara uyanlardan modelin güveni en yüksek olan → figür (%17). Kullanıcı A/B/C seçeneklerinden değiştirebiliyor.
+  - **TEST** ([`tap_select_qa.mjs`](../verification/f01/tap_select_qa.mjs), gerçek R70.34 editörü, masaüstü Chromium; telefon ölçümü değildir):
+    - Ağdan model yükleme ve kesit 17–18 sn.
+    - "Üret" PNG gönderiyor (1,10 MB). Kesit, daha önce gerçek 3D üretimde kullanılan Python SAM2 kesitiyle **IoU 0,975**, yani o üretim sonucu bu yol için de geçerli.
+    - Üretimdeki `forge_mask.py` bu PNG'ye **"user"** kararı verdi (kâğıt reddi yok).
+    - Editör regresyonu: yatay telefon iletişim kutusu sığma testi ilk yerleşimi yakaladı, düğme eylem satırına taşındı, test geçti. JS hatası 0.
+    - CI editör işine adım eklendi. Girdi CC0 çizim depoda: `verification/f01/live/murillo_drawing_met_cc0.jpg`.
+  - Kanıt: [görüntü](../verification/f01/evidence/f01-10-tap-select-editor.jpg), [JSON](../verification/f01/evidence/f01-10-tap-select-editor.json).
+  - Açık: telefonda dokunuşla seçimin fiziksel denemesi (F01.14 uçtan uca testine eklenecek). Mürekkep tarama çizgilerinin geometride saçak bırakması (kalite).
