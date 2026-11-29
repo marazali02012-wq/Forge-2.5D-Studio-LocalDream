@@ -1,0 +1,93 @@
+{
+ "version": "f01-10-r1",
+ "rule": "Images never used before in Forge (not HARD10); CC0 only (commercial use allowed). Real generation only; no ready-made models.",
+ "engines": {
+  "local": "this server, LocalTripoSG provider + mobile_model (OpenMesh LOD, orientation, TripoSR colour)",
+  "kaggle": "private Kaggle CPU session (GPU off), same kernel chain incl. in-session colour"
+ },
+ "cases": [
+  {
+   "id": "11-child",
+   "category": "person",
+   "challenge": "small child photographing in a busy field; face partly behind a camera, thin limbs, clutter",
+   "commons_title": "File:Child photographer (Unsplash).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Child_photographer_(Unsplash).jpg",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Monica Gozalo monicagozalo",
+   "original_size": [
+    3100,
+    4373
+   ],
+   "rendition_sha256": "76d2368bf7d46ffe9cd3a056b38e34762f179d0a90f9fd502f32ea1ded28d411",
+   "rendition_bytes": 1040642
+  },
+  {
+   "id": "12-dog",
+   "category": "animal",
+   "challenge": "full-body boxer dog in profile; four legs, face, cast shadow on grass",
+   "commons_title": "File:Boxer dog posing on the grass.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Boxer_dog_posing_on_the_grass.jpg",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Joselodos",
+   "original_size": [
+    12000,
+    8000
+   ],
+   "rendition_sha256": "c00d904507022778d97f0fd6c755d4586f89054c8d3ef41f216e9ac264d147df",
+   "rendition_bytes": 948169
+  },
+  {
+   "id": "13-typewriter",
+   "category": "mechanical",
+   "challenge": "1940s typewriter; key rows, type bars, carriage, paper; ink bottle and box beside it",
+   "commons_title": "File:Woodstock typewriter, 1940s, daylight.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Woodstock_typewriter,_1940s,_daylight.jpg",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Cbaile19",
+   "original_size": [
+    3512,
+    3064
+   ],
+   "rendition_sha256": "023424d2a3d58de88a0bfba34e9601893f83947ac70d9cba0c0a9f910c973bcb",
+   "rendition_bytes": 762265
+  },
+  {
+   "id": "14-teapot",
+   "category": "object",
+   "challenge": "moulded stoneware teapot; relief decoration, spout and handle, unseen back",
+   "commons_title": "File:Teapot MET DP207945.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Teapot_MET_DP207945.jpg",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "American Pottery Manufacturing Company",
+   "original_size": [
+    4000,
+    3000
+   ],
+   "rendition_sha256": "1e11f0a1de063da2457fa37fdc90ac0a29161834d6ef25c810106651d73c728c",
+   "rendition_bytes": 236486
+  },
+  {
+   "id": "16-still-life",
+   "category": "scene / painting",
+   "challenge": "17th-century still-life painting; dark background, glassware, fruit, bowl, cloth on a table; multi-object",
+   "commons_title": "File:Still Life with Fruit, Glassware, and a Wanli Bowl MET DP145932.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Still_Life_with_Fruit,_Glassware,_and_a_Wanli_Bowl_MET_DP145932.jpg",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "author": "Willem Kalf",
+   "original_size": [
+    3251,
+    3697
+   ],
+   "rendition_sha256": "43caa76ecbe8f15ea821927df11c9e8f53b6ae79f943a1b26428e9acfdde553d",
+   "rendition_bytes": 827190
+  }
+ ],
+ "pending": [
+  "drawing: Degas 'Horse Standing' (CC0, MET) — Commons rate-limited the download, retry"
+ ]
+}
