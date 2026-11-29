@@ -95,6 +95,40 @@ class RawTopology(unittest.TestCase):
             self.assertFalse((out / "candidate.glb").exists())
 
 
+class PartBudget(unittest.TestCase):
+    def test_more_parts_than_the_budget_can_hold_is_rejected_not_crashed(self):
+        # F01.10 typewriter: 424 closed parts need 14,788 triangles at the 48-per-part floor;
+        # retries shrank the budget below that and OpenMesh got a negative target (TypeError).
+        spheres = [trimesh.creation.icosphere(subdivisions=5, radius=2.0)]   # one dense main part (20,480 faces)
+        spheres[0].apply_translation([2.5, 2.5, 5.0])
+        for i in range(30):                                   # + 30 closed parts x 80 faces, floor 30 x 48 + 48 = 1488
+            s = trimesh.creation.icosphere(subdivisions=1, radius=0.2)
+            s.apply_translation([(i % 6) * 1.0, (i // 6) * 1.0, 0.0])
+            spheres.append(s)
+        mesh = trimesh.util.concatenate(spheres)
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "raw.glb"
+            mesh.export(source)
+            out = Path(temp) / "lod"
+            run = subprocess.run([sys.executable, str(HERE / "triposg_openmesh_lod.py"), str(source), str(out),
+                                  "--budget", "1000"], capture_output=True, text=True, timeout=300)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertNotIn("TypeError", run.stderr)
+            report = json.loads((out / "report.json").read_text())
+            self.assertFalse(report["candidate_gate_passed"])
+            self.assertFalse(report["gates"]["part_budget_feasible"])
+            self.assertIn("31 parts", report["reason"])
+            self.assertFalse((out / "candidate.glb").exists())
+
+    def test_allocation_never_goes_below_the_part_floor(self):
+        counts = np.array([2_500_000, 12_000, 300, 8, 8, 48, 49])
+        targets = lod.allocate(counts, 58500)
+        self.assertTrue((targets >= np.minimum(counts, 48)).all())
+        self.assertLessEqual(int(targets.sum()), 58500)
+        with self.assertRaises(lod.BudgetInfeasible):
+            lod.allocate(counts, int(np.minimum(counts, 48).sum()) - 1)
+
+
 class FullGate(unittest.TestCase):
     def test_real_triposg_armor_passes_every_gate(self):
         source = HERE / "evidence/models/armor-mobile.glb"

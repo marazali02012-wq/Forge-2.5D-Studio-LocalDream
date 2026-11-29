@@ -88,7 +88,9 @@ def mobile_model(raw, report):
         subprocess.run(
             [sys.executable, str(QA), str(source), str(output)],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL, timeout=300, check=True,
+            # Same limit as the Kaggle session's LOD step (3600 s): the F01.10 typewriter's raw model
+            # (2.7 M faces, 424 parts) needed 335 s just to reach its gate decision; 300 s cut it off.
+            stderr=subprocess.DEVNULL, timeout=3600, check=True,
             env={key: value for key, value in os.environ.items() if not key.endswith(("_KEY", "_TOKEN"))},
         )
         if json.loads((output / "report.json").read_text()).get("candidate_gate_passed") is not True:
