@@ -1,0 +1,92 @@
+name: Forge Cloudflare free KV provisioning
+on:
+  push:
+    branches: [forge-cloudflare-connection-lab]
+    paths: ['.github/workflows/forge-cloudflare-kv-setup.yml']
+permissions: {}
+concurrency:
+  group: forge-cloudflare-kv-setup
+  cancel-in-progress: false
+jobs:
+  kv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify subscription and provision one standard KV namespace
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          FORGE_ACCESS_TOKEN: ${{ secrets.FORGE_ACCESS_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os, json, re, urllib.request, urllib.error
+          token = os.environ.get("CF_TOKEN", "").strip()
+          if not token: raise SystemExit("SETUP: CF_TOKEN_MISSING")
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs): return None
+          opener = urllib.request.build_opener(NoRedirect())
+          def call(path, method="GET", body=None):
+              req = urllib.request.Request("https://api.cloudflare.com/client/v4/" + path, method=method,
+                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+                  data=json.dumps(body).encode() if body is not None else None)
+              try:
+                  with opener.open(req, timeout=25) as res:
+                      data = json.load(res)
+              except urllib.error.HTTPError as exc:
+                  raise SystemExit(f"SETUP: {method} HTTP {exc.code}; no response body logged")
+              if data.get("success") is not True: raise SystemExit("SETUP: API rejected request")
+              return data
+          accounts = call("accounts?per_page=50")["result"]
+          if len(accounts) != 1: raise SystemExit("SETUP: ACCOUNT_NOT_UNIQUE")
+          aid = accounts[0]["id"]
+          if not re.fullmatch(r"[a-f0-9]{32}", aid): raise SystemExit("SETUP: ACCOUNT_ID_INVALID")
+          base = f"accounts/{aid}/"
+          subs = call(base + "subscriptions")["result"]
+          if not isinstance(subs, list): raise SystemExit("SETUP: SUBSCRIPTION_UNKNOWN")
+          for s in subs:
+              if not isinstance(s, dict): raise SystemExit("SETUP: SUBSCRIPTION_UNKNOWN")
+              if s.get("state") in ("Cancelled", "Expired", "Failed"): continue
+              plan = (s.get("rate_plan") or {}).get("id", "")
+              price = s.get("price")
+              if not isinstance(price, (int, float)) or price != 0 or "paid" in plan.lower():
+                  raise SystemExit("SETUP: NONZERO_OR_UNVERIFIED_SUBSCRIPTION; no resources created")
+          print("SETUP: NO_ACTIVE_NONZERO_SUBSCRIPTION_FOUND")
+          path = base + "storage/kv/namespaces"
+          title = "forge-f01-jobs"
+          found = []
+          for page in range(1, 101):
+              data = call(path + f"?per_page=100&page={page}")
+              rows = data["result"]
+              found.extend(x for x in rows if x.get("title") == title)
+              if len(rows) < 100: break
+          else: raise SystemExit("SETUP: LIST_INCOMPLETE")
+          if len(found) > 1: raise SystemExit("SETUP: KV_NOT_UNIQUE")
+          if found:
+              item = found[0]
+              print("SETUP: KV_REUSED")
+          else:
+              item = call(path, "POST", {"title": title})["result"]
+              print("SETUP: KV_CREATED")
+          kid = item.get("id", "")
+          if not re.fullmatch(r"[a-f0-9]{32}", kid): raise SystemExit("SETUP: KV_ID_INVALID")
+          check = call(path + "/" + kid)["result"]
+          if check.get("title") != title: raise SystemExit("SETUP: KV_VERIFY_FAILED")
+          print("SETUP: KV_VERIFIED")
+          print("SETUP: FORGE_ACCESS_SECRET_PRESENT" if len(os.environ.get("FORGE_ACCESS_TOKEN", "")) >= 32 else "SETUP: FORGE_ACCESS_SECRET_MISSING_OR_SHORT")
+          print("SETUP: NO_WORKER_DEPLOYED; NO_COMPUTE_STARTED; NO_PLAN_CHANGE")
+          PY
+  kaggle-secret:
+    runs-on: ubuntu-latest
+    environment: forge-kaggle
+    timeout-minutes: 5
+    steps:
+      - name: Check secret presence without revealing its value
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          token = os.environ.get("KAGGLE_API_TOKEN", "").strip()
+          if not token.startswith("KGAT_") or len(token) <= 5:
+              raise SystemExit("SETUP: KAGGLE_SECRET_MISSING_OR_INVALID_FORMAT")
+          print("SETUP: KAGGLE_SECRET_PRESENT; NO_API_CALL")
+          PY
