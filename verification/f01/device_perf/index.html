@@ -82,8 +82,10 @@
     <div class="hud"><span id="hudModel">Hazır</span><span id="hudFps">— FPS</span></div>
   </section>
 
+  <p class="status" id="fullStatus" role="status" aria-live="polite">Tam test: önce 30 sn modeli parmakla döndürüp yakınlaştırırsınız; sonra yaklaşık 9 dakika telefona dokunmayın, ekran açık kalsın. Telefon titreyince yeni aşama başlar.</p>
   <section class="controls">
-    <button id="start" class="primary" type="button">Hızlı test (her model 10 sn)</button>
+    <button id="full" class="primary" type="button" disabled>Tam F01.09 testi (≈10 dk, tek düğme)</button>
+    <button id="start" type="button">Hızlı test (her model 10 sn)</button>
     <button id="long" type="button">Uzun test (5 dk, ısınma)</button>
     <button id="interact" type="button">Etkileşim ve indirme testi</button>
     <label class="file" for="localGlb">Telefondaki GLB ile dene<input id="localGlb" type="file" accept=".glb,model/gltf-binary"></label>
@@ -208,8 +210,20 @@ function overflowPx() {
   return Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
 }
 
+// Every model switch frees the previous model's GPU buffers (it once only left the scene: a leak).
+function disposeTree(root) {
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.geometry?.dispose();
+    for (const m of [o.material].flat()) {
+      if (!m) continue;
+      for (const k of ['map', 'metalnessMap', 'roughnessMap', 'normalMap']) m[k]?.dispose();
+      m.dispose();
+    }
+  });
+}
 function show(gltf) {
-  if (current) scene.remove(current);
+  if (current) { scene.remove(current); disposeTree(current); }
   current = gltf.scene;
   let triangles = 0;
   current.traverse(o => {
@@ -289,6 +303,16 @@ function addRow(row) {
   body.append(tr);
 }
 
+let shots = [];
+function thumbnail() {
+  renderer.render(scene, camera);                       // read in the same task the frame was drawn
+  const c = document.createElement('canvas');
+  c.width = 320;
+  c.height = Math.max(1, Math.round(320 * canvas.height / canvas.width));
+  c.getContext('2d').drawImage(renderer.domElement, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.72);
+}
+const gpuObjects = () => ({geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures});
 async function runOne(name, bytes) {
   const t0 = performance.now();
   const gltf = await new GLTFLoader().parseAsync(bytes, '');
@@ -296,7 +320,8 @@ async function runOne(name, bytes) {
   renderer.render(scene, camera);
   const loadMs = Math.round(performance.now() - t0);
   const result = await measure(SECONDS, name);
-  const row = {model: name, triangles, loadMs, ...result, jsHeapMB: jsHeapMB(), gpuDataMB: gpuDataMB(current)};
+  const row = {model: name, triangles, loadMs, ...result, jsHeapMB: jsHeapMB(), gpuDataMB: gpuDataMB(current), ...gpuObjects()};
+  shots.push({model: name, jpeg: thumbnail()});
   addRow(row);
   return row;
 }
@@ -338,6 +363,7 @@ async function fetchModel(m) {
 }
 function setBusy(on) {
   for (const id of ['start', 'long', 'interact']) $(id).disabled = on || !models.length;
+  $('full').disabled = on || fullRunning || !models.length;
   $('localGlb').disabled = on;
 }
 const average = values => +(values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
@@ -609,6 +635,118 @@ function renderHistory(snap) {
     body.append(tr);
   }
 }
+
+// Model switching: every model loaded and drawn in turn, several cycles; with disposal the GPU
+// keeps one model's buffers and the JS heap does not keep growing.
+async function switchTest(cycles = SELFTEST ? 2 : 3) {
+  const loaded = [];
+  for (const m of models) loaded.push([m.name, await fetchModel(m)]);
+  const samples = [];
+  for (let c = 1; c <= cycles; c++) {
+    const t0 = performance.now();
+    for (const [name, bytes] of loaded) {
+      $('hudModel').textContent = `Değiştirme ${c}/${cycles} · ${name}`;
+      show(await new GLTFLoader().parseAsync(bytes.slice(0), ''));
+      renderer.render(scene, camera);
+      await new Promise(r => requestAnimationFrame(r));
+    }
+    samples.push({cycle: c, ms: Math.round(performance.now() - t0), ...gpuObjects(), jsHeapMB: jsHeapMB()});
+    $('status').textContent = `Art arda değiştirme ${c}/${cycles}: GPU geometri ${samples.at(-1).geometries}, JS ${samples.at(-1).jsHeapMB ?? '—'} MB`;
+  }
+  const heap = samples.map(x => x.jsHeapMB).filter(x => x != null);
+  return {cycles, models: loaded.length, samples,
+    geometriesConstant: new Set(samples.map(x => x.geometries)).size === 1 && samples[0].geometries <= 2,
+    heapGrowthMB: heap.length > 1 ? +(heap.at(-1) - heap[0]).toFixed(1) : null};
+}
+
+// The real Forge editor (same file the user works in), full screen, the same models turned for
+// SECONDS each: its frame rate next to this page's light viewer.
+const BENCH = `window.__forgeBench = async (buffer, seconds) => {
+  if (!threeEnabled) { document.getElementById('quickThree').click(); await new Promise(r => setTimeout(r, 300)); }
+  // The page's ArrayBuffer belongs to another realm; the editor checks instanceof ArrayBuffer.
+  const own = new ArrayBuffer(buffer.byteLength); new Uint8Array(own).set(new Uint8Array(buffer));
+  const model = parseForgeAiGLB(own); parts = [model]; selected = 0; ui(); refresh();
+  const deltas = []; let last = null; const t0 = performance.now();
+  await new Promise(done => { function frame(t) { if (last !== null) deltas.push(t - last); last = t; yaw += 0.02; draw();
+    if (t - t0 < seconds * 1000) requestAnimationFrame(frame); else done(); } requestAnimationFrame(frame); });
+  const sorted = [...deltas].sort((a, b) => a - b);
+  return {frames: deltas.length, fps: +(deltas.length / ((last - t0) / 1000)).toFixed(1),
+    p95Ms: +sorted[Math.floor(0.95 * (sorted.length - 1))].toFixed(1), worstMs: +sorted[sorted.length - 1].toFixed(1),
+    triangles: three.renderer.info.render.triangles};
+};`;
+async function editorBench(count = 3) {
+  const frame = document.createElement('iframe');
+  frame.src = 'editor.html';
+  frame.title = 'Forge editörü (karşılaştırma)';
+  frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:50;background:#111';
+  document.body.append(frame);
+  try {
+    await new Promise((resolve, reject) => {
+      frame.onload = resolve;
+      setTimeout(() => reject(new Error('editör 90 sn içinde açılmadı')), 90000);
+    });
+    const script = frame.contentDocument.createElement('script');
+    script.textContent = BENCH;
+    frame.contentDocument.head.append(script);
+    const bench = frame.contentWindow.__forgeBench;
+    if (typeof bench !== 'function') throw new Error('editör ölçüm kancası kurulamadı');
+    const rows = [];
+    for (const m of models.slice(0, count)) {
+      $('status').textContent = `Gerçek editörde ${m.name} ölçülüyor (${SECONDS} sn)…`;
+      rows.push({model: m.name, ...(await bench(await fetchModel(m), SECONDS))});
+    }
+    return rows;
+  } finally {
+    frame.remove();
+  }
+}
+
+async function saveShots() {
+  if (!db) return 0;
+  const ts = new Date().toISOString();
+  let saved = 0;
+  for (const shot of shots) {
+    try { await db.collection('shots').add({ts, model: shot.model, jpeg: shot.jpeg, renderer: device.renderer}); saved++; } catch {}
+  }
+  return saved;
+}
+
+let fullRunning = false;
+$('full').onclick = () => withWakeLock(async () => {
+  const summary = {started: new Date().toISOString()};
+  const step = text => { $('status').textContent = text; $('fullStatus').textContent = text; };
+  try {
+    fullRunning = true;
+    $('full').disabled = true;
+    step('1/5 Şimdi 30 sn modeli tek parmakla döndürün, iki parmakla yakınlaştırın.');
+    navigator.vibrate?.(200);
+    await $('interact').onclick();
+    $('editScale').onclick();
+    $('editTurn').onclick();
+    await $('export').onclick();
+    summary.interaction = session;
+    step('2/5 Hızlı test — telefona dokunmayın (yaklaşık 2 dk).');
+    navigator.vibrate?.([100, 100, 100]);
+    shots = [];
+    await $('start').onclick();
+    summary.shotsSaved = await saveShots();
+    step('3/5 Art arda model değiştirme ve bellek kontrolü.');
+    summary.switching = await switchTest();
+    step('4/5 Gerçek Forge editörü ile karşılaştırma.');
+    try { summary.editor = await editorBench(); } catch (e) { summary.editor = {error: String(e.message || e)}; }
+    step('5/5 Uzun test, 5 dk — telefona dokunmayın.');
+    await $('long').onclick();
+    summary.finished = new Date().toISOString();
+    await save([summary], 'full-f0109');
+    step('Tam test bitti ve kaydedildi. Teşekkürler!');
+    navigator.vibrate?.([200, 100, 200]);
+  } catch (e) {
+    step(`Tam test durdu: ${e.message || e}`);
+  } finally {
+    fullRunning = false;
+    $('full').disabled = !models.length;
+  }
+});
 
 async function boot() {
   resize();

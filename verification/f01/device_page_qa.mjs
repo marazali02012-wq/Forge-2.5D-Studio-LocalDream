@@ -109,6 +109,37 @@ try {
   assert.deepEqual(kinds, ['forge-models', 'long-run', 'interaction']);
   assert.equal(overflow, 0);
   assert.deepEqual(errors, []);
+
+  // F01.09 one-button full test: interaction, quick test with phone-side pictures, model
+  // switching (GPU objects must stay constant: no leak), the real editor, long run.
+  const before = writes.length;
+  await page.click('#full');
+  await page.waitForFunction(() => /Kalan/.test(document.getElementById('interactStatus').textContent), null, {timeout: 120000});
+  for (let i = 0; i < 2; i++) {
+    await page.mouse.move(cx - 60, cy);
+    await page.mouse.down();
+    for (let k = 0; k < 8; k++) await page.mouse.move(cx - 60 + k * 15, cy + k * 4);
+    await page.mouse.up();
+  }
+  await page.waitForFunction(() => /Tam test bitti|Tam test durdu/.test(document.getElementById('fullStatus').textContent), null, {timeout: 900000});
+  const fullStatus = await page.evaluate(() => document.getElementById('fullStatus').textContent);
+  assert.match(fullStatus, /bitti/, fullStatus);
+  const after = (await page.evaluate(() => window.__writes)).slice(before);
+  const full = after.find(w => w.kind === 'full-f0109')?.results?.[0];
+  assert(full, 'full test record missing');
+  const shots = after.filter(w => typeof w.jpeg === 'string');
+  assert.equal(shots.length, quick.rows.length);
+  assert(shots.every(x => x.jpeg.startsWith('data:image/jpeg') && x.jpeg.length > 2000), 'empty phone-side pictures');
+  shots.forEach((x, i) => fs.writeFileSync(path.join(outDir, `shot-${i + 1}.jpg`), Buffer.from(x.jpeg.split(',')[1], 'base64')));
+  assert(full.switching.geometriesConstant, 'GPU geometries grow while switching models: ' + JSON.stringify(full.switching.samples));
+  assert(Array.isArray(full.editor) && full.editor.length === 3, 'editor bench: ' + JSON.stringify(full.editor));
+  assert(full.editor.every(r => r.fps > 0 && r.triangles > 50000), JSON.stringify(full.editor));
+  assert.equal(full.shotsSaved, quick.rows.length);
+  const fullReport = {status: fullStatus, switching: full.switching, editor: full.editor, shots: shots.length,
+    interactionExport: full.interaction?.export};
+  fs.writeFileSync(path.join(outDir, 'device-page-full.json'), JSON.stringify(fullReport, null, 1));
+  console.log(JSON.stringify(fullReport));
+  assert.deepEqual(errors, []);
 } finally {
   await browser.close();
 }
