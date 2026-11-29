@@ -21,6 +21,9 @@ $('forgeKaggleClose').onclick = () => kaggleDialog.close();
 kaggleOpenModel.onclick = openKaggleModel;
 
 kaggleStart.onclick = async () => {
+  // Served by the Forge Worker itself (https): the API is on the same origin.
+  const server = $('forgeKaggleServer');
+  if (!server.value && location.protocol === 'https:') server.value = location.origin + '/';
   // A tap-selected cut-out of this same file (tap_select.js) goes instead of the photo.
   const picked = $('forgeKaggleImage').files[0];
   const image = forgeTapCutout && forgeTapCutout.file === picked ? forgeTapCutout.blob : picked;
