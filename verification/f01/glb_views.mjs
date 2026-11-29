@@ -60,7 +60,9 @@ for (const [row, item] of cases.entries()) {
     o.geometry.computeVertexNormals();
     // FORGE_VIEW_COLORS=1 shows the model's own vertex colours (F01.08); default: neutral clay for geometry.
     const colours = ${process.env.FORGE_VIEW_COLORS === '1'} && o.geometry.attributes.color;
-    o.material = new THREE.MeshStandardMaterial({color: colours ? '#ffffff' : '#c9c3b8', vertexColors: Boolean(colours),
+    // FORGE_VIEW_KEEP_MATERIALS=1 renders the GLB's own materials and textures (e.g. TRELLIS.2 PBR output).
+    if (${process.env.FORGE_VIEW_KEEP_MATERIALS === '1'}) { for (const m of [o.material].flat()) m.side = THREE.DoubleSide; }
+    else o.material = new THREE.MeshStandardMaterial({color: colours ? '#ffffff' : '#c9c3b8', vertexColors: Boolean(colours),
       roughness: .75, metalness: 0, side: THREE.DoubleSide});
     triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
   });

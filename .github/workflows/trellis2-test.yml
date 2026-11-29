@@ -14,10 +14,16 @@ on:
         type: boolean
         required: false
         default: false
+      run_real_trellis2:
+        description: 'Run one LIVE TRELLIS.2 generation with secret FORGE2026 (free ZeroGPU quota, no paid hardware)'
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 jobs:
   proxy:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.run_real_trellis2) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -28,6 +34,7 @@ jobs:
       - run: pip install -r trellis2/requirements.txt pytest httpx
       - run: python -m pytest -q trellis2/test_proxy.py
   glb-viewer:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.run_real_trellis2) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -69,3 +76,54 @@ jobs:
             trellis2/requirements.txt
             trellis2/README.md
           retention-days: 14
+  trellis2-live:
+    # One real TRELLIS.2 run on the official Space (microsoft/TRELLIS.2, MIT) with the user's own
+    # Hugging Face account. Only on manual dispatch; never on push. ZeroGPU bills the account's
+    # free daily quota; no paid hardware is requested. The token is never printed (GitHub also masks it).
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_real_trellis2 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OUT: test-sonuclari/trellis2-live
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install gradio_client==1.13.3 numpy==2.1.3 scipy==1.14.1 trimesh==4.5.3 Pillow==10.4.0 fast-simplification==0.1.9
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10 three@0.170.0
+      - run: npx playwright install --with-deps chromium
+      - name: Live TRELLIS.2 generation (secret FORGE2026, free ZeroGPU quota)
+        timeout-minutes: 15
+        env:
+          HF_TOKEN: ${{ secrets.FORGE2026 }}
+        run: python -u trellis2/test_live_trellis2.py
+      - name: Khronos glTF validation of the generated GLB (recorded as measured, issues listed)
+        run: |
+          node verification/f01/khronos_check.mjs $OUT/trellis2_REAL.glb > $OUT/khronos_raw.json || echo "generated GLB has Khronos issues (recorded below)"
+          cat $OUT/khronos_raw.json
+          node -e "import('gltf-validator').then(async v => { const r = await v.validateBytes(new Uint8Array(require('fs').readFileSync(process.argv[1]))); const m = [...r.issues.messages].sort((a, b) => a.severity - b.severity).slice(0, 20).map(x => ({code: x.code, severity: x.severity, pointer: x.pointer, message: x.message})); require('fs').writeFileSync(process.argv[2], JSON.stringify(m, null, 1)); console.log(JSON.stringify(m)); })" $OUT/trellis2_REAL.glb $OUT/khronos_raw_messages.json
+      - name: Six views of the generated, textured GLB
+        run: FORGE_VIEW_TOP=1 FORGE_VIEW_KEEP_MATERIALS=1 node verification/f01/glb_views.mjs node_modules/three $OUT/views_trellis2_textured.png "TRELLIS.2 (dokulu)|$OUT/preprocessed.png|$OUT/trellis2_REAL.glb"
+      - name: Editor model (generated colours as COLOR_0, editor budget) and its Khronos check
+        run: |
+          python trellis2/trellis2_editor_mesh.py $OUT/trellis2_REAL.glb $OUT/trellis2_editor.glb > $OUT/editor_mesh.json && cat $OUT/editor_mesh.json
+          node verification/f01/khronos_check.mjs $OUT/trellis2_editor.glb | tail -1 > $OUT/khronos_editor.json && cat $OUT/khronos_editor.json
+          FORGE_VIEW_TOP=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three $OUT/views_editor_model.png "Editör modeli|$OUT/preprocessed.png|$OUT/trellis2_editor.glb"
+      - run: node studio/cloud-ai/ai_import_patch.mjs && node studio/cloud-ai/connected_patch.mjs
+      - name: Import into the Forge editor (R70.34), five views, 360 degree drag, edit, export
+        run: |
+          node verification/f01/kaggle_editor_qa.mjs $OUT/trellis2_editor.glb $OUT/editor | tail -1 > $OUT/editor_import.json && cat $OUT/editor_import.json
+          python verification/f01/export_colour_qa.py $OUT/trellis2_editor.glb $OUT/editor/roundtrip.glb > $OUT/editor_colour.json && cat $OUT/editor_colour.json
+      - name: Summary (pass/fail per criterion)
+        if: always()
+        run: python trellis2/live_summary.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trellis2-live-real-glb
+          path: test-sonuclari/trellis2-live/
+          retention-days: 30
