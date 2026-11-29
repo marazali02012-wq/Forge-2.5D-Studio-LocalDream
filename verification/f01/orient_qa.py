@@ -77,6 +77,12 @@ class Decision(unittest.TestCase):
                 decision = forge_orient.decide((MODELS / f"{name}-mobile.glb").read_bytes(), mask(name))
                 self.assertEqual(decision["quarter_turns"], 0, decision)
 
+    def test_decision_reports_the_camera_pitch_of_the_photographed_side(self):
+        # F01.08 projects the photo with this pitch; the HARD10 chair photo is taken from well above.
+        decision = forge_orient.decide((MODELS / "chair-mobile.glb").read_bytes(), mask("chair"))
+        self.assertIn(decision["pitch"], forge_orient.PITCHES)
+        self.assertGreaterEqual(decision["pitch"], 20)
+
     def test_symmetric_model_is_not_turned_on_a_tie(self):
         decision = forge_orient.decide((MODELS / "hamburger-cutout-mobile.glb").read_bytes(), mask("hamburger"))
         self.assertEqual(decision["quarter_turns"], 0, decision)

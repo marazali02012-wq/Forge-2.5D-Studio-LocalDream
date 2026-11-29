@@ -74,6 +74,7 @@ def mobile_model(raw, report):
     import trimesh
 
     mask_png = report.pop("engine_mask_png", None)    # orientation input; never stored with the job
+    source_png = report.pop("engine_source_png", None)  # colour input (F01.08); never stored either
     mesh = trimesh.load(io.BytesIO(raw), file_type="glb", force="mesh", process=False)
     if (len(mesh.vertices) != report.get("vertices") or len(mesh.faces) != report.get("faces")
             or len(mesh.faces) < 100 or not np.isfinite(mesh.vertices).all()
@@ -97,20 +98,52 @@ def mobile_model(raw, report):
             raise ValueError("Mobile model size exceeded")
         data = model.read_bytes()
         if mask_png is None:
+            report["mobile_color"] = {"applied": False, "reason": "no engine mask from this session"}
             return data
         # F01.04: exact quarter turns so the photographed side faces the editor's front view.
         import forge_orient
         decision = forge_orient.decide(data, forge_orient.mask_of(io.BytesIO(mask_png)))
-        if decision["quarter_turns"] == 0:
-            return data
-        turned = Path(temp) / "oriented.glb"
-        turned.write_bytes(forge_orient.turn_glb(data, decision["quarter_turns"]))
-        check = subprocess.run(["node", str(QA.parent / "khronos_check.mjs"), str(turned)],
-                               stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
-        row = json.loads(check.stdout.strip().splitlines()[-1])
-        if (row.get("errors"), row.get("warnings")) != (0, 0):
-            raise ValueError("Oriented mobile model failed validation")
-        return turned.read_bytes()
+        data = forge_orient.turn_glb(data, decision["quarter_turns"])
+        changed = decision["quarter_turns"] != 0
+        # F01.08: photo colours on the photographed side, TripoSR's colour field elsewhere.
+        report["mobile_color"] = color = {"applied": False}
+        source_dir, weights_dir = os.environ.get("FORGE_TRIPOSR_SOURCE"), os.environ.get("FORGE_TRIPOSR_WEIGHTS")
+        if source_png is None:
+            color["reason"] = "no engine image from this session"
+        elif not (source_dir and weights_dir):
+            color["reason"] = "TripoSR colour field not configured (FORGE_TRIPOSR_SOURCE/WEIGHTS)"
+        else:
+            oriented, engine, colored = (Path(temp) / name for name in ("oriented.glb", "engine.png", "colored.glb"))
+            oriented.write_bytes(data)
+            rgb = Image.open(io.BytesIO(source_png)).convert("RGB")
+            alpha = Image.open(io.BytesIO(mask_png)).convert("L")
+            if alpha.size != rgb.size:
+                raise ValueError("Engine image and mask differ in size")
+            rgb.putalpha(alpha)
+            rgb.save(engine)
+            run = subprocess.run(
+                [sys.executable, str(ROOT / "forge_color.py"), str(oriented), str(engine), str(colored),
+                 "--triposr-src", source_dir, "--triposr-weights", weights_dir, "--pitch", str(decision["pitch"])],
+                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=900,
+                env={key: value for key, value in os.environ.items() if not key.endswith(("_KEY", "_TOKEN"))})
+            lines = run.stdout.strip().splitlines()
+            color.update(json.loads(lines[-1]) if lines and lines[-1].startswith("{") else {})
+            if run.returncode == 0 and colored.exists():
+                data, changed = colored.read_bytes(), True
+                color["applied"] = True
+            else:
+                color.setdefault("reason", f"colour step exited {run.returncode}")
+        if changed:
+            final = Path(temp) / "final.glb"
+            final.write_bytes(data)
+            check = subprocess.run(["node", str(QA.parent / "khronos_check.mjs"), str(final)],
+                                   stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+            row = json.loads(check.stdout.strip().splitlines()[-1])
+            if (row.get("errors"), row.get("warnings")) != (0, 0):
+                raise ValueError("Oriented or coloured mobile model failed validation")
+            if len(data) > 8_000_000:
+                raise ValueError("Mobile model size exceeded")
+        return data
 
 
 class Jobs:

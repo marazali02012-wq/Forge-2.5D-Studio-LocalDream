@@ -134,6 +134,7 @@ class LocalTripoSG:
                 or struct.unpack_from("<4sII", model) != (b"glTF", 2, len(model))):
             raise ValueError("Local output integrity check failed")
         report["engine_mask_png"] = engine_mask_png(rgba)       # F01.04 orientation input (memory only)
+        report["engine_source_png"] = engine_source_png(rgba)   # F01.08 colour input (memory only)
         # The private input and cut-out are no longer needed once the model is verified.
         dataset = self.folder(slug.replace("forge-f01-job-", "forge-f01-input-", 1))
         for private in [*dataset.glob("input.*"), folder / "rgba.png", folder / "model.engine_input.png"]:
@@ -151,6 +152,17 @@ def engine_mask_png(rgba):
     alpha = np.asarray(Image.open(io.BytesIO(rgba)).convert("RGBA").getchannel("A")) > 127
     buffer = io.BytesIO()
     Image.fromarray(alpha).convert("1").save(buffer, format="PNG", optimize=True)
+    return buffer.getvalue()
+
+
+def engine_source_png(rgba):
+    """RGB of the engine input (what the photo shows), for colouring the delivered model."""
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.open(io.BytesIO(rgba)).convert("RGB").save(buffer, format="PNG")
     return buffer.getvalue()
 
 

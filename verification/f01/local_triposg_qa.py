@@ -109,6 +109,8 @@ class LocalProviderTest(unittest.TestCase):
         mask = Image.open(io.BytesIO(self.reports[-1]["engine_mask_png"]))
         self.assertEqual((mask.mode, mask.size), ("1", (128, 128)))
         self.assertTrue(all(mask.getdata()))
+        source = Image.open(io.BytesIO(self.reports[-1]["engine_source_png"]))      # F01.08 colour input
+        self.assertEqual((source.mode, source.size), ("RGB", (128, 128)))
         # Same image again: no new process, same verified model.
         self.assertEqual(restarted.add(raw, "png"), job)
         restarted.tick()

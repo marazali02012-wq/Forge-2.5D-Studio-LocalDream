@@ -274,6 +274,7 @@ class BridgeTest(unittest.TestCase):
         provider.read = lambda request, *_: files[request.full_url.rsplit("/", 1)[1]]
         _, received = provider.output("test-notebook", "id", "digest")
         self.assertEqual(received["engine_mask_png"], mask)
+        self.assertEqual(received["engine_source_png"], source)      # F01.08 colour input
         files["mask.png"] = mask[:-1] + b"x"                     # tampered mask
         with self.assertRaises(ValueError):
             provider.output("test-notebook", "id", "digest")
@@ -281,6 +282,7 @@ class BridgeTest(unittest.TestCase):
         files["report.json"] = json.dumps(report).encode()
         _, received = provider.output("test-notebook", "id", "digest")
         self.assertNotIn("engine_mask_png", received)
+        self.assertNotIn("engine_source_png", received)
 
     def test_cpu_session_skips_gpu_queue_and_ships_exact_sources(self):
         provider = Kaggle("fixture", "KGAT_fixture", "existing", accelerator="cpu")

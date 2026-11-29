@@ -303,4 +303,5 @@ class Kaggle:
             if hashlib.sha256(mask).hexdigest() != report["mask_sha256"]:
                 raise ValueError("Kaggle output integrity check failed")
             report["engine_mask_png"] = mask
+            report["engine_source_png"] = source          # F01.08 colour input (memory only)
         return model, report

@@ -56,7 +56,10 @@ for (const [row, item] of cases.entries()) {
   gltf.scene.traverse(o => {
     if (!o.isMesh) return;
     o.geometry.computeVertexNormals();
-    o.material = new THREE.MeshStandardMaterial({color: '#c9c3b8', roughness: .75, metalness: 0, side: THREE.DoubleSide});
+    // FORGE_VIEW_COLORS=1 shows the model's own vertex colours (F01.08); default: neutral clay for geometry.
+    const colours = ${process.env.FORGE_VIEW_COLORS === '1'} && o.geometry.attributes.color;
+    o.material = new THREE.MeshStandardMaterial({color: colours ? '#ffffff' : '#c9c3b8', vertexColors: Boolean(colours),
+      roughness: .75, metalness: 0, side: THREE.DoubleSide});
     triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
   });
   scene.add(gltf.scene);

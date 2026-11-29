@@ -161,22 +161,24 @@ def turn_glb(data, quarter_turns):
 
 
 # ---------------------------------------------------------------- decision
-def side_scores(vertices, faces, mask, size=256):
-    """Best IoU of each horizontal side over camera pitches."""
-    scores = {}
+def side_scores(vertices, faces, mask, size=256, with_pitch=False):
+    """Best IoU of each horizontal side over camera pitches (and, on request, that pitch)."""
+    scores, pitches = {}, {}
     for side, turns in SIDES.items():
-        scores[side] = round(max(iou(mask, silhouette(posed(vertices, 90 * turns, pitch), faces, size))
-                                 for pitch in PITCHES), 4)
-    return scores
+        trial = {pitch: iou(mask, silhouette(posed(vertices, 90 * turns, pitch), faces, size)) for pitch in PITCHES}
+        pitches[side] = max(trial, key=trial.get)
+        scores[side] = round(trial[pitches[side]], 4)
+    return (scores, pitches) if with_pitch else scores
 
 
 def decide(data, mask):
     vertices, faces = read_attribute(data, "POSITION").astype(np.float64), read_indices(data)
-    scores = side_scores(vertices, faces, mask)
+    scores, pitches = side_scores(vertices, faces, mask, with_pitch=True)
     chosen = max(scores, key=scores.get)
     turn = chosen != "front" and scores[chosen] - scores["front"] >= MARGIN
-    return {"scores": scores, "chosen": chosen if turn else "front",
-            "quarter_turns": SIDES[chosen] if turn else 0, "margin": MARGIN}
+    side = chosen if turn else "front"
+    return {"scores": scores, "chosen": side, "quarter_turns": SIDES[chosen] if turn else 0,
+            "pitch": pitches[side], "margin": MARGIN}
 
 
 def mask_of(path):

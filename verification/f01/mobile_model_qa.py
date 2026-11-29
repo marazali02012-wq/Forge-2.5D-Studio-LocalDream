@@ -63,6 +63,55 @@ class MobileModelTest(unittest.TestCase):
         self.assertEqual(after["quarter_turns"], 0)
         self.assertGreater(after["scores"]["front"], before["scores"]["front"] + forge_orient.MARGIN)
 
+    def report_with_engine_image(self, raw, name, rgba_path):
+        from PIL import Image
+        mesh = trimesh.load(io.BytesIO(raw), file_type="glb", force="mesh", process=False)
+        rgba = Image.open(rgba_path).convert("RGBA")
+        source, mask = io.BytesIO(), io.BytesIO()
+        rgba.convert("RGB").save(source, format="PNG")
+        rgba.getchannel("A").save(mask, format="PNG")
+        return {"faces": len(mesh.faces), "vertices": len(mesh.vertices),
+                "engine_mask_png": mask.getvalue(), "engine_source_png": source.getvalue()}
+
+    def test_without_triposr_the_model_is_delivered_uncoloured_with_the_reason(self):
+        import forge_color
+        raw = (ROOT / "verification/f01/evidence/models/armor-mobile.glb").read_bytes()
+        report = self.report_with_engine_image(raw, "armor", ROOT / "verification/f01/evidence/masks/armor.png")
+        saved = {k: os.environ.pop(k, None) for k in ("FORGE_TRIPOSR_SOURCE", "FORGE_TRIPOSR_WEIGHTS")}
+        try:
+            glb = private_api_kaggle.mobile_model(raw, report)
+        finally:
+            os.environ.update({k: v for k, v in saved.items() if v})
+        self.assertFalse(report["mobile_color"]["applied"])
+        self.assertIn("not configured", report["mobile_color"]["reason"])
+        with self.assertRaises(KeyError):
+            forge_color.read_vertex_colors(glb)
+        self.assertNotIn("engine_source_png", report)
+
+    @unittest.skipUnless(os.environ.get("FORGE_TRIPOSR_SOURCE") or os.environ.get("FORGE_REQUIRE_TRIPOSR"),
+                         "F01.08 colour field needs FORGE_TRIPOSR_SOURCE/WEIGHTS (required in the CI colour job)")
+    def test_with_triposr_the_delivered_model_is_coloured(self):
+        # Real TripoSR on the TripoSR example cut-out (MIT): photo side + colour field.
+        import forge_color
+        source = Path(os.environ["FORGE_TRIPOSR_SOURCE"])
+        raw = (ROOT / "verification/f01/evidence/models/hamburger-cutout-mobile.glb").read_bytes()
+        report = self.report_with_engine_image(raw, "hamburger", source / "examples/hamburger.png")
+        glb = private_api_kaggle.mobile_model(raw, report)
+        color = report["mobile_color"]
+        self.assertTrue(color["applied"], color)
+        self.assertTrue(color["align_ok"])
+        self.assertGreater(color["photo_vertices"], 1000)
+        colours = forge_color.read_vertex_colors(glb)
+        self.assertEqual(len(colours), color["vertices"])
+        self.assertGreater(float(colours.std()), 0.05)          # not a flat fill
+        with tempfile.NamedTemporaryFile(suffix=".glb") as handle:
+            handle.write(glb)
+            handle.flush()
+            run = subprocess.run(["node", str(ROOT / "verification/f01/khronos_check.mjs"), handle.name],
+                                 capture_output=True, text=True)
+        row = json.loads(run.stdout.strip().splitlines()[-1])
+        self.assertEqual((row["errors"], row["warnings"]), (0, 0))
+
     def test_wrong_report_is_refused(self):
         raw = (ROOT / "verification/f01/evidence/models/armor-mobile.glb").read_bytes()
         with self.assertRaises(ValueError):

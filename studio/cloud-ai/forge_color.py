@@ -161,6 +161,16 @@ def triposr_input(rgba_image):
 def triposr_colors(vertices, rgba_image, source, weights, resolution=128):
     """Colour field of TripoSR at the TripoSG vertices (sRGB 0..1) and the alignment report."""
     sys.path.insert(0, str(source))
+    import types
+
+    if "torchmcubes" not in sys.modules:   # CUDA-only upstream import; replaced below by skimage on CPU
+        stub = types.ModuleType("torchmcubes")
+
+        def unavailable(*_args, **_kwargs):
+            raise RuntimeError("torchmcubes is not used on CPU")
+
+        stub.marching_cubes = unavailable
+        sys.modules["torchmcubes"] = stub
     import torch
     import trimesh
     from skimage.measure import marching_cubes
