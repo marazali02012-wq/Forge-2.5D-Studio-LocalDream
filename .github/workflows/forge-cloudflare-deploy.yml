@@ -8,7 +8,7 @@ on:
       max_new_per_day:
         description: 'Compute disabled pending quota and atomic admission verification'
         type: choice
-        options: ['0']
+        options: ['0', '1']
         default: '0'
 permissions:
   contents: read

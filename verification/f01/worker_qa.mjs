@@ -238,7 +238,7 @@ await test('health: authenticated, read-only check of KV, Kaggle access and the 
   const env = environment(), k = kaggleDouble();
   assert.equal((await call(env, k, 'GET', '/v1/health', {token: ''})).status, 401);
   const view = await (await call(env, k, 'GET', '/v1/health')).json();
-  assert.deepEqual(view.kaggle, {reachable: true, paid_scaling_off: true});
+  assert.deepEqual(view.kaggle, {reachable: true, paid_scaling_off: true, cpu_admitted: true});
   assert.equal(view.kv, true);
   assert.equal(view.compute_enabled, true);
   assert.deepEqual(view.limits, {max_active: 3, max_new_per_day: 10, active: 0, today: 0});
@@ -246,7 +246,7 @@ await test('health: authenticated, read-only check of KV, Kaggle access and the 
   assert.equal(env.JOBS.map.size, 0);                                 // nothing written
   const paid = kaggleDouble({quota: {gpuQuota: {isPayToScaleEnabled: true}}});
   const closed = await (await call({...env, MAX_NEW_PER_DAY: '0'}, paid, 'GET', '/v1/health')).json();
-  assert.deepEqual(closed.kaggle, {reachable: true, paid_scaling_off: false});
+  assert.deepEqual(closed.kaggle, {reachable: true, paid_scaling_off: false, cpu_admitted: false});
   assert.equal(closed.compute_enabled, false);
 });
 
@@ -346,12 +346,24 @@ await test('unknown quota schema never enables compute', async () => {
   assert.equal(result.compute_enabled,false);
 });
 
-await test('missing paid-scaling flag fails closed', async () => {
+await test('missing paid-scaling flag: reported as not explicit, CPU-only sessions still admitted', async () => {
+  // User decision 2026-11-29 ("continue only if free"): pay-to-scale is a flag of the accelerator
+  // (GPU/TPU) quotas; this Worker only ever starts CPU sessions (enableGpu/enableTpu false), which
+  // use no accelerator quota. An omitted flag (proto3 omits false) is reported as not explicit,
+  // but no longer blocks CPU. An explicit true/null, an unreadable or unknown quota still blocks.
   const env = environment(), k = kaggleDouble({quota:{gpuQuota:{totalTimeAllowed:'108000s'}}});
   const result = await (await call(env,k,'GET','/v1/health')).json();
   assert.equal(result.kaggle.reachable,true);
   assert.equal(result.kaggle.paid_scaling_off,false);
-  assert.equal(result.compute_enabled,false);
+  assert.equal(result.kaggle.cpu_admitted,true);
+  assert.equal(result.compute_enabled,true);
+  const created = await call(env, k, 'POST', '/v1/jobs', {body: PNG});
+  assert.equal(created.status, 202);
+  for (const quota of [{gpuQuota:{totalTimeAllowed:'108000s',isPayToScaleEnabled:true}},
+    {gpuQuota:{totalTimeAllowed:'108000s'},tpuQuota:{isPayToScaleEnabled:null}}, {}]) {
+    const blocked = await call(environment(), kaggleDouble({quota}), 'POST', '/v1/jobs', {body: PNG});
+    assert.equal(blocked.status, 503, JSON.stringify(quota));
+  }
 });
 await test('upstream HTML error preserves HTTP status without exposing body', async () => {
   const env = environment(), k = {fetch: async () => new Response('<html>private upstream body</html>',{status:403})};

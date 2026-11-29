@@ -229,15 +229,21 @@ export class Kaggle {
     // A successful HTTP code alone is insufficient. Require the known GPU quota schema.
     const gpu = quotas?.gpuQuota;
     if (!gpu || typeof gpu !== 'object' || !/^\d+(?:\.\d+)?s$/.test(gpu.totalTimeAllowed || '')) {
-      return {reachable: true, off: false};
+      return {reachable: true, off: false, cpu: false};
     }
-    // An omitted GPU paid-scaling flag is not a guarantee of free execution.
-    return {reachable: true, off: gpu.isPayToScaleEnabled === false &&
-      Object.values(quotas).every(q => !q || typeof q !== 'object' || !('isPayToScaleEnabled' in q) || q.isPayToScaleEnabled === false)};
+    // off: every accelerator says false explicitly (an omitted flag is not a guarantee).
+    // cpu: no accelerator reports paid scaling as anything but false; an omitted flag is
+    // accepted for CPU sessions only. Pay-to-scale belongs to the GPU/TPU quotas and this
+    // Worker never requests an accelerator (enableGpu/enableTpu false), so a CPU session
+    // consumes no accelerator quota (user decision 2026-11-29: continue only where free).
+    const flags = Object.values(quotas).filter(q => q && typeof q === 'object' && 'isPayToScaleEnabled' in q)
+      .map(q => q.isPayToScaleEnabled);
+    return {reachable: true, off: gpu.isPayToScaleEnabled === false && flags.every(f => f === false),
+      cpu: flags.every(f => f === false)};
   }
 
   async admitCpu() {
-    return (await this.paidScaling()).off;
+    return (await this.paidScaling()).cpu === true;
   }
 
   target(slug) { return {userName: this.owner, kernelSlug: slug}; }
@@ -512,11 +518,11 @@ async function health(env, kaggle) {
     today = Number(await env.JOBS.get('day:' + new Date().toISOString().slice(0, 10)) || 0);
     kv = true;
   } catch { kv = false; }
-  const {reachable, off: paidOff, status, stage} = await kaggle.paidScaling();
+  const {reachable, off: paidOff, cpu: cpuAdmitted, status, stage} = await kaggle.paidScaling();
   const limits = {max_active: Number(env.MAX_ACTIVE || 1), max_new_per_day: Number(env.MAX_NEW_PER_DAY || 0),
     active: active.length, today};
-  return {https: true, kv, ...(env.COORDINATED === true ? {atomic_coordinator: true} : {}), kaggle: {reachable, paid_scaling_off: paidOff, ...(status ? {http_status: status} : {}), ...(stage ? {diagnostic_stage: stage} : {})}, limits,
-    compute_enabled: kv && reachable && paidOff && limits.max_new_per_day > 0};
+  return {https: true, kv, ...(env.COORDINATED === true ? {atomic_coordinator: true} : {}), kaggle: {reachable, paid_scaling_off: paidOff, cpu_admitted: cpuAdmitted === true, ...(status ? {http_status: status} : {}), ...(stage ? {diagnostic_stage: stage} : {})}, limits,
+    compute_enabled: kv && reachable && cpuAdmitted === true && limits.max_new_per_day > 0};
 }
 
 // The R70.34 editor's dialog (kaggle_jobs.js) speaks {id, status, message}; terminal

@@ -146,8 +146,11 @@ def main():
     cf, access, kaggle = (os.environ.get(k, "").strip() for k in ("CF_TOKEN", "ACCESS", "KAGGLE"))
     validate_secrets(cf, access, kaggle)
     per_day = os.environ.get("MAX_NEW_PER_DAY", "0").strip() or "0"
-    if per_day != "0":
-        stop("COMPUTE_DISABLED_PENDING_ATOMIC_ADMISSION_AND_QUOTA_ACCEPTANCE")
+    # 1 new CPU job per day at most (one at a time). Enabled after the atomic coordinator went
+    # live (46238570476) and the user's free-only decision (2026-11-29): CPU sessions only, no
+    # accelerator; explicit paid scaling or an unreadable quota still blocks in the Worker.
+    if per_day not in ("0", "1"):
+        stop("MAX_NEW_PER_DAY must be 0 or 1")
     accounts = api(cf, "accounts?per_page=50")
     if len(accounts) != 1 or not re.fullmatch("[a-f0-9]{32}", accounts[0]["id"]):
         stop("ACCOUNT_NOT_UNIQUE_OR_INVALID")
@@ -266,7 +269,9 @@ def main():
     checks.append(check("health_kv_readable", view.get("kv"), True))
     checks.append(check("health_atomic_coordinator", view.get("atomic_coordinator"), True))
     checks.append(check("health_kaggle_reachable", (view.get("kaggle") or {}).get("reachable"), True))
-    checks.append(check("health_kaggle_paid_scaling_off", (view.get("kaggle") or {}).get("paid_scaling_off"), True))
+    # Recorded, not required: Kaggle omits a false flag, so "explicitly off" is usually unknown.
+    report["paid_scaling_explicitly_off"] = (view.get("kaggle") or {}).get("paid_scaling_off")
+    checks.append(check("health_kaggle_cpu_admitted", (view.get("kaggle") or {}).get("cpu_admitted"), True))
     checks.append(check("health_limits_deployed", (view.get("limits") or {}).get("max_new_per_day"), int(per_day)))
     if per_day == "0":
         checks.append(check("daily_limit_0_refuses_valid_image_429",
