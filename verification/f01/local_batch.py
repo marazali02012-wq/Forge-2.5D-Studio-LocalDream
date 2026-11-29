@@ -63,6 +63,8 @@ def main():
         folder = out / case
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "raw.glb").write_bytes(model)
+        if report.get("engine_mask_png"):
+            (folder / "mask.png").write_bytes(report["engine_mask_png"])   # silhouette checks
         try:
             mobile = private_api_kaggle.mobile_model(model, report)
             (folder / "mobile.glb").write_bytes(mobile)

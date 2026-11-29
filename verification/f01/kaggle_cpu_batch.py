@@ -21,6 +21,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "studio/cloud-ai"))
 from kaggle_provider import Kaggle, ProviderError
 
 
+def store_report(folder, report):
+    """report.json without the in-memory images the provider attaches (PNG bytes, F01.04/F01.08).
+
+    The engine mask is kept as mask.png for silhouette checks; the engine source
+    (the cut-out photo) is not written next to the results.
+    """
+    mask = report.pop("engine_mask_png", None)
+    report.pop("engine_source_png", None)
+    if mask is not None:
+        (folder / "mask.png").write_bytes(mask)
+    (folder / "report.json").write_text(json.dumps(report, indent=1))
+
+
 def main():
     state_path, out, owner = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
     max_active = int(sys.argv[4])
@@ -76,7 +89,7 @@ def main():
                         folder = out / case
                         folder.mkdir(parents=True, exist_ok=True)
                         (folder / "model.glb").write_bytes(model)
-                        (folder / "report.json").write_text(json.dumps(report, indent=1))
+                        store_report(folder, report)
                         row.update(phase="ready", seconds=report.get("inference_seconds"))
                     elif status in ("error", "cancelled"):
                         row["phase"] = "error"

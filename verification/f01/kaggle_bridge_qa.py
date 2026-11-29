@@ -275,6 +275,18 @@ class BridgeTest(unittest.TestCase):
         _, received = provider.output("test-notebook", "id", "digest")
         self.assertEqual(received["engine_mask_png"], mask)
         self.assertEqual(received["engine_source_png"], source)      # F01.08 colour input
+        # The batch tool stores this report: the PNG bytes once crashed json.dumps hours into a run.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("kaggle_cpu_batch", Path(__file__).resolve().parent / "kaggle_cpu_batch.py")
+        batch = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(batch)
+        with tempfile.TemporaryDirectory() as temp:
+            batch.store_report(Path(temp), dict(received))
+            self.assertEqual((Path(temp) / "mask.png").read_bytes(), mask)
+            stored = json.loads((Path(temp) / "report.json").read_text())
+            self.assertEqual(stored["mask_sha256"], sha(mask))
+            self.assertFalse({"engine_mask_png", "engine_source_png"} & set(stored))
+            self.assertEqual(sorted(p.name for p in Path(temp).iterdir()), ["mask.png", "report.json"])
         files["mask.png"] = mask[:-1] + b"x"                     # tampered mask
         with self.assertRaises(ValueError):
             provider.output("test-notebook", "id", "digest")
