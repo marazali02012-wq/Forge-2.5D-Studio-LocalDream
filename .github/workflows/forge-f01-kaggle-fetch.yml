@@ -1,6 +1,6 @@
 name: F01.10 Kaggle CPU outputs (read-only fetch)
 # Reads the status of the three F01.10 Kaggle CPU sessions started from this session's
-# batch and downloads their verified outputs. Never submits, never starts compute.
+# batch and of the Cloudflare live job (Degas horse, rejected 2026-11-29), and downloads their verified outputs. Never submits, never starts compute.
 on:
   push:
     branches: [forge-f01-sol-continuation]
@@ -30,7 +30,8 @@ jobs:
           python verification/f01/kaggle_fetch_outputs.py f0110-kaggle \
             11-child=76d2368bf7d46ffe9cd3a056b38e34762f179d0a90f9fd502f32ea1ded28d411 \
             12-dog=c00d904507022778d97f0fd6c755d4586f89054c8d3ef41f216e9ac264d147df \
-            16-still-life=43caa76ecbe8f15ea821927df11c9e8f53b6ae79f943a1b26428e9acfdde553d
+            16-still-life=43caa76ecbe8f15ea821927df11c9e8f53b6ae79f943a1b26428e9acfdde553d \
+            cf-degas-horse=327f9e1ba7bc00635809befec94f1bfae0f2ac8bacff1e228c73b55d67a092c4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
