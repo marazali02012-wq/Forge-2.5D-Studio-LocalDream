@@ -34,6 +34,13 @@ def lift_points(vertices, faces, mask, keypoints, pitch=0., min_score=.5):
     valid = np.abs(det) > 1e-10
     safe = np.where(valid, det, 1.)
     eps = max(np.ptp(v, axis=0).max()*1e-6, 1e-12)
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    edges = np.concatenate((f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]))
+    graph = coo_matrix((np.ones(len(edges)), (edges[:, 0], edges[:, 1])),
+                       shape=(len(v), len(v))).tocsr()
+    _, components = connected_components(graph, directed=False)
+    face_components = components[f[:, 0]]
     results = []
     for x, y, score in k:
         row = {'score':float(score), 'position':None, 'status':'low_confidence'}
@@ -52,7 +59,7 @@ def lift_points(vertices, faces, mask, keypoints, pitch=0., min_score=.5):
         distinct = z[np.r_[True, np.diff(z)>eps]] if len(z) else z
         row['surface_hits'] = int(len(distinct))
         # Multiple disjoint surfaces/occlusions and open meshes are ambiguous.
-        if len(distinct) != 2:
+        if len(distinct) != 2 or len(np.unique(face_components[hits])) != 1:
             row['status'] = 'ambiguous_depth'; continue
         depth = float(np.mean(distinct))
         wx = (x-cx)/scale+(lo[0]+hi[0])/2
