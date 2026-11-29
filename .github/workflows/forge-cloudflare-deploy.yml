@@ -19,6 +19,9 @@ jobs:
           persist-credentials: false
       - name: Existing Worker regression tests
         run: |
+          python3 -m venv /tmp/forge-test-venv
+          source /tmp/forge-test-venv/bin/activate
+          python -m pip install 'numpy==2.2.6' 'Pillow==11.3.0'
           python studio/cloud-ai/worker/bundle_kernel.py --check
           node verification/f01/worker_qa.mjs
       - name: Deploy protected staging API with compute disabled
