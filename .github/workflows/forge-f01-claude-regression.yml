@@ -115,6 +115,10 @@ jobs:
         run: python verification/f01/openmesh_lod_qa.py -v
       - name: Server conversion (private_api_kaggle.mobile_model) without MeshLib or PyMeshFix
         run: python verification/f01/mobile_model_qa.py -v
+      - name: F01.03 silhouette metric and F01.04 orientation on real HARD10 models
+        run: |
+          python verification/f01/silhouette_qa.py -v
+          python verification/f01/orient_qa.py -v
   worker-proxy:
     name: Cloudflare Worker proxy (CPU only, durable jobs, verified output)
     runs-on: ubuntu-24.04

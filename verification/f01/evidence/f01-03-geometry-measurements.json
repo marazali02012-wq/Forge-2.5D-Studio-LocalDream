@@ -1,0 +1,157 @@
+{
+ "subtask": "F01.03 measurements on the delivered HARD10 mobile models (+ hamburger cut-out)",
+ "date": "2026-11-29",
+ "silhouette": "forge_orient.side_scores: orthographic silhouette of each horizontal side, camera pitch 0-40 deg, aspect kept, scaled to the engine mask's height; IoU with the engine mask. Earlier pose numbers measured before the pitch-sign fix are void.",
+ "models": {
+  "armor": {
+   "triangles": 58498,
+   "vertices": 29245,
+   "watertight": true,
+   "parts": 3,
+   "volume_over_bbox": 0.202,
+   "side_silhouette_iou": {
+    "front": 0.8939,
+    "left": 0.5546,
+    "back": 0.8641,
+    "right": 0.5759
+   },
+   "photographed_side": "front",
+   "quarter_turns": 0
+  },
+  "bicycle": {
+   "triangles": 58406,
+   "vertices": 29283,
+   "watertight": true,
+   "parts": 118,
+   "volume_over_bbox": 0.0199,
+   "side_silhouette_iou": {
+    "front": 0.5999,
+    "left": 0.0939,
+    "back": 0.2545,
+    "right": 0.1255
+   },
+   "photographed_side": "front",
+   "quarter_turns": 0
+  },
+  "cafe": {
+   "triangles": 58872,
+   "vertices": 29940,
+   "watertight": true,
+   "parts": 483,
+   "volume_over_bbox": 0.0142,
+   "side_silhouette_iou": {
+    "front": 0.808,
+    "left": 0.2824,
+    "back": 0.3452,
+    "right": 0.6319
+   },
+   "photographed_side": "front",
+   "quarter_turns": 0
+  },
+  "chair": {
+   "triangles": 58510,
+   "vertices": 29345,
+   "watertight": true,
+   "parts": 192,
+   "volume_over_bbox": 0.1137,
+   "side_silhouette_iou": {
+    "front": 0.8731,
+    "left": 0.5662,
+    "back": 0.7163,
+    "right": 0.5665
+   },
+   "photographed_side": "front",
+   "quarter_turns": 0
+  },
+  "clock": {
+   "triangles": 58494,
+   "vertices": 29213,
+   "watertight": true,
+   "parts": 6,
+   "volume_over_bbox": 0.1037,
+   "side_silhouette_iou": {
+    "front": 0.4907,
+    "left": 0.7767,
+    "back": 0.5341,
+    "right": 0.6435
+   },
+   "photographed_side": "left",
+   "quarter_turns": 1
+  },
+  "dragon": {
+   "triangles": 58496,
+   "vertices": 29264,
+   "watertight": true,
+   "parts": 10,
+   "volume_over_bbox": 0.1224,
+   "side_silhouette_iou": {
+    "front": 0.6916,
+    "left": 0.2968,
+    "back": 0.4597,
+    "right": 0.2975
+   },
+   "photographed_side": "front",
+   "quarter_turns": 0
+  },
+  "market": {
+   "triangles": 58536,
+   "vertices": 29130,
+   "watertight": true,
+   "parts": 138,
+   "volume_over_bbox": 0.0247,
+   "side_silhouette_iou": {
+    "front": 0.8613,
+    "left": 0.2343,
+    "back": 0.1867,
+    "right": 0.4752
+   },
+   "photographed_side": "front",
+   "quarter_turns": 0
+  },
+  "peacock": {
+   "triangles": 58490,
+   "vertices": 29215,
+   "watertight": true,
+   "parts": 97,
+   "volume_over_bbox": 0.0156,
+   "side_silhouette_iou": {
+    "front": 0.8608,
+    "left": 0.2042,
+    "back": 0.7724,
+    "right": 0.1835
+   },
+   "photographed_side": "front",
+   "quarter_turns": 0
+  },
+  "portal": {
+   "triangles": 58946,
+   "vertices": 29291,
+   "watertight": true,
+   "parts": 247,
+   "volume_over_bbox": 0.0387,
+   "side_silhouette_iou": {
+    "front": 0.8497,
+    "left": 0.5253,
+    "back": 0.5203,
+    "right": 0.5421
+   },
+   "photographed_side": "front",
+   "quarter_turns": 0
+  },
+  "hamburger": {
+   "triangles": 58486,
+   "vertices": 29303,
+   "watertight": true,
+   "parts": 41,
+   "volume_over_bbox": 0.1941,
+   "side_silhouette_iou": {
+    "front": 0.849,
+    "left": 0.8498,
+    "back": 0.8407,
+    "right": 0.855
+   },
+   "photographed_side": "front",
+   "quarter_turns": 0
+  }
+ }
+}

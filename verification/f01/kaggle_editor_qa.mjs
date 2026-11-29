@@ -131,6 +131,14 @@ try {
   await page.screenshot({path: evidence + '/queued.png'});
   await page.waitForFunction(() => $('forgeKaggleStatus').textContent.includes('modeli üretiyor'));
   await page.waitForFunction(n => parts[0]?.type === 'aiMesh' && parts[0].geometry.i.length === n * 3, count);
+  // F01.04 scale and centre: the editor normalises every model the same way (longest side 2, box centred).
+  const box = await page.evaluate(() => {
+    const v = parts[0].geometry.v, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < v.length; i++) { lo[i % 3] = Math.min(lo[i % 3], v[i]); hi[i % 3] = Math.max(hi[i % 3], v[i]); }
+    return {size: Math.max(...hi.map((x, k) => x - lo[k])), centre: hi.map((x, k) => (x + lo[k]) / 2)};
+  });
+  assert(Math.abs(box.size - 2) < 1e-4, 'model is not normalised to size 2: ' + box.size);
+  assert(box.centre.every(c => Math.abs(c) < 1e-4), 'model is not centred: ' + box.centre);
   for (const [angle, radians] of Object.entries({
     front: 0, back: Math.PI, right: Math.PI / 2, left: -Math.PI / 2, diagonal: Math.PI / 4,
   })) {
@@ -153,7 +161,7 @@ try {
   assert.deepEqual(calls, ['/v1/kaggle-jobs', '/v1/kaggle-jobs']);   // rejected, then accepted
   assert.deepEqual(issues, []);
   console.log(JSON.stringify({provider: 'local test double', rejectedTooSmall: true, renderedTriangles: count,
-    angles: 5, dialogSizes: 3, translationEdited: true, KhronosErrors: 0, KhronosWarnings: 0, jsErrors: issues.length}));
+    angles: 5, dialogSizes: 3, normalisedSize: 2, centred: true, translationEdited: true, KhronosErrors: 0, KhronosWarnings: 0, jsErrors: issues.length}));
 } finally {
   await browser?.close();
   fixture.kill();

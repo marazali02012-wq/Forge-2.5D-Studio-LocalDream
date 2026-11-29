@@ -70,7 +70,9 @@ class LocalProviderTest(unittest.TestCase):
 
     def jobs(self):
         provider = LocalTripoSG(self.work, self.stub, "/nonexistent-src", "/nonexistent-weights")
-        return Jobs(self.state, provider, lambda model, report: model, LOCAL_STATUS), provider
+        self.reports = []
+        return Jobs(self.state, provider, lambda model, report: (self.reports.append(report), model)[1],
+                    LOCAL_STATUS), provider
 
     def run_until(self, jobs, job, states, limit=15):
         deadline = time.time() + limit
@@ -102,6 +104,11 @@ class LocalProviderTest(unittest.TestCase):
         self.assertFalse((folder / "rgba.png").exists())
         self.assertEqual(struct.unpack_from("<4sII", restarted.model(job))[:2], (b"glTF", 2))
         self.assertEqual(oct(self.work.stat().st_mode & 0o777), "0o700")
+        # F01.04: the engine silhouette reaches the converter (the stub's cut-out is the opaque input).
+        from PIL import Image
+        mask = Image.open(io.BytesIO(self.reports[-1]["engine_mask_png"]))
+        self.assertEqual((mask.mode, mask.size), ("1", (128, 128)))
+        self.assertTrue(all(mask.getdata()))
         # Same image again: no new process, same verified model.
         self.assertEqual(restarted.add(raw, "png"), job)
         restarted.tick()
