@@ -39,7 +39,7 @@ assert shutil.disk_usage(base).free > 14 * 2**30, "14 GiB free disk required"
 forge = base / "forge"
 forge.mkdir(exist_ok=True)
 for name, source in FORGE_FILES.items():  # noqa: F821 - prepended by the server
-    assert name in ("forge_image.py", "forge_mask.py", "forge_orient.py", "triposg_cpu.py", "triposg_openmesh_lod.py", "triposg_permissive_lod.py",
+    assert name in ("forge_color.py", "forge_image.py", "forge_mask.py", "forge_orient.py", "triposg_cpu.py", "triposg_openmesh_lod.py", "triposg_permissive_lod.py",
                     "openmvs_mobile_lod.py", "khronos_check.mjs")
     if name.endswith(".py"):
         compile(source, name, "exec")
@@ -143,6 +143,36 @@ if mobile["gate_passed"] and (lod_dir / "candidate.glb").exists():
     except Exception as error:  # noqa: BLE001 - reported, never hidden; no mobile model then
         (out / "mobile.glb").unlink(missing_ok=True)
         mobile.update(gate_passed=False, error="orientation: " + type(error).__name__)
+if mobile["gate_passed"] and (out / "mobile.glb").exists():
+    # F01.08: colour (photo on the photographed side, TripoSR's colour field elsewhere; MIT,
+    # pinned source and weights). On any failure the valid uncoloured model stays and the
+    # reason is reported; nothing is invented.
+    try:
+        tsr_src, tsr_weights = base / "triposr", base / "triposr-weights"
+        if not tsr_src.exists():
+            run(["git", "clone", "https://github.com/VAST-AI-Research/TripoSR.git", tsr_src])
+        run(["git", "-C", tsr_src, "checkout", "--detach", "107cefdc244c39106fa830359024f6a2f1c78871"])
+        run([py, "-m", "pip", "install", "imageio==2.36.0", "rembg[cpu]==2.0.61", "onnxruntime==1.20.1"])
+        run([py, "-c", "import sys; from huggingface_hub import hf_hub_download as get; "
+             "[get('stabilityai/TripoSR', f, revision='5b521936b01fbe1890f6f9baed0254ab6351c04a', local_dir=sys.argv[1]) "
+             "for f in ('config.yaml', 'model.ckpt')]", tsr_weights])
+        colored = subprocess.run([str(py), str(forge / "forge_color.py"), str(out / "mobile.glb"), str(base / "rgba.png"),
+                                  str(base / "mobile.color.glb"), "--triposr-src", str(tsr_src),
+                                  "--triposr-weights", str(tsr_weights), "--pitch", str(mobile["orientation"]["pitch"])],
+                                 cwd=forge, env=env, capture_output=True, text=True, timeout=1800)
+        mobile["color"] = json.loads(colored.stdout.strip().splitlines()[-1])
+        if colored.returncode != 0:
+            raise ValueError("colour step failed")
+        final = subprocess.run([str(pathlib.Path(node_dir) / "node"), str(forge / "khronos_check.mjs"),
+                                str(base / "mobile.color.glb")], cwd=forge, env=env, capture_output=True, text=True)
+        checked = json.loads(final.stdout.strip().splitlines()[-1])
+        if (checked.get("errors"), checked.get("warnings")) != (0, 0) or (base / "mobile.color.glb").stat().st_size > 8_000_000:
+            raise ValueError("coloured model failed validation")
+        shutil.copyfile(base / "mobile.color.glb", out / "mobile.glb")
+        mobile["khronos"] = checked
+        mobile["color"]["applied"] = True
+    except Exception as error:  # noqa: BLE001 - reported, never hidden; the uncoloured model stays
+        mobile.setdefault("color", {}).update(applied=False, error=type(error).__name__)
 if mobile["gate_passed"] and (out / "mobile.glb").exists():
     mobile["glb_sha256"] = hashlib.sha256((out / "mobile.glb").read_bytes()).hexdigest()
     mobile["glb_bytes"] = (out / "mobile.glb").stat().st_size

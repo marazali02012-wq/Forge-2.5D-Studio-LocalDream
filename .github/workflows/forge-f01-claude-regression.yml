@@ -136,3 +136,32 @@ jobs:
         run: python studio/cloud-ai/worker/bundle_kernel.py --check
       - name: Worker against an in-memory KV and a local Kaggle double
         run: node verification/f01/worker_qa.mjs
+  colour:
+    name: F01.08 colour on real models (TripoSR colour field + photo side)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pinned TripoSR source, weights and CPU dependencies
+        run: |
+          git init /tmp/triposr
+          git -C /tmp/triposr fetch --depth 1 https://github.com/VAST-AI-Research/TripoSR.git 107cefdc244c39106fa830359024f6a2f1c78871
+          git -C /tmp/triposr checkout FETCH_HEAD
+          pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy==1.26.4 scipy==1.13.1 Pillow==10.4.0 trimesh==4.5.3 vtk==9.3.1 openmesh==1.2.1 scikit-image==0.24.0 omegaconf==2.3.0 einops==0.8.1 transformers==4.49.0 huggingface-hub==0.28.1 imageio==2.36.0 'rembg[cpu]==2.0.61' onnxruntime==1.20.1 numba==0.60.0 opencv-python-headless==4.10.0.84
+          python -c "from huggingface_hub import hf_hub_download as get; [get('stabilityai/TripoSR', f, revision='5b521936b01fbe1890f6f9baed0254ab6351c04a', local_dir='/tmp/triposr-weights') for f in ('config.yaml', 'model.ckpt')]"
+      - run: npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+      - name: Colour writer, projection, alignment; server delivery with the real colour field (required)
+        env:
+          FORGE_TRIPOSR_SOURCE: /tmp/triposr
+          FORGE_TRIPOSR_WEIGHTS: /tmp/triposr-weights
+          FORGE_REQUIRE_TRIPOSR: '1'
+        run: |
+          python verification/f01/vertex_color_qa.py -v
+          python verification/f01/mobile_model_qa.py -v

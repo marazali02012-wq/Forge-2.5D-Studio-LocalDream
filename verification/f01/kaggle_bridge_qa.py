@@ -326,12 +326,15 @@ class BridgeTest(unittest.TestCase):
         namespace = {}
         exec(payload["text"].split('"""F01 private Kaggle CPU session', 1)[0], namespace)
         root = Path(__file__).resolve().parents[2] / "studio/cloud-ai"
-        for name in ("forge_image.py", "forge_mask.py", "forge_orient.py", "triposg_cpu.py"):
+        for name in ("forge_color.py", "forge_image.py", "forge_mask.py", "forge_orient.py", "triposg_cpu.py"):
             self.assertEqual(namespace["FORGE_FILES"][name], (root / name).read_text())
         self.assertIn('forge / "forge_image.py", inputs[0], out / "source.png"', payload["text"])
         # F01.04: the session ships the engine mask and orients the mobile model before delivery.
         self.assertIn('mask_sha256=sha(out / "mask.png")', payload["text"])
         self.assertIn('str(forge / "forge_orient.py"), str(lod_dir / "candidate.glb")', payload["text"])
+        # F01.08: the session colours the oriented mobile model with pinned TripoSR source and weights.
+        self.assertIn('str(forge / "forge_color.py"), str(out / "mobile.glb")', payload["text"])
+        self.assertIn("107cefdc244c39106fa830359024f6a2f1c78871", payload["text"])
         # The session also builds the gated mobile GLB with the permissive LOD.
         lod = Path(__file__).resolve().parent
         for name in ("triposg_openmesh_lod.py", "triposg_permissive_lod.py", "openmvs_mobile_lod.py", "khronos_check.mjs"):

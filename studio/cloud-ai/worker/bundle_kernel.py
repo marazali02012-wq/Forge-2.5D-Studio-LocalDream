@@ -13,7 +13,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 CLOUD = HERE.parent
 LOD = CLOUD.parent.parent / "verification/f01"
-FILES = {name: CLOUD / name for name in ("forge_image.py", "forge_mask.py", "forge_orient.py", "triposg_cpu.py")}
+FILES = {name: CLOUD / name for name in ("forge_color.py", "forge_image.py", "forge_mask.py", "forge_orient.py", "triposg_cpu.py")}
 FILES.update({name: LOD / name for name in (
     "triposg_openmesh_lod.py", "triposg_permissive_lod.py", "openmvs_mobile_lod.py", "khronos_check.mjs")})
 

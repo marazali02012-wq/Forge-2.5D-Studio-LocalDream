@@ -1,0 +1,46 @@
+{
+ "subtask": "F01.08 colour on real models",
+ "date": "2026-11-29",
+ "method": "forge_color: photo colours on the vertices the photo shows (oriented model, camera pitch from forge_orient, far-to-near ID buffer), TripoSR colour field (MIT, 107cefdc, weights 5b521936) on the rest after aligning the TripoSG mobile model into TripoSR's space (box + ICP with scale). Stored linear, 16-bit COLOR_0.",
+ "hold_out": "On the photographed side the TripoSR colour field is compared with the photo (CIE76 dE): a measure of how plausible the field's colours are where nothing is visible. Grey clay = the uncoloured model.",
+ "results": {
+  "hamburger": {
+   "seen_vertices": 8112,
+   "triposr_dE_median": 29.82,
+   "triposr_dE_p90": 61.54,
+   "grey_clay_dE_median": 59.22,
+   "triposr_vertices": 13560,
+   "align_residual": 0.01134,
+   "align_ok": true
+  },
+  "armor": {
+   "seen_vertices": 10368,
+   "triposr_dE_median": 14.81,
+   "triposr_dE_p90": 45.75,
+   "grey_clay_dE_median": 50.96,
+   "triposr_vertices": 5158,
+   "align_residual": 0.00831,
+   "align_ok": true
+  },
+  "chair": {
+   "seen_vertices": 6401,
+   "triposr_dE_median": 26.4,
+   "triposr_dE_p90": 46.81,
+   "grey_clay_dE_median": 67.61,
+   "triposr_vertices": 10680,
+   "align_residual": 0.01442,
+   "align_ok": true
+  }
+ },
+ "glb": {
+  "hamburger_bytes": 1640768,
+  "armor_bytes": 1639060,
+  "chair_bytes": 1642384,
+  "khronos": "0 errors / 0 warnings (hamburger, chair checked; all three via the server test)"
+ },
+ "seconds_cpu": {
+  "hamburger": 20.0,
+  "armor": 12.0,
+  "chair": 11.5
+ }
+}
