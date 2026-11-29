@@ -1,0 +1,66 @@
+name: Forge Kaggle token read-only recheck
+on:
+  push:
+    branches: [forge-cloudflare-connection-lab]
+    paths: ['.github/workflows/forge-kaggle-token-recheck.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    environment: forge-kaggle
+    timeout-minutes: 2
+    steps:
+      - name: Read quota directly and compare with live Worker
+        env:
+          KAGGLE: ${{ secrets.KAGGLE_API_TOKEN }}
+          ACCESS: ${{ secrets.FORGE_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request, urllib.error
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          key = os.environ.get("KAGGLE", "")
+          access = os.environ.get("ACCESS", "")
+          if not re.fullmatch(r"KGAT_[!-~]+", key):
+              raise SystemExit("KAGGLE_TOKEN_FORMAT_INVALID")
+          print("KAGGLE_TOKEN_FORMAT_OK")
+          def probe(label, url, token, data=None, agent="ForgeStudioDiagnostics/1.0"):
+              headers = {"Authorization": "Bearer "+token, "Accept": "application/json", "User-Agent": agent}
+              if data is not None: headers["Content-Type"] = "application/json"
+              try:
+                  with opener.open(urllib.request.Request(url,data=data,headers=headers),timeout=15) as res:
+                      status, body = res.status, res.read(262144)
+              except urllib.error.HTTPError as err:
+                  status, body = err.code, err.read(65536)
+              except (OSError, TimeoutError) as err:
+                  print(json.dumps({"probe":label,"network_error":type(err).__name__}))
+                  return False
+              result={"probe":label,"status":status}
+              try: obj=json.loads(body)
+              except (ValueError, UnicodeError): obj=None
+              result["json_object"]=isinstance(obj,dict)
+              if isinstance(obj,dict) and status==200:
+                  if label=="worker":
+                      for k,v in (obj.get("kaggle") or {}).items():
+                          if k in ("reachable","paid_scaling_off") and type(v) is bool: result[k]=v
+                      if type(obj.get("compute_enabled")) is bool: result["compute_enabled"]=obj["compute_enabled"]
+                  else:
+                      result["api_error"]=bool(obj.get("error") or obj.get("errorMessage"))
+                      for k in ("gpuQuota","tpuQuota","cpuQuota"):
+                          q=obj.get(k)
+                          if isinstance(q,dict):
+                              flag=q.get("isPayToScaleEnabled")
+                              result[k]={"paid_scaling":flag if type(flag) is bool else "not_explicit",
+                                         "quota_reported":bool(q)}
+              print(json.dumps(result))
+              return status==200 and isinstance(obj,dict) and not obj.get("error") and not obj.get("errorMessage")
+          url="https://api.kaggle.com/v1/kernels.KernelsApiService/GetAcceleratorQuotaStatistics"
+          ok=probe("direct_kaggle",url,key,b"{}")
+          if re.fullmatch(r"[A-Za-z0-9._~-]{32,256}",access):
+              probe("worker","https://forge-f01-proxy.forge-8ebdafe353b8.workers.dev/v1/health",access)
+          if not ok: raise SystemExit("DIRECT_KAGGLE_QUERY_FAILED")
+          PY
