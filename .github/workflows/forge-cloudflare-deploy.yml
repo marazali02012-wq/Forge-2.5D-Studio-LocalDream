@@ -40,7 +40,7 @@ jobs:
               def redirect_request(self,*a,**k): return None
           op=urllib.request.build_opener(NoRedirect())
           root="https://api.cloudflare.com/client/v4/"
-          def api(path,method="GET",body=None,ctype="application/json"):
+          def api(path,method="GET",body=None,ctype="application/json",missing_subdomain=False):
               if isinstance(body,dict): body=json.dumps(body).encode()
               req=urllib.request.Request(root+path, data=body, method=method, headers={"Authorization":"Bearer "+cf,"Content-Type":ctype})
               try:
@@ -48,6 +48,9 @@ jobs:
               except urllib.error.HTTPError as e:
                   try: codes=[x.get("code") for x in json.load(e).get("errors",[]) if isinstance(x,dict)]
                   except Exception: codes=[]
+                  if missing_subdomain and method=="GET" and path.endswith("/workers/subdomain") and e.code==404 and 10007 in codes:
+                      print("DEPLOY: ACCOUNT_SUBDOMAIN_NOT_REGISTERED",flush=True)
+                      return {}
                   raise SystemExit(f"DEPLOY: {method} HTTP {e.code}; codes={codes}; response hidden")
               if data.get("success") is not True: raise SystemExit("DEPLOY: CF_REJECTED")
               return data["result"]
@@ -74,7 +77,7 @@ jobs:
           name="forge-f01-proxy"
           scripts=api(base+"workers/scripts")
           if any(x.get("id")==name for x in scripts): raise SystemExit("DEPLOY: EXISTING_WORKER_NOT_OVERWRITTEN")
-          sub=api(base+"workers/subdomain").get("subdomain","")
+          sub=api(base+"workers/subdomain",missing_subdomain=True).get("subdomain","")
           if not sub:
               sub="forge-"+hashlib.sha256(aid.encode()).hexdigest()[:12]
               sub=api(base+"workers/subdomain","PUT",{"subdomain":sub}).get("subdomain","")
