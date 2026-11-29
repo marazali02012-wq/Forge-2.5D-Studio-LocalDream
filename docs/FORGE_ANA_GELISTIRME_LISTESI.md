@@ -384,3 +384,6 @@ Doğrulanmış tamamlanan: 9/14 (F01.01–F01.09; F01.09 fiziksel telefonla, di�
     - (b) Mobil teslimde küçük gerçek boşlukları kapatmak: görsel kayıp, tuş aralıkları dolar.
     - (c) Sapma kapısını gevşetmek: kalite düşer, kural gereği önerilmiyor.
   - Daktilo teslimi yok, kategori açık.
+- 2026-11-30 00:35 TSİ — **Kullanıcı kararları (F01.10):**
+  - (1) **Daktilo:** çok parçalı ve yüksek cinsli modeller için "yüksek ayrıntı" teslimi (yaklaşık 85–100 bin üçgen). Mobil 60 bin kapısı diğer modeller için aynen kalır. Kalan kesişmeler çözülecek, telefon FPS'i ayrıca ölçülecek.
+  - (2) **Çizim:** dokunuşla seçim desteklenecek. Otomatik maske kâğıt/çerçeve seçerse kullanıcı figüre dokunur, SAM2 kesiti çıkarır; editör ve sunucuya F01.10 içinde eklenip test edilecek.

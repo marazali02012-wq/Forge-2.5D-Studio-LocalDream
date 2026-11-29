@@ -86,15 +86,20 @@ def mobile_model(raw, report):
         output = Path(temp) / "lod"
         # Private research only. Never install dependencies during a request.
         subprocess.run(
-            [sys.executable, str(QA), str(source), str(output)],
+            # auto: the mobile profile first; the high-detail profile (user decision 2026-11-30) only
+            # when the mobile size limit is the sole failed gate.
+            [sys.executable, str(QA), str(source), str(output), "--profile", "auto"],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
             # Same limit as the Kaggle session's LOD step (3600 s): the F01.10 typewriter's raw model
             # (2.7 M faces, 424 parts) needed 335 s just to reach its gate decision; 300 s cut it off.
             stderr=subprocess.DEVNULL, timeout=3600, check=True,
             env={key: value for key, value in os.environ.items() if not key.endswith(("_KEY", "_TOKEN"))},
         )
-        if json.loads((output / "report.json").read_text()).get("candidate_gate_passed") is not True:
+        lod = json.loads((output / "report.json").read_text())
+        if lod.get("candidate_gate_passed") is not True:
             raise ValueError("Mobile geometry gate rejected model")
+        report["lod_profile"] = lod.get("profile")
+        report["lod_triangles"] = lod.get("triangles")
         model = output / "candidate.glb"
         if not 28 <= model.stat().st_size <= 8_000_000:
             raise ValueError("Mobile model size exceeded")

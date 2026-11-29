@@ -129,6 +129,80 @@ class PartBudget(unittest.TestCase):
             lod.allocate(counts, int(np.minimum(counts, 48).sum()) - 1)
 
 
+class Profiles(unittest.TestCase):
+    """User decision 2026-11-30 (F01.10 typewriter): many-part, high-genus models get a separate
+    high-detail delivery; the mobile limits stay exactly as they were."""
+
+    def test_mobile_limits_unchanged_and_high_only_raises_the_triangle_limits(self):
+        self.assertEqual(lod.PROFILES["mobile"], {"triangles": 60000, "vertices": 30000, "bytes": 8_000_000, "budget": 58500})
+        high = lod.PROFILES["high"]
+        self.assertGreater(high["triangles"], 60000)
+        self.assertEqual(high["bytes"], 8_000_000)
+        self.assertLess(high["budget"], high["triangles"])
+
+    def test_same_model_is_reduced_for_mobile_and_kept_whole_for_high(self):
+        mesh = trimesh.creation.icosphere(subdivisions=6)      # 81,920 triangles, 40,962 vertices
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "raw.glb"
+            mesh.export(source)
+            reports = {}
+            for profile in ("mobile", "high"):
+                out = Path(temp) / profile
+                run = subprocess.run([sys.executable, str(HERE / "triposg_openmesh_lod.py"), str(source), str(out),
+                                      "--profile", profile], capture_output=True, text=True, timeout=600)
+                self.assertEqual(run.returncode, 0, run.stderr[-2000:])
+                reports[profile] = json.loads((out / "report.json").read_text())
+                self.assertTrue(reports[profile]["candidate_gate_passed"], reports[profile]["gates"])
+                self.assertEqual(reports[profile]["profile"], profile)
+                self.assertTrue(reports[profile]["gates"][f"{profile}_budget"])
+            self.assertLessEqual(reports["mobile"]["triangles"], 60000)
+            self.assertEqual(reports["high"]["triangles"], 81920)
+
+    def run_auto(self, mesh, temp):
+        source = Path(temp) / "raw.glb"
+        mesh.export(source)
+        out = Path(temp) / "auto"
+        run = subprocess.run([sys.executable, str(HERE / "triposg_openmesh_lod.py"), str(source), str(out),
+                              "--profile", "auto"], capture_output=True, text=True, timeout=1800)
+        return run, json.loads((out / "report.json").read_text()), out
+
+    def test_auto_keeps_mobile_when_mobile_passes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            run, report, out = self.run_auto(trimesh.creation.icosphere(subdivisions=6), temp)
+            self.assertEqual(run.returncode, 0, run.stderr[-2000:])
+            self.assertEqual(report["profile"], "mobile")
+            self.assertTrue((out / "candidate.glb").exists())
+
+    def test_auto_falls_back_to_high_only_when_the_mobile_budget_alone_fails(self):
+        # 1,300 closed parts need 62,400 triangles at the 48-per-part floor: no mobile split exists,
+        # nothing else is wrong with the model, so the high-detail delivery takes it whole.
+        spheres = []
+        for i in range(1300):
+            s = trimesh.creation.icosphere(subdivisions=1, radius=0.3)
+            s.apply_translation([(i % 40) * 1.0, (i // 40) * 1.0, 0.0])
+            spheres.append(s)
+        with tempfile.TemporaryDirectory() as temp:
+            run, report, out = self.run_auto(trimesh.util.concatenate(spheres), temp)
+            self.assertEqual(run.returncode, 0, run.stderr[-2000:])
+            self.assertEqual(report["profile"], "high")
+            self.assertTrue(report["candidate_gate_passed"], report["gates"])
+            self.assertEqual(report["mobile_attempt"]["failed_gates"], ["part_budget_feasible"])
+            self.assertTrue((out / "candidate.glb").exists())
+
+    def test_auto_does_not_fall_back_when_a_quality_gate_fails(self):
+        # Non-manifold raw: rejected for its topology, never retried as high detail.
+        a, b = trimesh.creation.box(), trimesh.creation.box()
+        b.apply_translation([1.0, 1.0, 0.0])
+        mesh = trimesh.util.concatenate([a, b])
+        mesh.merge_vertices()
+        with tempfile.TemporaryDirectory() as temp:
+            run, report, out = self.run_auto(mesh, temp)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertFalse(report["candidate_gate_passed"])
+            self.assertEqual(report["profile"], "mobile")
+            self.assertFalse((out / "candidate.glb").exists())
+
+
 class FullGate(unittest.TestCase):
     def test_real_triposg_armor_passes_every_gate(self):
         source = HERE / "evidence/models/armor-mobile.glb"

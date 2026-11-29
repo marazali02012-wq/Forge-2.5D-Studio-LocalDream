@@ -121,13 +121,14 @@ try:
     npm = pathlib.Path(node_dir).parent / "lib/node_modules/npm/bin/npm-cli.js"
     run([pathlib.Path(node_dir) / "node", npm, "install", "--no-save", "--ignore-scripts", "gltf-validator@2.0.0-dev.3.10"],
         cwd=forge, timeout=900)
-    subprocess.run([str(py), str(forge / "triposg_openmesh_lod.py"), str(out / "model.glb"), str(lod_dir)],
+    # auto: mobile first, high detail only when the mobile size limit alone fails (user decision 2026-11-30).
+    subprocess.run([str(py), str(forge / "triposg_openmesh_lod.py"), str(out / "model.glb"), str(lod_dir), "--profile", "auto"],
                    cwd=forge, env=env, timeout=3600)
     lod = json.loads((lod_dir / "report.json").read_text())
 except Exception as error:  # noqa: BLE001 - reported, never hidden
     lod = {"candidate_gate_passed": False, "error": type(error).__name__}
 mobile = {"gate_passed": lod.get("candidate_gate_passed") is True, "gates": lod.get("gates"),
-          "error": lod.get("error"), "method": lod.get("method")}
+          "error": lod.get("error"), "method": lod.get("method"), "profile": lod.get("profile")}
 for key in ("triangles", "vertices", "bytes", "vertex_samples", "surface_samples", "area_change_pct",
             "intersecting_pairs_without_shared_vertices", "khronos"):
     mobile[key] = lod.get(key)
