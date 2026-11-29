@@ -1,0 +1,28 @@
+{
+  "space": "microsoft/TRELLIS.2",
+  "refusal": "zerogpu_quota",
+  "error": "AppError: You have exceeded your free ZeroGPU quota (120s requested vs. 134s left). Try again in 8:08:06. Subscribe to Hugging Face PRO to get 25 min of ZeroGPU quota a day - https://huggingface.co/subscribe/pro?from=ZeroGPU",
+  "generation_seconds": null,
+  "stages_seconds": {
+    "connect": 0.8,
+    "start_session": 0.4,
+    "preprocess_image": 2.8,
+    "image_to_3d": 0.8
+  },
+  "glb_bytes": null,
+  "glb_sha256": null,
+  "glb": null,
+  "editor_mesh": null,
+  "editor_import": null,
+  "editor_colour": null,
+  "criteria": {
+    "real_glb_generated_this_run": false,
+    "raw_glb_khronos_errors": null,
+    "raw_glb_khronos_warnings": null,
+    "editor_model_within_budget": false,
+    "editor_model_khronos_clean": false,
+    "editor_import_ok": false,
+    "editor_export_keeps_colours": false
+  },
+  "chain_passed": false
+}

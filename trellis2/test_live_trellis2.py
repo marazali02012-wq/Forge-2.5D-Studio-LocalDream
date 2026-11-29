@@ -119,6 +119,11 @@ def main() -> int:
         report["refusal"] = ("zerogpu_quota" if "quota" in lowered else "queue" if "queue" in lowered
                              else "access" if any(k in lowered for k in ("401", "403", "unauthorized", "forbidden"))
                              else "other")
+        import re
+        wait = re.search(r"try again in (\d+):(\d{2}):(\d{2})", lowered)
+        if wait:   # ZeroGPU's rolling window: when the same request can be made again
+            seconds = int(wait[1]) * 3600 + int(wait[2]) * 60 + int(wait[3])
+            report["retry_after_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + seconds))
     finally:
         report["finished_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         save()

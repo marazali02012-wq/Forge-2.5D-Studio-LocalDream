@@ -1,0 +1,28 @@
+{
+  "kind": "REAL_TRELLIS2_IMAGE_TO_3D",
+  "space": "microsoft/TRELLIS.2",
+  "engine_license": "MIT (microsoft/TRELLIS.2)",
+  "uses_mock": false,
+  "token_present": true,
+  "token_source": "secret FORGE2026 -> HF_TOKEN",
+  "sample": "trellis2/samples/teapot_met_cc0.jpg",
+  "sample_license": "CC0 1.0 (MET, Wikimedia Commons)",
+  "sample_sha256": "1e11f0a1de063da2457fa37fdc90ac0a29161834d6ef25c810106651d73c728c",
+  "parameters": {
+    "seed": 0,
+    "resolution": "1024",
+    "decimation_target": 300000,
+    "texture_size": 2048
+  },
+  "started_utc": "2026-11-29T06:13:14Z",
+  "stages_seconds": {
+    "connect": 0.8,
+    "start_session": 0.4,
+    "preprocess_image": 2.8,
+    "image_to_3d": 0.8
+  },
+  "glb_produced": false,
+  "error": "AppError: You have exceeded your free ZeroGPU quota (120s requested vs. 134s left). Try again in 8:08:06. Subscribe to Hugging Face PRO to get 25 min of ZeroGPU quota a day - https://huggingface.co/subscribe/pro?from=ZeroGPU",
+  "refusal": "zerogpu_quota",
+  "finished_utc": "2026-11-29T06:13:19Z"
+}
