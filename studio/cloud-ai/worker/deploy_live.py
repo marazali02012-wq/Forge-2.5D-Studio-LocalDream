@@ -15,7 +15,8 @@ Live checks after the upload (all must pass):
   /v1/health: KV readable, Kaggle reachable with paid scaling off, and with a daily
   limit of 0 a valid image is refused with 429 before any Kaggle call.
 
-Env: CF_TOKEN, ACCESS, KAGGLE, EDITOR_ORIGIN (optional), MAX_NEW_PER_DAY (0-3), REPORT (path)
+Env: CF_TOKEN, ACCESS, KAGGLE, EDITOR_ORIGIN (optional), MAX_NEW_PER_DAY (0-3), REPORT (path),
+EDITOR_HTML (optional: the built R70.34 editor, served by the Worker at / on the same origin)
 """
 import hashlib
 import io
@@ -183,6 +184,15 @@ def main():
     api(cf, base + f"workers/scripts/{NAME}", "PUT", body.getvalue(), "multipart/form-data; boundary=" + boundary)
     report.update(worker=NAME, updated_in_place=existed, code_sha256=code, max_new_per_day=int(per_day), max_active=1)
     say(("WORKER_UPDATED_IN_PLACE" if existed else "WORKER_CREATED") + f"; MAX_NEW_PER_DAY={per_day}; MAX_ACTIVE=1")
+    editor = os.environ.get("EDITOR_HTML", "").strip()
+    if editor:
+        # The editor page the Worker serves at / (same origin as the API): one KV write per deployment.
+        page = Path(editor).read_bytes()
+        if not 1_000_000 < len(page) < 20_000_000 or b"forgeKaggleDialog" not in page:
+            stop("EDITOR_HTML_UNEXPECTED")
+        api(cf, base + f"storage/kv/namespaces/{namespaces[0]['id']}/values/site%3Aeditor", "PUT", page, "text/html")
+        report["editor_page"] = {"bytes": len(page), "sha256": hashlib.sha256(page).hexdigest()}
+        say(f"EDITOR_PAGE_UPLOADED {len(page)} bytes")
     enabled = api(cf, base + f"workers/scripts/{NAME}/subdomain", "POST", {"enabled": True, "previews_enabled": False})
     if enabled.get("enabled") is not True:
         stop("SUBDOMAIN_NOT_ENABLED")
@@ -206,7 +216,13 @@ def main():
         check("foreign_origin_403", http(url, missing, access, headers={"Origin": "https://evil.example"})[0], 403),
         check("authorized_unknown_job_404", http(url, missing, access)[0], 404),
         check("authorized_bad_image_415", http(url, "/v1/jobs", access, "POST", b"not an image", {"Content-Type": "image/png"})[0], 415),
+        check("editor_protocol_unknown_job_404", http(url, "/v1/kaggle-jobs/" + "0" * 64, access)[0], 404),
+        check("editor_protocol_wrong_key_401", http(url, "/v1/kaggle-jobs", "x" * 48, "POST", png(96, 96), {"Content-Type": "image/png"})[0], 401),
     ]
+    if report.get("editor_page"):
+        status, data = http(url, "/")
+        checks.append(check("editor_page_served_200", status, 200))
+        checks.append(check("editor_page_matches_upload", hashlib.sha256(data).hexdigest(), report["editor_page"]["sha256"]))
     status, data = http(url, "/v1/health", access)
     checks.append(check("authorized_health_200", status, 200))
     view = json.loads(data) if status == 200 else {}

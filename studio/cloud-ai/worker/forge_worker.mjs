@@ -472,9 +472,27 @@ async function health(env, kaggle) {
     compute_enabled: kv && reachable && paidOff && limits.max_new_per_day > 0};
 }
 
+// The R70.34 editor's dialog (kaggle_jobs.js) speaks {id, status, message}; terminal
+// statuses are ready, error, cancelled, timed_out. A refused (rejected) session is an error.
+function editorView(job) {
+  const view = publicView(job);
+  return {id: view.id, status: job.state === 'rejected' ? 'error' : job.state, message: view.message};
+}
+
+// The editor page itself, uploaded to KV by the deployment (same origin as the API, so
+// the phone needs no extra host). Public: it holds no key; every API call needs one.
+async function editorPage(env) {
+  const html = await env.JOBS.get('site:editor');
+  if (!html) throw new HttpError(404, 'Editör henüz yüklenmedi');
+  return new Response(html, {headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache',
+    'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'}});
+}
+
 function cors(request, env) {
   const origin = request.headers.get('origin');
   const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  allowed.push(new URL(request.url).origin);          // the editor page served by this Worker
   if (origin && !allowed.includes(origin)) throw new HttpError(403, 'Bu kaynaktan erişime izin yok');
   return origin ? {'Access-Control-Allow-Origin': origin, Vary: 'Origin',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS'} : {};
@@ -491,6 +509,7 @@ export default {
       if (url.protocol !== 'https:') throw new HttpError(403, 'Yalnız HTTPS bağlantısı kabul edilir');
       headers = cors(request, env);
       if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers});
+      if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) return await editorPage(env);
       if (!KEY_FORMAT.test(String(env.FORGE_ACCESS_TOKEN || ''))) {
         throw new HttpError(503, 'Sunucu erişim anahtarı geçersiz biçimde (32-256 ASCII harf/rakam gerekli); yönetici yenilemeli');
       }
@@ -498,11 +517,12 @@ export default {
       if (!await sameSecret(token, env.FORGE_ACCESS_TOKEN)) throw new HttpError(401, 'Erişim anahtarı geçersiz');
       const kaggle = new Kaggle(env, fetcher);
       if (request.method === 'GET' && url.pathname === '/v1/health') return json(200, await health(env, kaggle), headers);
-      if (request.method === 'POST' && url.pathname === '/v1/jobs') {
+      const editor = url.pathname.startsWith('/v1/kaggle-jobs');
+      if (request.method === 'POST' && (url.pathname === '/v1/jobs' || url.pathname === '/v1/kaggle-jobs')) {
         const {status, body} = await createJob(request, env, kaggle);
-        return json(status, body, headers);
+        return json(status, editor ? editorView(body) : body, headers);
       }
-      const match = url.pathname.match(/^\/v1\/jobs\/([0-9a-f]{64})(\/model)?$/);
+      const match = url.pathname.match(/^\/v1\/(?:kaggle-)?jobs\/([0-9a-f]{64})(\/model)?$/);
       if (request.method === 'GET' && match) {
         let job = await env.JOBS.get(jobKey(match[1]), 'json');
         if (!job) throw new HttpError(404, 'İş bulunamadı');
@@ -510,10 +530,11 @@ export default {
           if (job.state !== 'ready') throw new HttpError(409, 'Model henüz hazır değil');
           const model = await env.JOBS.get(modelKey(job.id), 'arrayBuffer');
           if (!model || await sha256(model) !== job.summary.sha256) throw new HttpError(500, 'Saklanan model doğrulanamadı');
-          return new Response(model, {headers: {...headers, 'Content-Type': 'model/gltf-binary', 'Cache-Control': 'no-store'}});
+          return new Response(model, {headers: {...headers, 'Content-Type': 'model/gltf-binary', 'Cache-Control': 'no-store',
+            'Content-Length': String(model.byteLength)}});
         }
         job = await advance(env, kaggle, job);
-        return json(200, publicView(job), headers);
+        return json(200, editor ? editorView(job) : publicView(job), headers);
       }
       throw new HttpError(404, 'Bulunamadı');
     } catch (error) {

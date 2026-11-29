@@ -31,6 +31,12 @@ jobs:
           python -m pip install 'numpy==2.2.6' 'Pillow==11.3.0'
           python studio/cloud-ai/worker/bundle_kernel.py --check
           node verification/f01/worker_qa.mjs
+      - name: Build the R70.34 editor and test it against the Worker (Kaggle double, no compute)
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node studio/cloud-ai/ai_import_patch.mjs && node studio/cloud-ai/connected_patch.mjs
+          node verification/f01/worker_editor_qa.mjs Forge_R70_34_Studio.html worker-editor-qa
       - name: Update the live Worker in place and verify it (secrets never printed)
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -39,11 +45,14 @@ jobs:
           EDITOR_ORIGIN: ${{ vars.FORGE_EDITOR_ORIGIN }}
           MAX_NEW_PER_DAY: ${{ inputs.max_new_per_day || '0' }}
           REPORT: cloudflare-live-report.json
+          EDITOR_HTML: Forge_R70_34_Studio.html
         run: python3 studio/cloud-ai/worker/deploy_live.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: forge-cloudflare-live-report
-          path: cloudflare-live-report.json
+          path: |
+            cloudflare-live-report.json
+            worker-editor-qa/
           if-no-files-found: ignore
           retention-days: 30

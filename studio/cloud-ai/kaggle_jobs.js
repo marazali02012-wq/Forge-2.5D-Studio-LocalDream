@@ -15,6 +15,9 @@ function openKaggleModel() {
 
 $('forgeKaggleOpen').onclick = () => {
   aiTools.close();
+  // Served by the Forge Worker itself (https): the API is on the same origin.
+  const server = $('forgeKaggleServer');
+  if (!server.value && location.protocol === 'https:') server.value = location.origin + '/';
   kaggleDialog.showModal();
 };
 $('forgeKaggleClose').onclick = () => kaggleDialog.close();

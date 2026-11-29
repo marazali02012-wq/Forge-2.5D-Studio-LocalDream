@@ -15,6 +15,13 @@ Anahtarlar yalnız GitHub Secrets'ta (CLOUDFLARE_API_TOKEN, FORGE_ACCESS_TOKEN, 
 - **Dağıtım (`deploy_live.py`):** yerinde güncelleme, sıfırdan farklı fiyatlı abonelikte hiçbir şey değiştirmeden durma, `MAX_ACTIVE=1`, `MAX_NEW_PER_DAY` elle 0–3 (varsayılan 0 = hesaplama yok), ardından 15 canlı denetim (yukarıdakiler + yetkili 404/415, sağlık, sınır 0'da geçerli görsele 429).
 - Worker testleri: 7 → 13/13 (`verification/f01/worker_qa.mjs`).
 
+## 2026-11-29 — editörün canlı API'ye bağlanması (yerel doğrulama)
+
+- KÖK NEDEN: R70.34 editörünün diyaloğu (`kaggle_jobs.js`) `/v1/kaggle-jobs` ile `{id, status, message}` bekliyor; Worker `/v1/jobs` ve `state` kullanıyordu → editör canlı Worker'la konuşamazdı. Ayrıca Worker yalnız `ALLOWED_ORIGINS`'e izin veriyordu (boş) → telefondaki editörün her isteği 403 olurdu.
+- Çözüm: Worker `/v1/kaggle-jobs` (oluştur, yokla, `/model`) yollarını editör biçiminde sunuyor (`rejected` → `error`, terminal); GLB yanıtında `Content-Length` var (editör bunu denetliyor). Worker editör sayfasını kendisi sunuyor (`GET /`, KV `site:editor`, anahtarsız ama `X-Frame-Options: DENY`, `nosniff`, `no-referrer`); sayfa ile API aynı origin olduğu için ek alan adı veya CORS ayarı gerekmiyor; yabancı origin hâlâ 403. Diyalog HTTPS'te sunucu alanını sayfanın kendi adresiyle dolduruyor.
+- TEST: Worker testleri 15/15. Yeni `worker_editor_qa.mjs`: gerçek R70.34 editörü, telefon boyutunda (412×915, dokunmatik), Worker modülünün kendisinden sunuluyor; Kaggle tarafı yerel taklit (**gerçek hesaplama yok**). Sonuç: sayfa 200, sunucu alanı otomatik, yanlış anahtar 401 ve Türkçe nedeni diyalogda, doğru anahtarla 1 yükleme + 1 Kaggle gönderimi, 5 yoklama sonrası doğrulanmış GLB (58.498 üçgen) editöre aktarıldı ve çizildi, yatay taşma 0, JS hatası 0.
+- Dağıtım editörü derleyip (`ai_import_patch.mjs` + `connected_patch.mjs`) KV'ye yüklüyor ve canlıda sayfanın 200 döndüğünü ve yüklenenle aynı SHA-256'yı taşıdığını denetliyor; editör protokolünde yanlış anahtar 401 / bilinmeyen iş 404.
+
 ## Ücretsiz kota ve ücret korumaları (durum)
 
 | Katman | Koruma | Durum |

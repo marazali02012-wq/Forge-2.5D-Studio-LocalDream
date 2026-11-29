@@ -12,96 +12,7 @@ import {fileURLToPath} from 'node:url';
 import zlib from 'node:zlib';
 import worker from '../../studio/cloud-ai/worker/forge_worker.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const MODEL = fs.readFileSync(path.join(here, 'evidence/models/armor-mobile.glb'));
-function chunk(type, data) {
-  const out = Buffer.alloc(12 + data.length);
-  out.writeUInt32BE(data.length, 0);
-  out.write(type, 4, 'ascii');
-  data.copy(out, 8);
-  out.writeUInt32BE(zlib.crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
-  return out;
-}
-// A real 128x128 RGB PNG (F01.01 intake decodes the header; random bytes are refused).
-function realPng(width = 128, height = 128) {
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 2;
-  const rows = Buffer.alloc((width * 3 + 1) * height);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) rows.set([x * 2, y * 2, 128], y * (width * 3 + 1) + 1 + x * 3);
-  }
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr),
-    chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
-}
-const PNG = realPng();
-const sha = b => crypto.createHash('sha256').update(b).digest('hex');
-const TOKEN = 'forge-worker-test-access-key-not-real-0123456789';
-
-class KV {
-  constructor() { this.map = new Map(); }
-  async get(key, type) {
-    if (!this.map.has(key)) return null;
-    const v = this.map.get(key);
-    if (type === 'json') return JSON.parse(v);
-    if (type === 'arrayBuffer') return v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength);
-    return typeof v === 'string' ? v : Buffer.from(v).toString();
-  }
-  async put(key, value) { this.map.set(key, typeof value === 'string' ? value : Buffer.from(value)); }
-  async delete(key) { this.map.delete(key); }
-}
-
-function kaggleDouble(options = {}) {
-  const k = {calls: [], datasets: new Map(), kernels: new Map(), uploads: 0, statusSeq: options.statusSeq || [{}, {status: 1}, {status: 2}],
-    quota: options.quota ?? {gpuQuota: {totalTimeAllowed: '108000s'}, tpuQuota: {}}, report: null, model: MODEL, outputHost: 'www.kaggleusercontent.com'};
-  const reply = (status, body) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
-  k.fetch = async (url, init = {}) => {
-    const u = new URL(url);
-    if (u.hostname === 'api.kaggle.com') {
-      const method = u.pathname.split('/').pop();
-      const body = init.body ? JSON.parse(init.body) : {};
-      assert.equal(init.headers.Authorization, 'Bearer KGAT_test-token');
-      k.calls.push(method);
-      switch (method) {
-        case 'GetAcceleratorQuotaStatistics':
-          if (k.quota === 'fail') return reply(500, {error: 'down'});
-          return reply(200, k.quota);
-        case 'GetDatasetStatus':
-          return k.datasets.has(body.datasetSlug) ? reply(200, {status: 'READY'}) : reply(404, {code: 404});
-        case 'StartBlobUpload':
-          return reply(200, {token: 'blob-token', createUrl: 'https://www.googleapis.com/upload/storage/v1/b/kaggle-data-sets/o?uploadType=resumable&id=1'});
-        case 'CreateDataset':
-          assert.equal(body.isPrivate, true);
-          k.datasets.set(body.slug, {private: body.isPrivate});
-          return reply(200, {status: 'ok'});
-        case 'GetDataset':
-          return reply(200, {isPrivate: true, currentVersionNumber: 1});
-        case 'ListKernels':
-          return reply(200, {kernels: [...k.kernels.keys()].map(ref => ({ref}))});
-        case 'SaveKernel':
-          if (options.saveDelay) await new Promise(r => setTimeout(r, options.saveDelay));
-          k.kernels.set(body.slug, body);
-          return reply(200, {ref: body.slug, versionNumber: 1});
-        case 'GetKernelSessionStatus':
-          return reply(200, k.statusSeq.length > 1 ? k.statusSeq.shift() : k.statusSeq[0]);
-        case 'ListKernelSessionOutput':
-          return reply(200, {files: [
-            {fileName: 'forge-f01-auto/report.json', url: `https://${k.outputHost}/out/report.json?sig=1`},
-            {fileName: 'forge-f01-auto/mobile.glb', url: `https://${k.outputHost}/out/mobile.glb?sig=1`},
-          ]});
-        default:
-          throw new Error('unexpected Kaggle method ' + method);
-      }
-    }
-    if (u.hostname === 'www.googleapis.com' && init.method === 'PUT') { k.uploads++; return new Response('', {status: 200}); }
-    if (u.pathname === '/out/report.json') return new Response(JSON.stringify(k.report));
-    if (u.pathname === '/out/mobile.glb') return new Response(k.model);
-    throw new Error('unexpected fetch ' + url);
-  };
-  return k;
-}
+import {here, MODEL, realPng, PNG, sha, TOKEN, KV, kaggleDouble, goodReport} from './worker_doubles.mjs';
 
 function environment() {
   return {JOBS: new KV(), KAGGLE_OWNER: 'fixture', KAGGLE_API_TOKEN: 'KGAT_test-token', FORGE_ACCESS_TOKEN: TOKEN,
@@ -113,12 +24,6 @@ const call = (env, k, method, pathname, {body, token = TOKEN, origin = 'https://
   worker.fetch(new Request(scheme + '://worker.example' + pathname, {
     method, body, headers: {...(token ? {Authorization: 'Bearer ' + token} : {}), ...(origin ? {Origin: origin} : {}),
       ...(body ? {'Content-Type': type} : {})}}), env, {}, k.fetch);
-
-function goodReport(id, model = MODEL) {
-  return {job_id: id, original_sha256: id, engine: 'TripoSG', actual_inference: true,
-    model_revision: '2c1c516d22d58db486a058d98d31bb6177344e06',
-    mobile: {gate_passed: true, glb_sha256: sha(model), glb_bytes: model.length, triangles: 58498, vertices: 29245}};
-}
 
 const results = [];
 async function test(name, fn) {
@@ -373,6 +278,51 @@ await test('concurrent requests for different images cannot exceed the active li
   const statuses = (await Promise.all(images.map(body => call(env, k, 'POST', '/v1/jobs', {body})))).map(r => r.status);
   assert.equal(statuses.filter(s => s === 202).length, 1, JSON.stringify(statuses));
   assert.equal(JSON.parse(await env.JOBS.get('active')).length, 1);
+});
+
+await test('editor protocol: /v1/kaggle-jobs speaks the R70.34 dialog format (id, status, message)', async () => {
+  // kaggle_jobs.js polls {id, status, message} until status is ready, error, cancelled or timed_out,
+  // then downloads /model and checks Content-Type and Content-Length (<= 8 MB).
+  const env = environment(), k = kaggleDouble();
+  const created = await call(env, k, 'POST', '/v1/kaggle-jobs', {body: PNG, type: 'image/png'});
+  assert.equal(created.status, 202);
+  const job = await created.json();
+  assert.deepEqual(Object.keys(job).sort(), ['id', 'message', 'status']);
+  assert.equal(job.id, sha(PNG));
+  k.report = goodReport(job.id);
+  const seen = [];
+  for (let i = 0; i < 6; i++) seen.push((await (await call(env, k, 'GET', '/v1/kaggle-jobs/' + job.id)).json()).status);
+  assert.deepEqual(seen, ['submitted', 'running', 'running', 'verifying', 'ready', 'ready']);
+  const model = await call(env, k, 'GET', `/v1/kaggle-jobs/${job.id}/model`);
+  assert.equal(model.headers.get('content-type'), 'model/gltf-binary');
+  assert.equal(Number(model.headers.get('content-length')), MODEL.length);
+  assert.equal(sha(Buffer.from(await model.arrayBuffer())), sha(MODEL));
+  // A refused (rejected) session is terminal for the editor: "error", never polled forever.
+  const env2 = environment(), k2 = kaggleDouble({statusSeq: [{status: 2}]});
+  const id2 = (await (await call(env2, k2, 'POST', '/v1/kaggle-jobs', {body: PNG})).json()).id;
+  await call(env2, k2, 'GET', '/v1/kaggle-jobs/' + id2);
+  await call(env2, k2, 'GET', '/v1/kaggle-jobs/' + id2);
+  k2.report = {...goodReport(id2), mobile: {gate_passed: false, gates: {surface: false}}};
+  assert.equal((await (await call(env2, k2, 'GET', '/v1/kaggle-jobs/' + id2)).json()).status, 'error');
+});
+
+await test('the editor served by the Worker itself: page without a key, API same-origin with the key', async () => {
+  const env = environment(), k = kaggleDouble();
+  assert.equal((await call(env, k, 'GET', '/', {token: '', origin: ''})).status, 404);     // not uploaded yet
+  await env.JOBS.put('site:editor', '<!doctype html><title>Forge</title>');
+  const page = await call(env, k, 'GET', '/', {token: '', origin: ''});
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /^text\/html/);
+  assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(page.headers.get('x-frame-options'), 'DENY');
+  assert.equal(await page.text(), '<!doctype html><title>Forge</title>');
+  // The page's own origin may call the API (browsers send Origin on POST); others still may not.
+  const same = await call(env, k, 'POST', '/v1/kaggle-jobs', {body: PNG, origin: 'https://worker.example'});
+  assert.equal(same.status, 202);
+  assert.equal(same.headers.get('access-control-allow-origin'), 'https://worker.example');
+  assert.equal((await call(env, k, 'POST', '/v1/kaggle-jobs', {body: PNG, origin: 'https://evil.example'})).status, 403);
+  assert.equal((await call(env, k, 'POST', '/v1/kaggle-jobs', {body: PNG, origin: 'https://worker.example', token: ''})).status, 401);
+  assert.equal((await call(env, k, 'GET', '/', {token: '', origin: '', scheme: 'http'})).status, 403);
 });
 
 console.log(JSON.stringify({worker_tests: results.length}));
