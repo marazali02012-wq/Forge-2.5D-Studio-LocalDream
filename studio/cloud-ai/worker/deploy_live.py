@@ -65,8 +65,15 @@ def say(text):
 
 
 def validate_secrets(cf, access, kaggle):
-    if not cf or not kaggle.startswith("KGAT_"):
-        stop("SECRET_MISSING_OR_INVALID (CLOUDFLARE_API_TOKEN / KAGGLE_API_TOKEN)")
+    if not cf:
+        stop("SECRET_MISSING_OR_INVALID (CLOUDFLARE_API_TOKEN)")
+    try:
+        credential = json.loads(kaggle)
+        valid = isinstance(credential, dict) and credential.get("username") == "nurettindon" and isinstance(credential.get("key"), str) and re.fullmatch(r"[!-~]+", credential["key"])
+    except (ValueError, TypeError):
+        valid = False
+    if not valid:
+        stop("SECRET_MISSING_OR_INVALID (KAGGLE_JSON)")
     if not KEY_FORMAT.fullmatch(access):
         non_ascii = any(ord(c) > 127 for c in access)
         stop("ACCESS_TOKEN_FORMAT_INVALID: FORGE_ACCESS_TOKEN must be 32-256 characters of English letters, "
@@ -106,7 +113,7 @@ def png(width, height):
 
 
 def http(url, path, auth=None, method="GET", data=None, headers=None):
-    extra = dict(headers or {})
+    extra = {'User-Agent': 'ForgeStudioDiagnostics/1.0', **(headers or {})}
     if auth is not None:
         extra["Authorization"] = "Bearer " + auth
     request = urllib.request.Request(url + path, headers=extra, method=method, data=data)
@@ -139,8 +146,8 @@ def main():
     cf, access, kaggle = (os.environ.get(k, "").strip() for k in ("CF_TOKEN", "ACCESS", "KAGGLE"))
     validate_secrets(cf, access, kaggle)
     per_day = os.environ.get("MAX_NEW_PER_DAY", "0").strip() or "0"
-    if per_day not in ("0", "1", "2", "3"):
-        stop("MAX_NEW_PER_DAY must be 0-3")
+    if per_day != "0":
+        stop("COMPUTE_DISABLED_PENDING_ATOMIC_ADMISSION_AND_QUOTA_ACCEPTANCE")
     accounts = api(cf, "accounts?per_page=50")
     if len(accounts) != 1 or not re.fullmatch("[a-f0-9]{32}", accounts[0]["id"]):
         stop("ACCOUNT_NOT_UNIQUE_OR_INVALID")
@@ -164,7 +171,19 @@ def main():
     if len(namespaces) != 1 or not re.fullmatch("[a-f0-9]{32}", namespaces[0]["id"]):
         stop("KV_NOT_UNIQUE (never created here)")
     scripts = api(cf, base + "workers/scripts")
-    existed = any(row.get("id") == NAME for row in scripts)
+    existing = next((row for row in scripts if row.get("id") == NAME), None)
+    existed = existing is not None
+    if not existed:
+        stop("EXISTING_WORKER_NOT_FOUND; not recreated")
+    migration = existing.get("migration_tag")
+    if migration not in (None, "", "forge-coordinator-v1"):
+        stop("UNRECOGNIZED_EXISTING_MIGRATION; no migration attempted")
+    if not migration:
+        # Existing jobs must not be silently abandoned by moving metadata to SQLite.
+        for prefix in ("job%3A", "active", "day%3A"):
+            rows = api(cf, base + f"storage/kv/namespaces/{namespaces[0]['id']}/keys?prefix={prefix}&limit=10")
+            if rows:
+                stop("LEGACY_JOB_METADATA_PRESENT; manual migration required")
     sub = api(cf, base + "workers/subdomain", allow_missing_subdomain=True).get("subdomain", "")
     if not re.fullmatch("[a-z0-9-]+", sub or ""):
         stop("WORKERS_DEV_SUBDOMAIN_MISSING (first deployment registers it; not changed here)")
@@ -172,12 +191,15 @@ def main():
     if origin and not re.fullmatch(r"https://[a-zA-Z0-9.-]+(,https://[a-zA-Z0-9.-]+)*", origin):
         stop("INVALID_EDITOR_ORIGIN")
     bindings = [{"name": "JOBS", "type": "kv_namespace", "namespace_id": namespaces[0]["id"]},
-                {"name": "KAGGLE_API_TOKEN", "type": "secret_text", "text": kaggle},
-                {"name": "FORGE_ACCESS_TOKEN", "type": "secret_text", "text": access}]
+                {"name": "KAGGLE_JSON", "type": "secret_text", "text": kaggle},
+                {"name": "FORGE_ACCESS_TOKEN", "type": "secret_text", "text": access},
+                {"name": "COORDINATOR", "type": "durable_object_namespace", "class_name": "ForgeCoordinator"}]
     for key, value in {"KAGGLE_OWNER": "nurettindon", "ALLOWED_ORIGINS": origin, "MAX_ACTIVE": "1",
-                       "MAX_NEW_PER_DAY": per_day}.items():
+                       "MAX_NEW_PER_DAY": per_day, "REQUIRE_COORDINATOR": "1"}.items():
         bindings.append({"name": key, "type": "plain_text", "text": value})
     metadata = {"main_module": "forge_worker.mjs", "compatibility_date": "2026-11-01", "bindings": bindings}
+    if not migration:
+        metadata["migrations"] = {"new_tag": "forge-coordinator-v1", "new_sqlite_classes": ["ForgeCoordinator"]}
     boundary = "forge-" + uuid.uuid4().hex
     body = io.BytesIO()
 
@@ -239,7 +261,10 @@ def main():
     checks.append(check("authorized_health_200", status, 200))
     view = json.loads(data) if status == 200 else {}
     report["health"] = view
+    upstream = view.get("kaggle", {}) if isinstance(view, dict) else {}
+    say("KAGGLE_DIAGNOSTIC status=" + str(upstream.get("http_status", "unknown")) + " stage=" + str(upstream.get("diagnostic_stage", "none")))
     checks.append(check("health_kv_readable", view.get("kv"), True))
+    checks.append(check("health_atomic_coordinator", view.get("atomic_coordinator"), True))
     checks.append(check("health_kaggle_reachable", (view.get("kaggle") or {}).get("reachable"), True))
     checks.append(check("health_kaggle_paid_scaling_off", (view.get("kaggle") or {}).get("paid_scaling_off"), True))
     checks.append(check("health_limits_deployed", (view.get("limits") or {}).get("max_new_per_day"), int(per_day)))

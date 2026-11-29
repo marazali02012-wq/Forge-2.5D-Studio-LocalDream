@@ -1,0 +1,83 @@
+name: Forge Kaggle legacy credentials read-only check
+on:
+  push:
+    branches: [forge-cloudflare-connection-lab]
+    paths: ['.github/workflows/forge-kaggle-legacy-readonly.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    environment: forge-kaggle
+    timeout-minutes: 4
+    steps:
+      - run: python -m pip install --disable-pip-version-check kaggle==2.2.5
+      - name: Test legacy credentials without starting compute
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          LEGACY_JSON: ${{ secrets.KAGGLE_JSON }}
+          LEGACY_API_JSON: ${{ secrets.KAGGLE_LEGACY_JSON }}
+          EXISTING_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json, os, re, subprocess, tempfile, pathlib, base64, urllib.request, urllib.error
+          user=os.environ.get("KAGGLE_USERNAME","").strip()
+          key=os.environ.get("KAGGLE_KEY","").strip()
+          source="separate_secrets"
+          if not (user and key):
+              for name in ("LEGACY_JSON","LEGACY_API_JSON","EXISTING_TOKEN"):
+                  try: obj=json.loads(os.environ.get(name,""))
+                  except (ValueError,TypeError): continue
+                  if isinstance(obj,dict) and isinstance(obj.get("username"),str) and isinstance(obj.get("key"),str):
+                      user,key=obj["username"].strip(),obj["key"].strip()
+                      source=name
+                      break
+          print("LEGACY_SOURCE_PRESENT", bool(user and key))
+          if not user or not key:
+              raise SystemExit("LEGACY_CREDENTIALS_NOT_FOUND")
+          if not re.fullmatch(r"[A-Za-z0-9_-]+",user) or not re.fullmatch(r"[!-~]+",key):
+              raise SystemExit("LEGACY_FORMAT_INVALID")
+          print("LEGACY_FORMAT_OK",source)
+          with tempfile.TemporaryDirectory() as home:
+              env={k:v for k,v in os.environ.items() if not k.startswith("KAGGLE_") and k not in ("LEGACY_JSON","LEGACY_API_JSON","EXISTING_TOKEN")}
+              config=pathlib.Path(home)/"kaggle.json"
+              config.write_text(json.dumps({"username":user,"key":key}))
+              config.chmod(0o600)
+              env.update(KAGGLE_CONFIG_DIR=home,KAGGLE_USERNAME=user,KAGGLE_KEY=key)
+              # The documented file path is explicitly set; isolate any token sources.
+              env["HOME"]=home
+              class NoRedirect(urllib.request.HTTPRedirectHandler):
+                  def redirect_request(self,*a,**k): return None
+              opener=urllib.request.build_opener(NoRedirect())
+              def basic(label,url,data=None):
+                  auth=base64.b64encode((user+":"+key).encode()).decode()
+                  req=urllib.request.Request(url,data=data,headers={"Authorization":"Basic "+auth,"Accept":"application/json","Content-Type":"application/json","User-Agent":"ForgeStudioDiagnostics/1.0"})
+                  try:
+                      with opener.open(req,timeout=15) as res:
+                          code,raw=res.status,res.read(262144)
+                  except urllib.error.HTTPError as e:
+                      code,raw=e.code,e.read(65536)
+                  except (OSError,TimeoutError) as e:
+                      print(json.dumps({"test":label,"network_error":type(e).__name__}));return
+                  try: obj=json.loads(raw)
+                  except (ValueError,UnicodeError): obj=None
+                  print(json.dumps({"test":label,"status":code,"json_type":type(obj).__name__,"api_error":bool(isinstance(obj,dict) and (obj.get("error") or obj.get("errorMessage")))}))
+              basic("legacy_direct_quota","https://api.kaggle.com/v1/kernels.KernelsApiService/GetAcceleratorQuotaStatistics",b"{}")
+              basic("legacy_direct_private_list","https://api.kaggle.com/v1/datasets.DatasetApiService/ListDatasets",b'{"group":"DATASET_SELECTION_GROUP_MY_PRIVATE","pageSize":1}')
+              basic("legacy_v1_dataset_list","https://www.kaggle.com/api/v1/datasets/list?mine=true&page=1")
+              def check(label,args):
+                  try:
+                      p=subprocess.run(["kaggle",*args],env=env,stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=35)
+                  except subprocess.TimeoutExpired:
+                      print(json.dumps({"test":label,"timeout":True}))
+                      return False
+                  text=(p.stdout+" "+p.stderr).lower()
+                  markers=[name for name,phrase in [("unauthenticated","unauthenticated"),("authentication_required","authentication required"),("unauthorized","unauthorized"),("http_401","401"),("http_403","403"),("config","config"),("permission_denied","permission denied"),("file_not_found","filenotfounderror"),("module_missing","modulenotfounderror"),("invalid_command","invalid choice"),("type_error","typeerror"),("value_error","valueerror"),("attribute_error","attributeerror"),("http_error","httperror"),("connection_error","connectionerror"),("legacy_unsupported","legacy"),("traceback","traceback")] if phrase in text]
+                  print(json.dumps({"test":label,"exit":p.returncode,"markers":markers}))
+                  return p.returncode==0
+              quota=check("legacy_quota",["quota"])
+              datasets=check("legacy_private_datasets",["datasets","list","--mine"])
+              if not quota or not datasets: raise SystemExit("LEGACY_AUTH_NOT_VERIFIED")
+          PY

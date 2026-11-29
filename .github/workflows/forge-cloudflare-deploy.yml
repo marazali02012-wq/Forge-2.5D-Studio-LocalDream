@@ -2,13 +2,13 @@ name: Forge Cloudflare protected staging deployment
 on:
   push:
     branches: [forge-cloudflare-connection-lab]
-    paths: ['.github/workflows/forge-cloudflare-deploy.yml', 'studio/cloud-ai/worker/**']
+    paths: ['.github/workflows/forge-cloudflare-deploy.yml', 'studio/cloud-ai/worker/**', 'verification/f01/worker_qa.mjs']
   workflow_dispatch:
     inputs:
       max_new_per_day:
-        description: 'New Kaggle CPU jobs allowed per day (0 = no compute; at most 3, one at a time)'
+        description: 'Compute disabled pending quota and atomic admission verification'
         type: choice
-        options: ['0', '1', '2', '3']
+        options: ['0']
         default: '0'
 permissions:
   contents: read
@@ -41,7 +41,7 @@ jobs:
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACCESS: ${{ secrets.FORGE_ACCESS_TOKEN }}
-          KAGGLE: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE: ${{ secrets.KAGGLE_JSON }}
           EDITOR_ORIGIN: ${{ vars.FORGE_EDITOR_ORIGIN }}
           MAX_NEW_PER_DAY: ${{ inputs.max_new_per_day || '0' }}
           REPORT: cloudflare-live-report.json

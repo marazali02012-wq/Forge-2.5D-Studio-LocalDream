@@ -51,14 +51,14 @@ export class KV {
 
 export function kaggleDouble(options = {}) {
   const k = {calls: [], datasets: new Map(), kernels: new Map(), uploads: 0, statusSeq: options.statusSeq || [{}, {status: 1}, {status: 2}],
-    quota: options.quota ?? {gpuQuota: {totalTimeAllowed: '108000s'}, tpuQuota: {}}, report: null, model: MODEL, outputHost: 'www.kaggleusercontent.com'};
+    quota: options.quota ?? {gpuQuota: {totalTimeAllowed: '108000s', isPayToScaleEnabled: false}, tpuQuota: {}}, report: null, model: MODEL, outputHost: 'www.kaggleusercontent.com'};
   const reply = (status, body) => new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json'}});
   k.fetch = async (url, init = {}) => {
     const u = new URL(url);
     if (u.hostname === 'api.kaggle.com') {
       const method = u.pathname.split('/').pop();
       const body = init.body ? JSON.parse(init.body) : {};
-      assert.equal(init.headers.Authorization, 'Bearer KGAT_test-token');
+      assert.equal(init.headers.Authorization, options.authorization || 'Bearer KGAT_test-token');
       k.calls.push(method);
       switch (method) {
         case 'GetAcceleratorQuotaStatistics':

@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import zlib from 'node:zlib';
-import worker from '../../studio/cloud-ai/worker/forge_worker.mjs';
+import worker, {ForgeCoordinator} from '../../studio/cloud-ai/worker/forge_worker.mjs';
 
 import {here, MODEL, realPng, PNG, sha, TOKEN, KV, kaggleDouble, goodReport} from './worker_doubles.mjs';
 
@@ -326,3 +326,111 @@ await test('the editor served by the Worker itself: page without a key, API same
 });
 
 console.log(JSON.stringify({worker_tests: results.length}));
+
+await test('legacy credentials: Basic auth only, health read-only, zero compute', async () => {
+  const env = {...environment(), KAGGLE_JSON: JSON.stringify({username: 'fixture', key: 'fake-legacy-key'}), MAX_NEW_PER_DAY: '0'};
+  const k = kaggleDouble({authorization: 'Basic ' + Buffer.from('fixture:fake-legacy-key').toString('base64')});
+  const response = await call(env, k, 'GET', '/v1/health');
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.kaggle.reachable, true);
+  assert.equal(result.compute_enabled, false);
+  assert.equal((await call(env,k,'POST','/v1/jobs',{body:PNG})).status,429);
+  assert.deepEqual(k.calls,['GetAcceleratorQuotaStatistics']);
+  assert.equal((await call({...env,KAGGLE_JSON:'{}'},k,'GET','/v1/health')).status,503);
+});
+await test('unknown quota schema never enables compute', async () => {
+  const env = environment(), k = kaggleDouble({quota:{}});
+  const result = await (await call(env,k,'GET','/v1/health')).json();
+  assert.equal(result.kaggle.paid_scaling_off,false);
+  assert.equal(result.compute_enabled,false);
+});
+
+await test('missing paid-scaling flag fails closed', async () => {
+  const env = environment(), k = kaggleDouble({quota:{gpuQuota:{totalTimeAllowed:'108000s'}}});
+  const result = await (await call(env,k,'GET','/v1/health')).json();
+  assert.equal(result.kaggle.reachable,true);
+  assert.equal(result.kaggle.paid_scaling_off,false);
+  assert.equal(result.compute_enabled,false);
+});
+await test('upstream HTML error preserves HTTP status without exposing body', async () => {
+  const env = environment(), k = {fetch: async () => new Response('<html>private upstream body</html>',{status:403})};
+  const result = await (await call(env,k,'GET','/v1/health')).json();
+  assert.equal(result.kaggle.http_status,403);
+  assert.equal(result.kaggle.diagnostic_stage,'non_json');
+  assert.equal(result.compute_enabled,false);
+  assert.ok(!JSON.stringify(result).includes('private upstream body'));
+});
+await test('upstream fetch exception remains sanitized and fail-closed', async () => {
+  const env=environment(), k={fetch:async()=>{throw new Error('private transport detail')}};
+  const result=await(await call(env,k,'GET','/v1/health')).json();
+  assert.equal(result.kaggle.diagnostic_stage,'fetch_failed');
+  assert.equal(result.compute_enabled,false);
+  assert.ok(!JSON.stringify(result).includes('private transport detail'));
+});
+
+await test('platform fetch retains global receiver in Worker runtime', async () => {
+  const original=globalThis.fetch;
+  const env=environment();
+  let calls=0;
+  globalThis.fetch=function(...args) {
+    assert.equal(this,globalThis,'native fetch receiver must be globalThis');
+    assert.equal(new URL(args[0]).hostname,'api.kaggle.com');
+    calls++;
+    return Promise.resolve(new Response(JSON.stringify({gpuQuota:{totalTimeAllowed:'108000s',isPayToScaleEnabled:false}}),{status:200}));
+  };
+  try {
+    const request=new Request('https://worker.example/v1/health',{headers:{Authorization:'Bearer '+TOKEN}});
+    const response=await worker.fetch(request,env,{});
+    assert.equal(response.status,200);
+    const result=await response.json();
+    assert.equal(result.kaggle.reachable,true);
+    assert.equal(calls,1);
+  } finally { globalThis.fetch=original; }
+});
+
+await test('singleton coordinator serializes distinct regions and retains reservation after restart', async () => {
+  const env={...environment(),MAX_ACTIVE:'1',MAX_NEW_PER_DAY:'1',REQUIRE_COORDINATOR:'1'};
+  const data=new Map();
+  let batches=0;
+  const storage={get:async(k)=>data.get(k),put:async(k,v)=>{
+    if(typeof k==='object'){batches++;for(const [a,b] of Object.entries(k))data.set(a,b);}
+    else data.set(k,v);
+  },delete:async(k)=>data.delete(k)};
+  const state={storage};
+  const k=kaggleDouble();
+  const original=globalThis.fetch;
+  globalThis.fetch=k.fetch;
+  try {
+    let object=new ForgeCoordinator(state,env);
+    env.COORDINATOR={idFromName:n=>n,get:n=>{assert.equal(n,'forge-f01-singleton-v1');return object;}};
+    const [first,second]=await Promise.all([
+      call(env,k,'POST','/v1/jobs',{body:PNG}),
+      call(env,k,'POST','/v1/jobs',{body:realPng(129,128)})
+    ]);
+    assert.deepEqual([first.status,second.status].sort(),[202,429]);
+    assert.equal(batches,1);
+    assert.equal(k.uploads,1);
+    const accepted=first.status===202?first:second;
+    const job=await accepted.json();
+    k.report=goodReport(job.id); // Concurrent polls can reach model verification; use the valid fixture report.
+    assert.equal(JSON.parse(data.get('active')).length,1);
+    assert.equal(env.JOBS.map.has('job:'+job.id),false);
+    object=new ForgeCoordinator(state,env);
+    const view=await(await call(env,k,'GET','/v1/health')).json();
+    assert.equal(view.atomic_coordinator,true);
+    assert.equal(view.limits.active,1);
+    assert.equal(view.limits.today,1);
+    const replies=await Promise.all(Array.from({length:5},()=>call(env,k,'GET','/v1/jobs/'+job.id)));
+    assert.deepEqual(replies.map(x=>x.status),[200,200,200,200,200]);
+    assert.equal(k.calls.filter(x=>x==='SaveKernel').length,1);
+    const terminal=await(await call(env,k,'GET','/v1/jobs/'+job.id)).json();
+    assert.equal(terminal.state,'ready');
+    assert.deepEqual(JSON.parse(data.get('active')),[]);
+  } finally {globalThis.fetch=original;}
+});
+await test('required coordinator missing refuses live API without Kaggle calls',async()=>{
+  const env={...environment(),REQUIRE_COORDINATOR:'1'},k=kaggleDouble();
+  assert.equal((await call(env,k,'GET','/v1/health')).status,503);
+  assert.deepEqual(k.calls,[]);
+});
