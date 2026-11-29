@@ -15,15 +15,15 @@ function openKaggleModel() {
 
 $('forgeKaggleOpen').onclick = () => {
   aiTools.close();
+  // Served by the Forge Worker itself (https): the API is on the same origin.
+  const server = $('forgeKaggleServer');
+  if (!server.value && location.protocol === 'https:') server.value = location.origin + '/';
   kaggleDialog.showModal();
 };
 $('forgeKaggleClose').onclick = () => kaggleDialog.close();
 kaggleOpenModel.onclick = openKaggleModel;
 
 kaggleStart.onclick = async () => {
-  // Served by the Forge Worker itself (https): the API is on the same origin.
-  const server = $('forgeKaggleServer');
-  if (!server.value && location.protocol === 'https:') server.value = location.origin + '/';
   // A tap-selected cut-out of this same file (tap_select.js) goes instead of the photo.
   const picked = $('forgeKaggleImage').files[0];
   const image = forgeTapCutout && forgeTapCutout.file === picked ? forgeTapCutout.blob : picked;
@@ -54,6 +54,7 @@ kaggleStart.onclick = async () => {
   tokenInput.value = '';
   pendingKaggleModel = null;
   kaggleOpenModel.hidden = true;
+  $('forgeKaggleTextured').hidden = true;
   kaggleStart.disabled = true;
   kaggleStatus.textContent = 'İş kaydediliyor…';
 
@@ -69,7 +70,7 @@ kaggleStart.onclick = async () => {
         const detail = await response.json().catch(() => ({}));
         throw Error(typeof detail.error === 'string' ? detail.error : 'Forge HTTP ' + response.status);
       }
-      if (!path.endsWith('/model')) return await response.json();
+      if (!path.endsWith('/model') && !path.endsWith('/textured')) return await response.json();
       const length = Number(response.headers.get('Content-Length'));
       if (response.headers.get('Content-Type') !== 'model/gltf-binary'
           || !Number.isInteger(length) || length < 28 || length > 8e6) {
@@ -101,6 +102,24 @@ kaggleStart.onclick = async () => {
         pendingKaggleModel = parseForgeAiGLB(await request(jobPath + '/model'));
         kaggleOpenModel.hidden = false;
         kaggleStatus.textContent = 'GLB hazır. Editörde açabilirsin.';
+        if (job.textured) {
+          // Item 11: UV + baked texture (GLB with baseColorTexture) as a separate download; the
+          // editor itself keeps the vertex-coloured model.
+          const textured = $('forgeKaggleTextured');
+          textured.hidden = false;
+          textured.onclick = async () => {
+            try {
+              const data = await request(jobPath + '/textured');
+              const link = document.createElement('a');
+              link.href = URL.createObjectURL(new Blob([data], {type: 'model/gltf-binary'}));
+              link.download = 'forge-' + job.id.slice(0, 12) + '-dokulu.glb';
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+            } catch (error) {
+              kaggleStatus.textContent = 'Dokulu GLB indirilemedi: ' + error.message;
+            }
+          };
+        }
         if (kaggleDialog.open) openKaggleModel();
         break;
       }

@@ -494,3 +494,10 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
   - (2) Silüet kenarındaki köşeler maske kenarında arka plan pikselini (duvar) örnekliyordu. Maske yüksekliğinin %1,5'inden daha içerideki köşeler kaynak sayılıyor, kenardakiler içeriden boyanıyor (daktiloda 26.479 → 24.079 güvenilir köşe).
   - **TEST:** `forge_color_qa` 6/6 (yeni: yüzey boyunca yayılım, kenar dışlama). Renk, köprü, Worker, gerçek TripoSR'lı teslim (`mobile_model_qa`) ve doku testleri geçti; paket yeniden üretildi.
   - **/GÖRSEL-DENETİM daktilo:** arka yüz koyu ve düzgün, sol yandaki açık renk büyük ölçüde azaldı. Arkada birkaç açık leke kaldı (tahmin sınırı). Teslim GLB'si güncellendi.
+- 2026-11-30 02:50 TSİ — **Kalem 11 teslim zincirine bağlandı: dokulu GLB ikinci indirme olarak.** Mobil model ve editör köşe renkli kalıyor.
+  - **Kaggle oturumu:** renk uygulanmışsa `forge_texture.py` (xatlas 0.0.11) `textured.glb` üretiyor. Khronos ve 8 MB denetiminden geçerse raporda SHA-256 ile yer alıyor. Herhangi bir hata yalnız raporlanıyor, mobil teslim etkilenmiyor. Dosya listesi ve gömülü paket güncellendi (paket `--check` geçti, köprü QA geçti).
+  - **Worker:** dokulu dosya SHA-256 ve boyutla doğrulanıp ayrı saklanıyor; `GET /v1/jobs/<id>/textured`. Dokulu dosya eksik ya da bozuksa iş yine `ready`, mobil model sunuluyor, dokulu verilmiyor. Editör görünümüne yalnız hazır işte `textured: true` ekleniyor.
+  - **Editör:** iş hazır olduğunda "Dokulu GLB indir" düğmesi çıkıyor.
+  - **TEST:** Worker QA 24 ok (yeni: iyi / bozuk / yok). Worker + gerçek editör tarayıcı testi: dokulu indirme baytları doğrulanmış SHA ile aynı. Editör regresyonu geçti.
+  - **Kendi hatam yakalandı:** eşitleme sırasında sunucu adresinin otomatik doldurulmasını yanlış yere ("Üret" tıklamasına) koymuştum ([be49e95](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/commit/be49e95)). `worker_editor_qa` bunu yakaladı, iletişim kutusu açılışına taşındı. Daha önce bu testi "editör gerektiriyor" diye yanlış yorumlamıştım; yalnız argüman eksikti.
+  - Gerçek Kaggle oturumunda doku adımı henüz koşmadı: ilk canlı iş (Aziz George) kanıtı olacak.
