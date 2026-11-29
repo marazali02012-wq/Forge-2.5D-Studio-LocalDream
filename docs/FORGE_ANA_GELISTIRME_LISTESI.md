@@ -485,3 +485,7 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
     - (b) Editörün içe aktarıcısı dokulu malzemeyi reddediyor.
     - Bu yüzden dokulu GLB şimdilik ayrı dışa aktarma çıktısı adayı; mobil teslim köşe renkli kalıyor. Kalem 11 AÇIK.
   - **FACT CHECK (düzeltme):** "kâse koyu" kusuru yanlış tespitti. [İzdüşüm](../verification/f01/evidence/f01-11-still-life-projection-check.jpg) maskeyle örtüşüyor. Kâsenin dış yüzündeki 2.514 köşenin kayıtlı rengi fotoğraf pikselleriyle aynı (sRGB ortalama 0,227/0,228/0,19 ↔ 0,223/0,221/0,184): tablodaki kâse o bölgede gölgede. Görüntüleyicinin ışığı da koyulaştırıyor.
+- 2026-11-30 02:15 TSİ — **Daktilo yeniden teslim (yüksek ayrıntı, `photo_nearest`, 1.177 sn): renkli,** 145.038 üçgen, Khronos 0/0 ([6 görünüş](../verification/f01/evidence/f01-10-typewriter-photo-nearest-views.jpg), [GLB](../verification/f01/evidence/models-high/typewriter-high-coloured.glb)).
+  - /GÖRSEL-DENETİM: ön ve üst yüz fotoğrafla uyumlu (siyah gövde, beyaz kâğıt, tuşlar).
+  - **Kusur:** arka ve sol yanda mavimsi-gri ve yeşilimsi lekeler. En yakın renk yayılımı açık renkleri (kâğıt, masa örtüsü kenarı) görünmeyen yüzlere taşıyor. Bu yöntemin sınırı; görünmeyen yüz rengi açık iş olarak kalıyor (aday: TRELLIS.2 dokusu ya da yüzey boyunca jeodezik yayılım).
+  - Telefon sayfasındaki daktilo (sürüm 13) gri sürüm; FPS ölçümü için geometri aynı.
