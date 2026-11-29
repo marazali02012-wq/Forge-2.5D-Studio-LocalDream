@@ -1,0 +1,23 @@
+{
+ "what": "openmesh 1.2.1 install inside the same kind of venv the Kaggle session builds (uv CPython 3.10.20, pip 25.3, cmake 3.31.6 from pip, venv bin first on PATH)",
+ "pypi_wheels_openmesh_1_2_1": [
+  "cp39 manylinux1_x86_64",
+  "cp39 macOS",
+  "cp39 win_amd64",
+  "sdist only for other versions"
+ ],
+ "with_build_isolation": {
+  "exit": 1,
+  "cause": "ModuleNotFoundError: No module named 'cmake' (venv bin/cmake wrapper inside pip's isolated build) -> setup.py 'cmake --version' exit 1",
+  "kaggle_sessions_same_failure": [
+   "11-child",
+   "12-dog",
+   "16-still-life"
+  ]
+ },
+ "with_no_build_isolation": {
+  "exit": 0,
+  "seconds": 60,
+  "import": "ok"
+ }
+}
