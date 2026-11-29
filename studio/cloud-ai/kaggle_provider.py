@@ -1,5 +1,6 @@
 """Server-only Kaggle adapter for the private F01 research worker."""
 import datetime
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -32,8 +33,20 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class Kaggle:
-    def __init__(self, owner, token, existing, accelerator="gpu", bf16=False, attestation=None):
-        if not re.fullmatch(r"[\w-]+", owner, re.ASCII) or not re.fullmatch(r"KGAT_[!-~]+", token):
+    def __init__(self, owner, token, existing, accelerator="gpu", bf16=False, attestation=None, legacy=None):
+        if not re.fullmatch(r"[\w-]+", owner, re.ASCII):
+            raise ValueError("Invalid Kaggle server configuration")
+        if legacy is not None:
+            # kaggle.json credential (username + key) as HTTP Basic, for the configured owner only
+            # (the Worker's KAGGLE_JSON); the KGAT token was rejected by Kaggle on 2026-11-29.
+            if (not isinstance(legacy, dict) or legacy.get("username") != owner
+                    or not isinstance(legacy.get("key"), str) or not re.fullmatch(r"[!-~]+", legacy["key"])):
+                raise ValueError("Invalid Kaggle server configuration")
+            pair = f"{legacy['username']}:{legacy['key']}".encode()
+            self.authorization = "Basic " + base64.b64encode(pair).decode()
+        elif re.fullmatch(r"KGAT_[!-~]+", token):
+            self.authorization = f"Bearer {token}"
+        else:
             raise ValueError("Invalid Kaggle server configuration")
         if not re.fullmatch(r"[\w-]+", existing, re.ASCII):
             raise ValueError("Configure the existing Kaggle notebook to guard GPU admission")
@@ -60,7 +73,7 @@ class Kaggle:
         request = Request(
             f"https://api.kaggle.com/v1/{service}/{method}",
             data=json.dumps(body).encode(),
-            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
+            headers={"Authorization": self.authorization, "Content-Type": "application/json"},
         )
         try:
             data = json.loads(self.read(request, 4 * 1024 * 1024, 20))

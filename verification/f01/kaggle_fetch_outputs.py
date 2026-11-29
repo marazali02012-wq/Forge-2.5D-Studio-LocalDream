@@ -6,7 +6,7 @@ model.glb (raw), the session's own mobile.glb (LOD, orientation, colour) and mas
 each checked against the session report by the production provider. It never creates a
 dataset or notebook and never starts compute.
 
-Env: KAGGLE_API_TOKEN, KAGGLE_OWNER (default nurettindon)
+Env: KAGGLE_JSON (legacy kaggle.json, preferred) or KAGGLE_API_TOKEN, KAGGLE_OWNER (default nurettindon)
 Usage: python kaggle_fetch_outputs.py OUT_DIR case=job ...
 """
 import json
@@ -23,8 +23,11 @@ from kaggle_cpu_batch import store_report  # noqa: E402
 
 def main():
     out = Path(sys.argv[1])
-    provider = Kaggle(os.environ.get("KAGGLE_OWNER", "nurettindon"), os.environ["KAGGLE_API_TOKEN"].strip(),
-                      "unused-for-cpu", accelerator="cpu")
+    owner = os.environ.get("KAGGLE_OWNER", "nurettindon")
+    legacy = os.environ.get("KAGGLE_JSON", "").strip()
+    # The legacy kaggle.json credential works where the KGAT token is now rejected (401).
+    provider = Kaggle(owner, os.environ.get("KAGGLE_API_TOKEN", "").strip(), "unused-for-cpu", accelerator="cpu",
+                      legacy=json.loads(legacy) if legacy else None)
     summary = {}
     for item in sys.argv[2:]:
         case, job = item.split("=", 1)

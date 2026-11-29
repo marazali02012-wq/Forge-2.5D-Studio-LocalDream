@@ -23,7 +23,9 @@ jobs:
       - run: pip install -q Pillow==11.3.0 numpy==2.2.6
       - name: Status and verified outputs (no submission)
         env:
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          # The KGAT token is rejected by Kaggle (401, also with the official CLI); the legacy
+          # kaggle.json credential is the one the live Worker uses successfully.
+          KAGGLE_JSON: ${{ secrets.KAGGLE_JSON }}
         run: |
           python verification/f01/kaggle_fetch_outputs.py f0110-kaggle \
             11-child=76d2368bf7d46ffe9cd3a056b38e34762f179d0a90f9fd502f32ea1ded28d411 \

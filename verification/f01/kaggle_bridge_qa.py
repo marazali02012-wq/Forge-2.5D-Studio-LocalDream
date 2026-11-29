@@ -307,6 +307,20 @@ class BridgeTest(unittest.TestCase):
         self.assertNotIn("engine_mask_png", received)
         self.assertNotIn("engine_source_png", received)
 
+    def test_legacy_credentials_use_basic_auth_for_the_owner_only(self):
+        # The KGAT token is rejected by Kaggle (official CLI also 401, 2026-11-29); the legacy
+        # kaggle.json credential (username + key) works, as in the Worker's KAGGLE_JSON.
+        import base64
+        provider = Kaggle("fixture", "", "existing", accelerator="cpu",
+                          legacy={"username": "fixture", "key": "abc123"})
+        seen = []
+        provider.read = lambda request, *_: seen.append(request.get_header("Authorization")) or b'{"status": 1}'
+        provider.rpc("kernels.KernelsApiService", "GetKernelSessionStatus", {})
+        self.assertEqual(seen, ["Basic " + base64.b64encode(b"fixture:abc123").decode()])
+        for bad in ({"username": "someone-else", "key": "abc123"}, {"username": "fixture", "key": "a b"}, {"username": "fixture"}):
+            with self.assertRaises(ValueError):
+                Kaggle("fixture", "", "existing", accelerator="cpu", legacy=bad)
+
     def test_cpu_session_skips_gpu_queue_and_ships_exact_sources(self):
         provider = Kaggle("fixture", "KGAT_fixture", "existing", accelerator="cpu")
         asked = []
