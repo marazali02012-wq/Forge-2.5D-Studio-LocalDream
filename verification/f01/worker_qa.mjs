@@ -50,6 +50,7 @@ class KV {
     return typeof v === 'string' ? v : Buffer.from(v).toString();
   }
   async put(key, value) { this.map.set(key, typeof value === 'string' ? value : Buffer.from(value)); }
+  async delete(key) { this.map.delete(key); }
 }
 
 function kaggleDouble(options = {}) {
@@ -80,6 +81,7 @@ function kaggleDouble(options = {}) {
         case 'ListKernels':
           return reply(200, {kernels: [...k.kernels.keys()].map(ref => ({ref}))});
         case 'SaveKernel':
+          if (options.saveDelay) await new Promise(r => setTimeout(r, options.saveDelay));
           k.kernels.set(body.slug, body);
           return reply(200, {ref: body.slug, versionNumber: 1});
         case 'GetKernelSessionStatus':
@@ -103,11 +105,12 @@ function kaggleDouble(options = {}) {
 
 function environment() {
   return {JOBS: new KV(), KAGGLE_OWNER: 'fixture', KAGGLE_API_TOKEN: 'KGAT_test-token', FORGE_ACCESS_TOKEN: TOKEN,
-    ALLOWED_ORIGINS: 'https://forge.example', MAX_ACTIVE: '3', MAX_NEW_PER_DAY: '10'};
+    ALLOWED_ORIGINS: 'https://forge.example', MAX_ACTIVE: '3', MAX_NEW_PER_DAY: '10', CLAIM_WAIT_MS: '20'};
 }
 
-const call = (env, k, method, pathname, {body, token = TOKEN, origin = 'https://forge.example', type = 'application/octet-stream'} = {}) =>
-  worker.fetch(new Request('https://worker.example' + pathname, {
+const call = (env, k, method, pathname, {body, token = TOKEN, origin = 'https://forge.example', type = 'application/octet-stream',
+  scheme = 'https'} = {}) =>
+  worker.fetch(new Request(scheme + '://worker.example' + pathname, {
     method, body, headers: {...(token ? {Authorization: 'Bearer ' + token} : {}), ...(origin ? {Origin: origin} : {}),
       ...(body ? {'Content-Type': type} : {})}}), env, {}, k.fetch);
 
@@ -304,6 +307,72 @@ await test('an interrupted submission is reconciled, never submitted twice', asy
   const view = await (await call(env, k, 'GET', '/v1/jobs/' + id)).json();
   assert.equal(view.state, 'submitted');
   assert.equal(k.calls.filter(c => c === 'SaveKernel').length, 0);
+});
+
+await test('HTTPS only: a plain-HTTP request is refused before the key is even read', async () => {
+  // workers.dev answers on http:// too; a client using it would send the key in clear text.
+  const env = environment(), k = kaggleDouble();
+  const response = await call(env, k, 'GET', '/v1/jobs/' + '0'.repeat(64), {scheme: 'http'});
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /HTTPS/);
+  assert.deepEqual(k.calls, []);
+});
+
+await test('a server key that HTTP cannot carry (non-ASCII, short) fails closed with 503', async () => {
+  // Root cause of the first live deployment: the key held a Turkish letter, which no browser or
+  // HTTP client can send in a header, so every request was 401 and nothing showed why.
+  for (const bad of ['gizli-anahtar-ğüşıöç-0123456789abcdefghij', 'short-key']) {
+    const env = {...environment(), FORGE_ACCESS_TOKEN: bad}, k = kaggleDouble();
+    const response = await call(env, k, 'GET', '/v1/jobs/' + '0'.repeat(64), {token: 'x'.repeat(40)});
+    assert.equal(response.status, 503, bad);
+    assert.deepEqual(k.calls, []);
+  }
+});
+
+await test('health: authenticated, read-only check of KV, Kaggle access and the paid-scaling guard', async () => {
+  const env = environment(), k = kaggleDouble();
+  assert.equal((await call(env, k, 'GET', '/v1/health', {token: ''})).status, 401);
+  const view = await (await call(env, k, 'GET', '/v1/health')).json();
+  assert.deepEqual(view.kaggle, {reachable: true, paid_scaling_off: true});
+  assert.equal(view.kv, true);
+  assert.equal(view.compute_enabled, true);
+  assert.deepEqual(view.limits, {max_active: 3, max_new_per_day: 10, active: 0, today: 0});
+  assert.deepEqual(k.calls, ['GetAcceleratorQuotaStatistics']);     // nothing created, nothing started
+  assert.equal(env.JOBS.map.size, 0);                                 // nothing written
+  const paid = kaggleDouble({quota: {gpuQuota: {isPayToScaleEnabled: true}}});
+  const closed = await (await call({...env, MAX_NEW_PER_DAY: '0'}, paid, 'GET', '/v1/health')).json();
+  assert.deepEqual(closed.kaggle, {reachable: true, paid_scaling_off: false});
+  assert.equal(closed.compute_enabled, false);
+});
+
+await test('daily limit 0 refuses a valid image without any Kaggle call', async () => {
+  const env = {...environment(), MAX_NEW_PER_DAY: '0'}, k = kaggleDouble();
+  const response = await call(env, k, 'POST', '/v1/jobs', {body: PNG});
+  assert.equal(response.status, 429);
+  assert.deepEqual(k.calls, []);
+});
+
+await test('concurrent requests: one image is uploaded and submitted to Kaggle once', async () => {
+  // KV has no transactions; without a claim two simultaneous requests both passed the checks.
+  const env = environment(), k = kaggleDouble({saveDelay: 30});
+  const posts = await Promise.all([1, 2, 3].map(() => call(env, k, 'POST', '/v1/jobs', {body: PNG})));
+  const statuses = posts.map(r => r.status);
+  assert.equal(statuses.filter(s => s === 202).length, 1, JSON.stringify(statuses));   // one creates the job
+  assert.ok(statuses.every(s => [200, 202, 409].includes(s)), JSON.stringify(statuses)); // others: same job or retry
+  assert.equal(k.uploads, 1);
+  assert.equal(Number(await env.JOBS.get('day:' + new Date().toISOString().slice(0, 10))), 1);
+  const id = sha(PNG);
+  await Promise.all([1, 2, 3].map(() => call(env, k, 'GET', '/v1/jobs/' + id)));
+  assert.equal(k.calls.filter(c => c === 'SaveKernel').length, 1);
+  assert.deepEqual(JSON.parse(await env.JOBS.get('active')), [id]);
+});
+
+await test('concurrent requests for different images cannot exceed the active limit', async () => {
+  const env = {...environment(), MAX_ACTIVE: '1'}, k = kaggleDouble();
+  const images = [realPng(128, 128), realPng(130, 128), realPng(132, 128)];
+  const statuses = (await Promise.all(images.map(body => call(env, k, 'POST', '/v1/jobs', {body})))).map(r => r.status);
+  assert.equal(statuses.filter(s => s === 202).length, 1, JSON.stringify(statuses));
+  assert.equal(JSON.parse(await env.JOBS.get('active')).length, 1);
 });
 
 console.log(JSON.stringify({worker_tests: results.length}));

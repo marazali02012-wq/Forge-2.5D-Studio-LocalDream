@@ -60,6 +60,26 @@ class IntakeError extends HttpError {
 const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
 const sha256 = async data => hex(await crypto.subtle.digest('SHA-256', data));
 
+// The access key travels in an HTTP header, which carries only ASCII; a key with any
+// other character (the first deployment's key had a Turkish letter) can never match.
+const KEY_FORMAT = /^[A-Za-z0-9._~-]{32,256}$/;
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// KV has no transactions. A short claim (write a random nonce, wait, read it back) lets
+// only one of several simultaneous requests in a location continue; the loser stops.
+// KV is eventually consistent between locations (up to ~60 s), so this narrows the
+// window rather than closing it; MAX_ACTIVE=1 and the Kaggle-side existence check
+// before every submit remain the other guards.
+async function claim(env, key) {
+  if (await env.JOBS.get('claim:' + key)) return null;
+  const nonce = crypto.randomUUID();
+  await env.JOBS.put('claim:' + key, nonce, {expirationTtl: 60});
+  await sleep(Number(env.CLAIM_WAIT_MS || 1000));
+  if (await env.JOBS.get('claim:' + key) !== nonce) return null;
+  return () => env.JOBS.delete('claim:' + key);
+}
+
 async function sameSecret(given, expected) {
   if (!given || !expected || expected.length < 32) return false;
   const [a, b] = await Promise.all([given, expected].map(s => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
@@ -176,12 +196,18 @@ export class Kaggle {
   }
 
   // CPU only. Explicit paid scaling (anything but false) or an unreadable quota stops new jobs.
-  async admitCpu() {
+  // {reachable, off}: the account answered, and no accelerator reports paid scaling
+  // as anything but false (proto3 omits a false flag, so an absent flag is false).
+  async paidScaling() {
     let quotas;
-    try { quotas = await this.rpc(KERNELS, 'GetAcceleratorQuotaStatistics', {}); } catch { return false; }
-    if (!quotas || typeof quotas !== 'object') return false;
-    return Object.values(quotas).every(q => !q || typeof q !== 'object' || !('isPayToScaleEnabled' in q)
-      || q.isPayToScaleEnabled === false);
+    try { quotas = await this.rpc(KERNELS, 'GetAcceleratorQuotaStatistics', {}); } catch { return {reachable: false, off: false}; }
+    if (!quotas || typeof quotas !== 'object') return {reachable: true, off: false};
+    return {reachable: true, off: Object.values(quotas).every(q => !q || typeof q !== 'object' || !('isPayToScaleEnabled' in q)
+      || q.isPayToScaleEnabled === false)};
+  }
+
+  async admitCpu() {
+    return (await this.paidScaling()).off;
   }
 
   target(slug) { return {userName: this.owner, kernelSlug: slug}; }
@@ -325,6 +351,24 @@ async function createJob(request, env, kaggle) {
   // Same image: same job, never a new one. Only a job that failed before any
   // Kaggle session was requested (upload) may be started again.
   if (existing && !(existing.state === 'error' && !existing.submitted)) return {status: 200, body: publicView(existing)};
+  // One admission at a time: the active/daily counters and the job record are read and
+  // written as a unit (otherwise simultaneous requests all pass the limits).
+  const release = await claim(env, 'admission');
+  if (!release) {
+    const raced = await env.JOBS.get(jobKey(id), 'json');
+    if (raced) return {status: 200, body: publicView(raced)};
+    throw new HttpError(409, 'Başka bir iş şu an kaydediliyor; birkaç saniye sonra yeniden deneyin');
+  }
+  try {
+    return await admit(request, env, kaggle, bytes, kind, id);
+  } finally {
+    await release();
+  }
+}
+
+async function admit(request, env, kaggle, bytes, kind, id) {
+  const again = await env.JOBS.get(jobKey(id), 'json');
+  if (again && !(again.state === 'error' && !again.submitted)) return {status: 200, body: publicView(again)};
   const active = (await env.JOBS.get('active', 'json')) || [];
   if (active.length >= Number(env.MAX_ACTIVE || 3)) throw new HttpError(429, 'Aynı anda en fazla birkaç iş çalışabilir; biraz sonra deneyin');
   const day = 'day:' + new Date().toISOString().slice(0, 10);
@@ -367,11 +411,22 @@ async function advance(env, kaggle, job) {
         job.message = 'Ücretli ölçeklemenin kapalı olduğu doğrulanamadı; oturum başlatılmadı, bekleniyor.';
         return save(env, job);
       }
-      job.state = 'submitting';
-      job.submitted = true;
-      job.message = undefined;
-      await save(env, job);
-      await kaggle.submit(job.slug, job.dataset, job.id);
+      // Simultaneous status polls: only the claim holder submits; the others report the
+      // stored state, and the next poll finds the notebook (or the submitting record).
+      const release = await claim(env, 'submit:' + job.id);
+      if (!release) return job;
+      try {
+        const latest = await env.JOBS.get(jobKey(job.id), 'json');
+        if (latest && latest.state !== 'dataset') return latest;
+        if (await kaggle.notebookExists(job.slug)) { job.state = 'submitted'; return save(env, job); }
+        job.state = 'submitting';
+        job.submitted = true;
+        job.message = undefined;
+        await save(env, job);
+        await kaggle.submit(job.slug, job.dataset, job.id);
+      } finally {
+        await release();
+      }
     }
     job.state = 'submitted';
     return save(env, job);
@@ -402,6 +457,21 @@ async function advance(env, kaggle, job) {
   return job;
 }
 
+// Read-only: KV read, Kaggle quota read (same call as admission), limits. Creates nothing.
+async function health(env, kaggle) {
+  let kv = false, active = [], today = 0;
+  try {
+    active = (await env.JOBS.get('active', 'json')) || [];
+    today = Number(await env.JOBS.get('day:' + new Date().toISOString().slice(0, 10)) || 0);
+    kv = true;
+  } catch { kv = false; }
+  const {reachable, off: paidOff} = await kaggle.paidScaling();
+  const limits = {max_active: Number(env.MAX_ACTIVE || 3), max_new_per_day: Number(env.MAX_NEW_PER_DAY || 10),
+    active: active.length, today};
+  return {https: true, kv, kaggle: {reachable, paid_scaling_off: paidOff}, limits,
+    compute_enabled: kv && reachable && paidOff && limits.max_new_per_day > 0};
+}
+
 function cors(request, env) {
   const origin = request.headers.get('origin');
   const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -417,12 +487,17 @@ export default {
   async fetch(request, env, ctx, fetcher = fetch) {
     let headers = {};
     try {
+      const url = new URL(request.url);
+      if (url.protocol !== 'https:') throw new HttpError(403, 'Yalnız HTTPS bağlantısı kabul edilir');
       headers = cors(request, env);
       if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers});
+      if (!KEY_FORMAT.test(String(env.FORGE_ACCESS_TOKEN || ''))) {
+        throw new HttpError(503, 'Sunucu erişim anahtarı geçersiz biçimde (32-256 ASCII harf/rakam gerekli); yönetici yenilemeli');
+      }
       const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
       if (!await sameSecret(token, env.FORGE_ACCESS_TOKEN)) throw new HttpError(401, 'Erişim anahtarı geçersiz');
-      const url = new URL(request.url);
       const kaggle = new Kaggle(env, fetcher);
+      if (request.method === 'GET' && url.pathname === '/v1/health') return json(200, await health(env, kaggle), headers);
       if (request.method === 'POST' && url.pathname === '/v1/jobs') {
         const {status, body} = await createJob(request, env, kaggle);
         return json(status, body, headers);

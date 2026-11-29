@@ -1,0 +1,26 @@
+# Forge Cloudflare canlı sunucu (F01.13) — çalışma kaydı
+
+Dal: `forge-cloudflare-connection-lab` (birleştirilmedi). Canlı adres:
+https://forge-f01-proxy.forge-8ebdafe353b8.workers.dev — Worker `forge-f01-proxy`, KV `forge-f01-jobs`.
+Anahtarlar yalnız GitHub Secrets'ta (CLOUDFLARE_API_TOKEN, FORGE_ACCESS_TOKEN, KAGGLE_API_TOKEN, FORGE2026); değerleri hiçbir kayıtta yok.
+
+## 2026-11-29 — anahtar biçimi kök nedeni, güvenlik sertleştirmesi
+
+- **KÖK NEDEN (run 46232857766):** Worker yüklendi, ardından canlı yetki testi `UnicodeEncodeError: 'latin-1' codec can't encode character 'ğ'` ile durdu. `FORGE_ACCESS_TOKEN` bir Türkçe `ğ` içeriyor. HTTP başlıkları yalnız ASCII/Latin-1 taşır; bu anahtar hiçbir tarayıcıdan veya istemciden gönderilemez, yani canlı Worker'a yetkili erişim imkânsız. Çözüm: kullanıcı yalnız İngilizce harf ve rakamlardan oluşan (32–256 karakter) yeni bir `FORGE_ACCESS_TOKEN` kaydeder; dağıtım onu mevcut Worker'a yerinde aktarır (Worker ve KV silinmez, yeniden oluşturulmaz).
+- **Canlı dış denetim (anahtarsız, bu oturumdan):** TLS 1.3, sertifika `CN=forge-8ebdafe353b8.workers.dev` (2027-02-27'ye kadar). Anahtarsız ve yanlış anahtarla `GET /v1/jobs/<id>`, `GET …/model`, `POST /v1/jobs`, `GET /`, `GET /v1/health`: hepsi **401**; yabancı Origin ile OPTIONS: **403**.
+- **RED TEAM bulgusu:** düz `http://` isteği HTTPS'e yönlendirilmiyor, Worker cevap veriyordu (401) — yanlış yazılmış bir adres anahtarı açık metin gönderirdi. Düzeltme: Worker `http:` isteğini anahtarı okumadan 403 ile reddediyor.
+- **Biçim koruması:** sunucu anahtarı biçim dışıysa Worker her isteğe 503 veriyor (sessiz 401 yerine, kapalı kalır); dağıtım betiği aynı kuralı ilk adımda denetliyor ve değeri göstermeden yalnız "ASCII dışı karakter var/yok, uzunluk uygun/değil" yazıyor.
+- **KV eşzamanlılık (FACT CHECK):** KV'de işlem (transaction) yok ve konumlar arası tutarlılık ~60 sn'ye kadar gecikebilir. Ölçülen risk (test): aynı görselle 3 eşzamanlı istek görseli 2 kez yüklüyordu; durum yoklamaları aynı anda gelirse Kaggle'a iki kez gönderim mümkündü; farklı görsellerle eşzamanlı istekler `MAX_ACTIVE`'ı aşabiliyordu. Düzeltme: kabul ve gönderim adımlarında kısa talep kilidi (rastgele nonce, bekle, geri oku). Mutasyon: kilit kapatılınca test düşüyor (2 yükleme). Kalan risk: farklı Cloudflare konumlarından eşzamanlı istekler; `MAX_ACTIVE=1` ve gönderim öncesi Kaggle varlık denetimi ek koruma. Kesin çözüm adayı: Durable Object (ücretsiz plan uygunluğu doğrulanınca).
+- **Salt okunur sağlık ucu `GET /v1/health`:** KV okunabilir mi, Kaggle'a ulaşılıyor mu, ücretli ölçekleme kapalı mı, sınırlar; hiçbir iş oluşturmaz ve başlatmaz. Cloudflare→Kaggle bağlantısını hesaplama başlatmadan uçtan uca doğrular.
+- **Dağıtım (`deploy_live.py`):** yerinde güncelleme, sıfırdan farklı fiyatlı abonelikte hiçbir şey değiştirmeden durma, `MAX_ACTIVE=1`, `MAX_NEW_PER_DAY` elle 0–3 (varsayılan 0 = hesaplama yok), ardından 15 canlı denetim (yukarıdakiler + yetkili 404/415, sağlık, sınır 0'da geçerli görsele 429).
+- Worker testleri: 7 → 13/13 (`verification/f01/worker_qa.mjs`).
+
+## Ücretsiz kota ve ücret korumaları (durum)
+
+| Katman | Koruma | Durum |
+| --- | --- | --- |
+| Cloudflare hesabı | Dağıtım her çalışmada abonelikleri okur; fiyatı 0 olmayan etkin abonelikte değişiklik yapmadan durur | run 46232857766: ücretli abonelik yok |
+| Workers Free | Günlük istek sınırı aşılınca istekler hata verir; ücretli plan yokken faturalama yok | ücretli plan yok |
+| KV Free | Günlük yazma/okuma sınırı aşılınca yazma hata verir | iş başına ~10–15 yazma; sınır 0–3 iş/gün |
+| Kaggle | Yalnız CPU oturumu; ücretli ölçekleme açık/okunamaz ise iş başlamaz (hem kabulde hem gönderimden hemen önce) | sağlık ucu canlı doğrulayacak |
+| Hugging Face | Yalnız ücretsiz ZeroGPU; kota reddi raporlanır, yeniden deneme döngüsü yok | 46232448465: kota reddi kaydedildi |
