@@ -169,7 +169,7 @@ def main():
     if not migration:
         # Existing jobs must not be silently abandoned by moving metadata to SQLite.
         for prefix in ("job%3A", "active", "day%3A"):
-            rows = api(cf, base + f"storage/kv/namespaces/{namespaces[0]['id']}/keys?prefix={prefix}&limit=1")
+            rows = api(cf, base + f"storage/kv/namespaces/{namespaces[0]['id']}/keys?prefix={prefix}&limit=10")
             if rows:
                 stop("LEGACY_JOB_METADATA_PRESENT; manual migration required")
     sub = api(cf, base + "workers/subdomain", allow_missing_subdomain=True).get("subdomain", "")
