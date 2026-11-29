@@ -86,12 +86,31 @@ def _mapping(points2d, mask):
     return np.stack([px, py], 1)
 
 
-def front_projection(vertices, faces, rgba_image, pitch=0):
-    """Photo colours (sRGB 0..1) for vertices visible from the photographed side; NaN elsewhere."""
+def photo_pixels(vertices, rgba_image, pitch=0):
+    """Each vertex's position in the photo (front view, camera pitch), the posed vertices and the mask."""
     rgba = np.asarray(rgba_image.convert("RGBA"))
     mask = rgba[..., 3] > 127
     posed = forge_orient.posed(np.asarray(vertices, float), 0, pitch)
-    pixel = _mapping(posed[:, :2], mask)
+    return _mapping(posed[:, :2], mask), posed, mask, rgba
+
+
+def inside_mask(pixels, mask, margin=0.015):
+    """True where a pixel lies at least `margin` x mask height inside the mask: edge pixels mix in
+    the background (F01.10 typewriter: wall colour on the hidden left side)."""
+    from scipy import ndimage
+
+    rows = np.nonzero(mask.any(1))[0]
+    depth = ndimage.distance_transform_edt(mask)
+    limit = max(1.0, margin * (rows.max() - rows.min() + 1))
+    h, w = mask.shape
+    px = np.clip(np.floor(pixels[:, 0]).astype(int), 0, w - 1)
+    py = np.clip(np.floor(pixels[:, 1]).astype(int), 0, h - 1)
+    return depth[py, px] >= limit
+
+
+def front_projection(vertices, faces, rgba_image, pitch=0):
+    """Photo colours (sRGB 0..1) for vertices visible from the photographed side; NaN elsewhere."""
+    pixel, posed, mask, rgba = photo_pixels(vertices, rgba_image, pitch)
     h, w = mask.shape
     # Far-to-near ID buffer: each pixel keeps the nearest triangle (painter's order by mean depth).
     ids = Image.new("RGB", (w, h), (0, 0, 0))
@@ -212,15 +231,37 @@ def triposr_colors(vertices, rgba_image, source, weights, resolution=128):
 MIN_PHOTO_SHARE = 0.15             # fallback only when the photo covers enough of the model
 
 
-def propagate_hidden(vertices, photo, visible):
-    """Photographed vertices keep the photo colour; each hidden vertex takes the nearest one's."""
+def propagate_hidden(vertices, photo, visible, faces=None):
+    """Photographed vertices keep the photo colour; each hidden vertex takes the colour of the
+    photographed vertex nearest along the surface (multi-source Dijkstra over mesh edges), so colour
+    does not jump across a gap (F01.10 typewriter: paper white reached the back of the body when the
+    nearest vertex was chosen in 3D). Hidden vertices on parts the photo never sees fall back to the
+    nearest photographed vertex in 3D."""
     from scipy.spatial import cKDTree
 
+    vertices = np.asarray(vertices, float)
     if not np.any(visible):
         raise ValueError("No photographed vertex to propagate from")
-    nearest = cKDTree(vertices[visible]).query(vertices[~visible])[1]
     colours = np.array(photo, float, copy=True)
-    colours[~visible] = photo[visible][nearest]
+    hidden = ~np.asarray(visible, bool)
+    source = np.full(len(vertices), -1)
+    if faces is not None and len(faces):
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import dijkstra
+
+        faces = np.asarray(faces).reshape(-1, 3)
+        edges = np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+        length = np.linalg.norm(vertices[edges[:, 0]] - vertices[edges[:, 1]], axis=1) + 1e-12
+        graph = coo_matrix((length, (edges[:, 0], edges[:, 1])), shape=(len(vertices),) * 2).tocsr()
+        _, _, sources = dijkstra(graph, directed=False, indices=np.flatnonzero(visible),
+                                 return_predecessors=True, min_only=True)
+        source = np.asarray(sources)
+    reached = hidden & (source >= 0)
+    colours[reached] = photo[source[reached]]
+    rest = hidden & (source < 0)
+    if rest.any():
+        nearest = cKDTree(vertices[visible]).query(vertices[rest])[1]
+        colours[rest] = photo[visible][nearest]
     return colours
 
 
@@ -239,7 +280,13 @@ def colorize(data, rgba_image, source, weights, pitch=0):
             report["reason"] = f"too little photographed surface ({visible.mean():.2f}) for a colour fallback"
             return None, report
         report["mode"] = "photo_nearest"
-        return add_vertex_colors(data, srgb_to_linear(propagate_hidden(vertices, photo, visible))), report
+        # Only vertices well inside the silhouette are trusted sources; edge vertices are re-coloured.
+        trusted = visible & inside_mask(photo_pixels(vertices, rgba_image, pitch)[0],
+                                        np.asarray(rgba_image.convert("RGBA"))[..., 3] > 127)
+        if not trusted.any():
+            trusted = visible
+        report["trusted_photo_vertices"] = int(trusted.sum())
+        return add_vertex_colors(data, srgb_to_linear(propagate_hidden(vertices, photo, trusted, faces))), report
     report["mode"] = "photo_triposr_field"
     srgb = np.where(visible[:, None], photo, field)
     return add_vertex_colors(data, srgb_to_linear(srgb)), report
