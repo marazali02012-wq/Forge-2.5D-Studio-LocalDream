@@ -1,0 +1,82 @@
+{
+  "space": "microsoft/TRELLIS.2",
+  "refusal": null,
+  "error": null,
+  "generation_seconds": 75.2,
+  "stages_seconds": {
+    "connect": 1.0,
+    "start_session": 0.5,
+    "preprocess_image": 3.3,
+    "image_to_3d": 40.0,
+    "extract_glb": 30.3
+  },
+  "glb_bytes": 10491908,
+  "glb_sha256": "6193265ec3faf32cb0378498a3a4ebc70dd9ee41236004657478ee67bb48b8b2",
+  "glb": {
+    "meshes": 1,
+    "primitives": 1,
+    "triangles": 280107,
+    "vertices": 206928,
+    "materials": 1,
+    "images": 2,
+    "uv_textured": true,
+    "extensions_used": [
+      "EXT_texture_webp"
+    ],
+    "generator": "https://github.com/mikedh/trimesh"
+  },
+  "editor_mesh": {
+    "source": {
+      "triangles": 280107,
+      "vertices": 206928,
+      "vertices_coloured_from_texture": 206928
+    },
+    "welded": {
+      "triangles": 279376,
+      "vertices": 135347
+    },
+    "editor": {
+      "triangles": 57997,
+      "vertices": 26677,
+      "bytes": 1202656,
+      "colour_source_distance_max": 0.006617751851585505,
+      "decimated": true,
+      "normals_from_largest_face": 163
+    }
+  },
+  "editor_import": {
+    "provider": "local test double",
+    "rejectedTooSmall": true,
+    "renderedTriangles": 57997,
+    "angles": 5,
+    "dragTurns360": 8,
+    "fingerDrag": true,
+    "dialogSizes": 3,
+    "normalisedSize": 2,
+    "centred": true,
+    "translationEdited": true,
+    "KhronosErrors": 0,
+    "KhronosWarnings": 0,
+    "jsErrors": 0
+  },
+  "editor_colour": {
+    "vertices": [
+      26677,
+      26677
+    ],
+    "max_position_error": 5.2540137071365484e-08,
+    "max_colour_error": 2.9706369253368337e-08,
+    "mean_colour_error": 8.623770865117828e-09,
+    "every_source_vertex_used": true
+  },
+  "criteria": {
+    "real_glb_generated_this_run": true,
+    "raw_glb_khronos_errors": 0,
+    "raw_glb_khronos_warnings": 0,
+    "editor_model_within_budget": true,
+    "editor_model_khronos_clean": true,
+    "editor_import_ok": true,
+    "editor_export_keeps_colours": true
+  },
+  "chain_passed": true
+}
