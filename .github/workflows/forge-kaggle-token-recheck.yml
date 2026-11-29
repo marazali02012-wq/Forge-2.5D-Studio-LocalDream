@@ -29,7 +29,8 @@ jobs:
               raise SystemExit("KAGGLE_TOKEN_FORMAT_INVALID")
           print("KAGGLE_TOKEN_FORMAT_OK")
           def probe(label, url, token, data=None, agent="ForgeStudioDiagnostics/1.0"):
-              headers = {"Authorization": "Bearer "+token, "Accept": "application/json", "User-Agent": agent}
+              headers = {"Authorization": "Bearer "+token, "Accept": "application/json"}
+              if agent: headers["User-Agent"] = agent
               if data is not None: headers["Content-Type"] = "application/json"
               try:
                   with opener.open(urllib.request.Request(url,data=data,headers=headers),timeout=15) as res:
@@ -43,6 +44,13 @@ jobs:
               try: obj=json.loads(body)
               except (ValueError, UnicodeError): obj=None
               result["json_object"]=isinstance(obj,dict)
+              if status != 200 and isinstance(obj,dict):
+                  # Classify known errors without printing any raw message or credential.
+                  msg=str(obj.get("message", ""))+" "+str(obj.get("errorMessage", ""))+" "+str(obj.get("error", ""))
+                  msg=msg.lower()
+                  result["error_markers"]=[name for name,phrase in [("expired","expired"),("revoked","revoked"),("invalid_token","invalid token"),("unauthenticated","unauthenticated"),("permission","permission"),("unauthorized","unauthorized"),("authentication","authentication")] if phrase in msg]
+              if label.startswith("private_dataset") and status==200 and isinstance(obj,dict):
+                  result["private_listing_valid"]=isinstance(obj.get("datasets"),list)
               if isinstance(obj,dict) and status==200:
                   if label=="worker":
                       for k,v in (obj.get("kaggle") or {}).items():
@@ -59,7 +67,12 @@ jobs:
               print(json.dumps(result))
               return status==200 and isinstance(obj,dict) and not obj.get("error") and not obj.get("errorMessage")
           url="https://api.kaggle.com/v1/kernels.KernelsApiService/GetAcceleratorQuotaStatistics"
-          ok=probe("direct_kaggle",url,key,b"{}")
+          ok=probe("direct_kaggle",url,key,b"{}",agent=None)
+          probe("quota_named",url,key,b"{}")
+          dataset="https://api.kaggle.com/v1/datasets.DatasetApiService/ListDatasets"
+          query=json.dumps({"group":"DATASET_SELECTION_GROUP_MY_PRIVATE","pageSize":1}).encode()
+          probe("private_dataset_default",dataset,key,query,agent=None)
+          probe("private_dataset_named",dataset,key,query)
           if re.fullmatch(r"[A-Za-z0-9._~-]{32,256}",access):
               probe("worker","https://forge-f01-proxy.forge-8ebdafe353b8.workers.dev/v1/health",access)
           if not ok: raise SystemExit("DIRECT_KAGGLE_QUERY_FAILED")
