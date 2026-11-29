@@ -330,14 +330,16 @@ let db = null;
 async function save(rows, kind, extra = {}) {
   if (!db) {
     $('status').textContent = 'Sonuçlar bu görünümde kaydedilemedi (oturum açık değil). Tablodaki değerler geçerlidir.';
-    return;
+    return false;
   }
   try {
     await db.collection('runs').add({ts: new Date().toISOString(), kind, device: {...device, overflowPx: overflowPx()},
       seconds: SECONDS, results: rows, ...extra});
     $('status').textContent = 'Test bitti ve kaydedildi.';
+    return true;
   } catch (e) {
     $('status').textContent = `Sonuç kaydedilemedi (${e.code || 'hata'}). Tablodaki değerler geçerlidir.`;
+    return false;
   }
 }
 
@@ -355,16 +357,14 @@ async function fetchModel(m) {
     ? Uint8Array.from(atob((await response.text()).trim()), c => c.charCodeAt(0)).buffer
     : await response.arrayBuffer();
   // The measured model must be the one the manifest names (a stale file once slipped through).
-  if (m.sha256) {
-    const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
-    if (digest !== m.sha256) throw new Error(`${m.name}: dosya manifest ile uyuşmuyor (SHA-256)`);
-  }
+  const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (digest !== m.sha256) throw new Error(`${m.name}: dosya manifest ile uyuşmuyor (SHA-256)`);
   return bytes;
 }
 function setBusy(on) {
-  for (const id of ['start', 'long', 'interact']) $(id).disabled = on || !models.length;
-  $('full').disabled = on || fullRunning || !models.length;
-  $('localGlb').disabled = on;
+  const busy = on || fullRunning;
+  for (const id of ['start', 'long', 'interact', 'full']) $(id).disabled = busy || !models.length;
+  $('localGlb').disabled = busy;
 }
 const average = values => +(values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
 
@@ -375,9 +375,12 @@ $('start').onclick = () => withWakeLock(async () => {
   try {
     for (const m of models) {
       $('status').textContent = `${m.name} ölçülüyor (${SECONDS} sn)…`;
-      rows.push(await runOne(m.name, await fetchModel(m)));
+      const row = await runOne(m.name, await fetchModel(m));
+      if (row.triangles !== m.triangles || !row.frames) throw new Error(`${m.name}: geçerli çizim ölçümü yok`);
+      rows.push({...row, sha256: m.sha256});
     }
     await save(rows, 'forge-models');
+    return rows;
   } catch (e) {
     $('status').textContent = `Test durdu: ${e.message || e}`;
   } finally {
@@ -439,11 +442,13 @@ $('long').onclick = () => withWakeLock(async () => {
       document.removeEventListener('visibilitychange', onHide);
     }
     const first = average(windows.slice(0, 3)), last = average(windows.slice(-3));
-    const summary = {model: m.name, triangles, loadMs, windowSeconds: WINDOW, windows, firstFps: first, lastFps: last,
+    const summary = {model: m.name, sha256: m.sha256, triangles, loadMs, windowSeconds: WINDOW, windows, firstFps: first, lastFps: last,
       dropPct: +((1 - last / first) * 100).toFixed(1), minFps: Math.min(...windows),
       jsHeapMB: jsHeapMB(), gpuDataMB: gpuDataMB(current), battery: {start: batteryStart, end: batteryNow()}};
+    if (triangles !== m.triangles || windows.some(fps => !Number.isFinite(fps) || fps <= 0)) throw new Error('geçerli çizim ölçümü yok');
     $('longStatus').textContent = `İlk 30 sn ${first} FPS → son 30 sn ${last} FPS (%${summary.dropPct} düşüş), en düşük pencere ${summary.minFps} FPS.`;
     await save([summary], 'long-run');
+    return summary;
   } catch (e) {
     $('longStatus').textContent = `Uzun test durdu: ${e.message || e}`;
   } finally {
@@ -460,6 +465,7 @@ let session = null;
 const INTERACT_SECONDS = SELFTEST ? 3 : 30;
 $('interact').onclick = () => withWakeLock(async () => {
   setBusy(true);
+  session = null;
   $('interactPanel').hidden = false;
   for (const id of ['editScale', 'editTurn', 'export']) $(id).disabled = true;
   let controls = null;
@@ -470,13 +476,33 @@ $('interact').onclick = () => withWakeLock(async () => {
     controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     let pointers = 0, lastInput = -1e9, rotate = 0, pinch = 0;
-    const down = () => { pointers++; lastInput = performance.now(); if (pointers === 1) rotate++; if (pointers === 2) pinch++; };
-    const up = () => { pointers = Math.max(0, pointers - 1); lastInput = performance.now(); };
-    const move = () => { if (pointers) lastInput = performance.now(); };
+    const touchPointers = new Set();
+    let touchRotated = false, touchPinched = false;
+    const down = event => {
+      pointers++;
+      lastInput = performance.now();
+      if (pointers === 1) rotate++;
+      if (pointers === 2) pinch++;
+      if (event.pointerType === 'touch') touchPointers.add(event.pointerId);
+    };
+    const up = event => {
+      pointers = Math.max(0, pointers - 1);
+      lastInput = performance.now();
+      touchPointers.delete(event.pointerId);
+    };
+    const move = event => {
+      if (pointers) lastInput = performance.now();
+      if (!touchPointers.has(event.pointerId)) return;
+      if (touchPointers.size === 1) touchRotated = true;
+      if (touchPointers.size === 2) touchPinched = true;
+    };
     const wheel = () => { lastInput = performance.now(); pinch++; };
     const listeners = [['pointerdown', down], ['pointerup', up], ['pointercancel', up], ['pointermove', move], ['wheel', wheel]];
     listeners.forEach(([type, fn]) => canvas.addEventListener(type, fn, {passive: true}));
     const startDistance = camera.position.distanceTo(controls.target);
+    const startDirection = camera.position.clone().sub(controls.target);
+    const direction = new THREE.Vector3();
+    let rotationRadians = 0;
     let near = startDistance, far = startDistance;
     const deltas = [];
     await new Promise(resolve => {
@@ -486,6 +512,7 @@ $('interact').onclick = () => withWakeLock(async () => {
         controls.update();
         renderer.render(scene, camera);
         const distance = camera.position.distanceTo(controls.target);
+        rotationRadians = Math.max(rotationRadians, direction.copy(camera.position).sub(controls.target).angleTo(startDirection));
         near = Math.min(near, distance); far = Math.max(far, distance);
         if (last !== null && (pointers > 0 || t - lastInput < 150)) deltas.push(t - last);
         last = t;
@@ -499,7 +526,8 @@ $('interact').onclick = () => withWakeLock(async () => {
     });
     listeners.forEach(([type, fn]) => canvas.removeEventListener(type, fn));
     const sorted = [...deltas].sort((a, b) => a - b);
-    session = {model: m.name, triangles, rotateGestures: rotate, zoomGestures: pinch,
+    session = {model: m.name, sha256: m.sha256, triangles, rotateGestures: rotate, zoomGestures: pinch,
+      touchRotated, touchPinched, rotationRadians: +rotationRadians.toFixed(3),
       zoomRange: +(far / near).toFixed(2), interactiveFrames: deltas.length, edits: [],
       fps: deltas.length ? +(1000 / average(deltas)).toFixed(1) : null,
       p95Ms: deltas.length ? +sorted[Math.floor(0.95 * (sorted.length - 1))].toFixed(1) : null,
@@ -693,7 +721,9 @@ async function editorBench(count = 3) {
     const rows = [];
     for (const m of models.slice(0, count)) {
       $('status').textContent = `Gerçek editörde ${m.name} ölçülüyor (${SECONDS} sn)…`;
-      rows.push({model: m.name, ...(await bench(await fetchModel(m), SECONDS))});
+      const row = await bench(await fetchModel(m), SECONDS);
+      if (row.triangles !== m.triangles || !row.frames) throw new Error(`${m.name}: editör çizim ölçümü geçersiz`);
+      rows.push({model: m.name, sha256: m.sha256, ...row});
     }
     return rows;
   } finally {
@@ -713,38 +743,45 @@ async function saveShots() {
 
 let fullRunning = false;
 $('full').onclick = () => withWakeLock(async () => {
-  const summary = {started: new Date().toISOString()};
+  const summary = {started: new Date().toISOString(), mode: SELFTEST ? 'selftest' : 'full'};
   const step = text => { $('status').textContent = text; $('fullStatus').textContent = text; };
   try {
     fullRunning = true;
-    $('full').disabled = true;
+    setBusy(true);
     step('1/5 Şimdi 30 sn modeli tek parmakla döndürün, iki parmakla yakınlaştırın.');
     navigator.vibrate?.(200);
     await $('interact').onclick();
+    if (!session?.interactiveFrames || !session.touchRotated || !session.touchPinched || !session.rotationRadians || session.zoomRange <= 1) {
+      throw new Error('dokunma ölçümü eksik (tek parmakla döndürme ve iki parmakla yakınlaştırma gerekir)');
+    }
     $('editScale').onclick();
     $('editTurn').onclick();
     await $('export').onclick();
+    if (!session.export?.reimportMatches || session.export.download !== 'saved') throw new Error('GLB dışa aktarma, geri okuma veya indirme doğrulanamadı');
     summary.interaction = session;
     step('2/5 Hızlı test — telefona dokunmayın (yaklaşık 2 dk).');
     navigator.vibrate?.([100, 100, 100]);
     shots = [];
-    await $('start').onclick();
+    summary.quick = await $('start').onclick();
+    if (summary.quick?.length !== models.length) throw new Error('hızlı testte eksik model ölçümü');
     summary.shotsSaved = await saveShots();
+    if (summary.shotsSaved !== models.length) throw new Error('model görüntülerinin tamamı kaydedilemedi');
     step('3/5 Art arda model değiştirme ve bellek kontrolü.');
     summary.switching = await switchTest();
     step('4/5 Gerçek Forge editörü ile karşılaştırma.');
-    try { summary.editor = await editorBench(); } catch (e) { summary.editor = {error: String(e.message || e)}; }
+    summary.editor = await editorBench();
     step('5/5 Uzun test, 5 dk — telefona dokunmayın.');
-    await $('long').onclick();
+    summary.longRun = await $('long').onclick();
+    if (summary.longRun?.windows.length !== LONG_SECONDS / WINDOW) throw new Error('uzun test ölçümü eksik');
     summary.finished = new Date().toISOString();
-    await save([summary], 'full-f0109');
+    if (!await save([summary], 'full-f0109')) throw new Error('tam test raporu kaydedilemedi');
     step('Tam test bitti ve kaydedildi. Teşekkürler!');
     navigator.vibrate?.([200, 100, 200]);
   } catch (e) {
     step(`Tam test durdu: ${e.message || e}`);
   } finally {
     fullRunning = false;
-    $('full').disabled = !models.length;
+    setBusy(false);
   }
 });
 

@@ -4,7 +4,8 @@
 // and the zip download. It is NOT a phone measurement; FPS here is SwiftShader.
 // The platform's db and downloads capabilities are stubbed and recorded.
 //
-// Usage: node device_page_qa.mjs THREE_PACKAGE_DIR OUT_DIR
+// Generate Forge_R70_34_Studio.html with ai_import_patch.mjs and connected_patch.mjs first.
+// Usage from the repository root: node verification/f01/device_page_qa.mjs THREE_PACKAGE_DIR OUT_DIR
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +17,7 @@ assert(threeDir && outDir, 'usage: device_page_qa.mjs THREE_PACKAGE_DIR OUT_DIR'
 fs.mkdirSync(outDir, {recursive: true});
 const page_dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'device_perf');
 const CDN = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
+const manifest = JSON.parse(fs.readFileSync(path.join(page_dir, 'models/manifest.json')));
 
 const browser = await chromium.launch({args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']});
 try {
@@ -51,6 +53,14 @@ try {
     }
     if (url.host === 'forge.local') {
       const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+      if (file === 'editor.html') {
+        return route.fulfill({contentType: 'text/html', path: 'Forge_R70_34_Studio.html'});
+      }
+      if (manifest.some(model => model.file === file)) {
+        const name = path.basename(file, '.b64.txt');
+        const model = path.join(page_dir, '..', 'evidence', 'models', name);
+        return route.fulfill({contentType: 'text/plain', body: fs.readFileSync(model).toString('base64')});
+      }
       const full = path.join(page_dir, file);
       if (!full.startsWith(page_dir) || !fs.existsSync(full)) return route.fulfill({status: 404});
       const type = (file.endsWith('.html') ? 'text/html' : file.endsWith('.json') ? 'application/json' : 'text/plain') + '; charset=utf-8';
@@ -77,6 +87,7 @@ try {
 
   await page.click('#interact');
   await page.waitForFunction(() => /Kalan/.test(document.getElementById('interactStatus').textContent), null, {timeout: 120000});
+  await page.locator('#view').scrollIntoViewIfNeeded();
   const box = await page.locator('#view').boundingBox();
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   for (let i = 0; i < 3; i++) {  // rotate drags and wheel zoom while the timer runs
@@ -115,18 +126,28 @@ try {
   const before = writes.length;
   await page.click('#full');
   await page.waitForFunction(() => /Kalan/.test(document.getElementById('interactStatus').textContent), null, {timeout: 120000});
-  for (let i = 0; i < 2; i++) {
-    await page.mouse.move(cx - 60, cy);
-    await page.mouse.down();
-    for (let k = 0; k < 8; k++) await page.mouse.move(cx - 60 + k * 15, cy + k * 4);
-    await page.mouse.up();
-  }
+  await page.locator('#view').scrollIntoViewIfNeeded();
+  const touchBox = await page.locator('#view').boundingBox();
+  const tx = Math.round(touchBox.x + touchBox.width / 2);
+  const ty = Math.round(touchBox.y + touchBox.height / 2);
+  const cdp = await context.newCDPSession(page);
+  const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
+  await touch('touchStart', {x: tx - 45, y: ty});
+  await touch('touchMove', {x: tx + 10, y: ty + 20});
+  await touch('touchEnd');
+  await touch('touchStart', {x: tx - 25, y: ty, id: 1}, {x: tx + 25, y: ty, id: 2});
+  await touch('touchMove', {x: tx - 70, y: ty, id: 1}, {x: tx + 70, y: ty, id: 2});
+  await touch('touchEnd');
   await page.waitForFunction(() => /Tam test bitti|Tam test durdu/.test(document.getElementById('fullStatus').textContent), null, {timeout: 900000});
   const fullStatus = await page.evaluate(() => document.getElementById('fullStatus').textContent);
   assert.match(fullStatus, /bitti/, fullStatus);
   const after = (await page.evaluate(() => window.__writes)).slice(before);
   const full = after.find(w => w.kind === 'full-f0109')?.results?.[0];
   assert(full, 'full test record missing');
+  assert.deepEqual(full.quick?.map(row => row.sha256), manifest.map(model => model.sha256), 'full record must include every measured model hash');
+  assert.equal(full.longRun?.windows.length, 4, 'full record must include the sustained run');
+  assert(full.interaction.touchRotated && full.interaction.touchPinched);
+  assert(full.interaction.rotationRadians > 0 && full.interaction.zoomRange > 1);
   const shots = after.filter(w => typeof w.jpeg === 'string');
   assert.equal(shots.length, quick.rows.length);
   assert(shots.every(x => x.jpeg.startsWith('data:image/jpeg') && x.jpeg.length > 2000), 'empty phone-side pictures');
@@ -135,11 +156,19 @@ try {
   assert(Array.isArray(full.editor) && full.editor.length === 3, 'editor bench: ' + JSON.stringify(full.editor));
   assert(full.editor.every(r => r.fps > 0 && r.triangles > 50000), JSON.stringify(full.editor));
   assert.equal(full.shotsSaved, quick.rows.length);
-  const fullReport = {status: fullStatus, switching: full.switching, editor: full.editor, shots: shots.length,
-    interactionExport: full.interaction?.export};
-  fs.writeFileSync(path.join(outDir, 'device-page-full.json'), JSON.stringify(fullReport, null, 1));
-  console.log(JSON.stringify(fullReport));
+  const fullReport = {status: fullStatus, ...full, shots: shots.length};
+  const successfulRuns = (await page.evaluate(() => window.__writes)).filter(w => w.kind === 'full-f0109').length;
+  await page.screenshot({path: path.join(outDir, 'device-full-completed.png'), fullPage: true});
+  await page.click('#full');
+  await page.waitForFunction(() => /1\/5/.test(document.getElementById('fullStatus').textContent), null, {timeout: 120000});
+  await page.waitForFunction(() => /Tam test bitti|Tam test durdu/.test(document.getElementById('fullStatus').textContent), null, {timeout: 120000});
+  const noTouchStatus = await page.locator('#fullStatus').textContent();
+  assert.match(noTouchStatus, /durdu.*dokunma/i);
+  assert.equal((await page.evaluate(() => window.__writes)).filter(w => w.kind === 'full-f0109').length, successfulRuns);
+  await page.screenshot({path: path.join(outDir, 'device-full-rejected.png'), fullPage: true});
   assert.deepEqual(errors, []);
+  fs.writeFileSync(path.join(outDir, 'device-page-full.json'), JSON.stringify({...fullReport, noTouchStatus}, null, 1));
+  console.log(JSON.stringify({...fullReport, noTouchStatus}));
 } finally {
   await browser.close();
 }

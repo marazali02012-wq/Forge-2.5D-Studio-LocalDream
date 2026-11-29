@@ -1,0 +1,249 @@
+{
+  "sourceCommit": "b066316223c9d95265bcb26bd1a778a57d6786ba",
+  "models": [
+    {
+      "model": "armor",
+      "sha256": "1254685c092174984101ba3301be6b2df96a3eacd7f0d72d65af4b7a25c17ba4",
+      "triangles": 58498,
+      "vertices": 29245,
+      "watertight": true,
+      "parts": 3,
+      "extents": [
+        0.7899951934814453,
+        1.9035897254943848,
+        0.44126999378204346
+      ]
+    },
+    {
+      "model": "bicycle",
+      "sha256": "20519f1a8da9b0640ab9b936d5b21d5e7aeceb828b16e3287dca086aceeb29b4",
+      "triangles": 58406,
+      "vertices": 29283,
+      "watertight": true,
+      "parts": 118,
+      "extents": [
+        1.9024487137794495,
+        1.2829476594924927,
+        0.733096182346344
+      ]
+    },
+    {
+      "model": "cafe",
+      "sha256": "2e9d73bf20b142aab99f166ee65d056a61960eba9af3394db5264a9fce0a52aa",
+      "triangles": 58872,
+      "vertices": 29940,
+      "watertight": true,
+      "parts": 483,
+      "extents": [
+        1.3064886331558228,
+        1.9013398885726929,
+        1.4609307050704956
+      ]
+    },
+    {
+      "model": "chair",
+      "sha256": "90c00e8de9e9218c1b408997474ee153d4fdc9dc36b1acfac8f43e85c241e36a",
+      "triangles": 58510,
+      "vertices": 29345,
+      "watertight": true,
+      "parts": 192,
+      "extents": [
+        1.2385977506637573,
+        1.9032208323478699,
+        0.9901561141014099
+      ]
+    },
+    {
+      "model": "clock",
+      "sha256": "07a8bf89186745a6a2c659ff06a9e2fbe7fbdbda218bc27de5ff3b02bce5a7ac",
+      "triangles": 58494,
+      "vertices": 29213,
+      "watertight": true,
+      "parts": 6,
+      "extents": [
+        0.8924155235290527,
+        1.9046205282211304,
+        1.7533239722251892
+      ]
+    },
+    {
+      "model": "dragon",
+      "sha256": "d5ebc5862bb90bac99e198527e7041b9b48bc759625017d7ac751b8fc830b8dd",
+      "triangles": 58496,
+      "vertices": 29264,
+      "watertight": true,
+      "parts": 10,
+      "extents": [
+        1.9039385318756104,
+        1.0058091878890991,
+        0.7530338168144226
+      ]
+    },
+    {
+      "model": "market",
+      "sha256": "505d5230bafa7f74c33da4ddb5f55301e6201d8b2f31dfee2f5d8a2044ea493a",
+      "triangles": 58536,
+      "vertices": 29130,
+      "watertight": true,
+      "parts": 138,
+      "extents": [
+        0.9423115253448486,
+        1.9045984745025635,
+        0.8060672879219055
+      ]
+    },
+    {
+      "model": "peacock",
+      "sha256": "5cac05278291c4f6d72d402576fd1407f63e4e85a429eafe1ae51387f6e20e3f",
+      "triangles": 58490,
+      "vertices": 29215,
+      "watertight": true,
+      "parts": 97,
+      "extents": [
+        1.8907986879348755,
+        1.179918885231018,
+        0.9809771776199341
+      ]
+    },
+    {
+      "model": "portal",
+      "sha256": "8495e184be98d71e5ec3e9109f0a78e9f3520d60b3c61a2bacbf6647aefa7ade",
+      "triangles": 58946,
+      "vertices": 29291,
+      "watertight": true,
+      "parts": 247,
+      "extents": [
+        0.9485422968864441,
+        1.9018678665161133,
+        1.0874414443969727
+      ]
+    },
+    {
+      "model": "hamburger",
+      "sha256": "b5e2cc208b7a45d2c24f1714f0dc576cc55c5064368e1502cf6b6bbc1b75b544",
+      "triangles": 58486,
+      "vertices": 29303,
+      "watertight": true,
+      "parts": 41,
+      "extents": [
+        1.9038226008415222,
+        0.9684427380561829,
+        1.903864562511444
+      ]
+    }
+  ],
+  "khronos": [
+    {
+      "file": "verification/f01/evidence/models/armor-color-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58498,
+      "vertices": 29245
+    },
+    {
+      "file": "verification/f01/evidence/models/armor-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58498,
+      "vertices": 29245
+    },
+    {
+      "file": "verification/f01/evidence/models/bicycle-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58406,
+      "vertices": 29283
+    },
+    {
+      "file": "verification/f01/evidence/models/cafe-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58872,
+      "vertices": 29940
+    },
+    {
+      "file": "verification/f01/evidence/models/chair-color-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58510,
+      "vertices": 29345
+    },
+    {
+      "file": "verification/f01/evidence/models/chair-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58510,
+      "vertices": 29345
+    },
+    {
+      "file": "verification/f01/evidence/models/clock-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58494,
+      "vertices": 29213
+    },
+    {
+      "file": "verification/f01/evidence/models/clock-oriented-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58494,
+      "vertices": 29213
+    },
+    {
+      "file": "verification/f01/evidence/models/dragon-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58496,
+      "vertices": 29264
+    },
+    {
+      "file": "verification/f01/evidence/models/hamburger-color-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58486,
+      "vertices": 29303
+    },
+    {
+      "file": "verification/f01/evidence/models/hamburger-cutout-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58486,
+      "vertices": 29303
+    },
+    {
+      "file": "verification/f01/evidence/models/market-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58536,
+      "vertices": 29130
+    },
+    {
+      "file": "verification/f01/evidence/models/peacock-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58490,
+      "vertices": 29215
+    },
+    {
+      "file": "verification/f01/evidence/models/portal-mobile.glb",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "triangles": 58946,
+      "vertices": 29291
+    }
+  ]
+}

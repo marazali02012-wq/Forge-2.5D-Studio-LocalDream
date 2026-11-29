@@ -1,0 +1,289 @@
+{
+  "environment": "Desktop Chromium with SwiftShader at 412×915; shortened selftest with CDP touch and stubbed Artifact storage/downloads. Physical Android acceptance is open.",
+  "full": {
+    "status": "Tam test bitti ve kaydedildi. Teşekkürler!",
+    "started": "2026-11-29T04:42:59.378Z",
+    "mode": "selftest",
+    "interaction": {
+      "model": "Hamburger · renkli (F01.08)",
+      "sha256": "8fbc168a26ad277beec1b54e00fb2f211be35ffa97dba6e5f3c6095c84652b05",
+      "triangles": 58486,
+      "rotateGestures": 2,
+      "zoomGestures": 1,
+      "touchRotated": true,
+      "touchPinched": true,
+      "rotationRadians": 1.097,
+      "zoomRange": 2.8,
+      "interactiveFrames": 15,
+      "edits": [
+        "scale x1.2",
+        "rotate 90"
+      ],
+      "fps": 47.4,
+      "p95Ms": 33.4,
+      "worstMs": 33.4,
+      "export": {
+        "exportMs": 98,
+        "bytes": 1641256,
+        "reimportTriangles": 58486,
+        "reimportMatches": true,
+        "download": "saved"
+      }
+    },
+    "quick": [
+      {
+        "model": "Hamburger · renkli (F01.08)",
+        "triangles": 58486,
+        "loadMs": 420,
+        "frames": 5,
+        "fps": 4.8,
+        "p50Ms": 166.6,
+        "p95Ms": 449.9,
+        "worstMs": 449.9,
+        "over33": 4,
+        "jsHeapMB": 12.1,
+        "gpuDataMB": 1.6,
+        "geometries": 1,
+        "textures": 0,
+        "sha256": "8fbc168a26ad277beec1b54e00fb2f211be35ffa97dba6e5f3c6095c84652b05"
+      },
+      {
+        "model": "Sandalye · renkli (F01.08)",
+        "triangles": 58510,
+        "loadMs": 8,
+        "frames": 27,
+        "fps": 26.1,
+        "p50Ms": 16.7,
+        "p95Ms": 100.1,
+        "worstMs": 183.4,
+        "over33": 6,
+        "jsHeapMB": 12.1,
+        "gpuDataMB": 1.6,
+        "geometries": 1,
+        "textures": 0,
+        "sha256": "9a70d4dbdd5a7f5cdddbccdab619b6ef169f1f19888b7e795858250d85d41ef3"
+      },
+      {
+        "model": "Zırh · renkli (F01.08)",
+        "triangles": 58498,
+        "loadMs": 10,
+        "frames": 28,
+        "fps": 26.7,
+        "p50Ms": 16.7,
+        "p95Ms": 133.3,
+        "worstMs": 183.4,
+        "over33": 5,
+        "jsHeapMB": 12.1,
+        "gpuDataMB": 1.6,
+        "geometries": 1,
+        "textures": 0,
+        "sha256": "371ab255ea90fd716ca18a86d74d1ae3f047043924bc5e0bfd3a84aef99ac7d7"
+      },
+      {
+        "model": "Saat · yönü düzeltilmiş (F01.04)",
+        "triangles": 58494,
+        "loadMs": 22,
+        "frames": 26,
+        "fps": 24.8,
+        "p50Ms": 16.7,
+        "p95Ms": 150,
+        "worstMs": 216.7,
+        "over33": 5,
+        "jsHeapMB": 12.1,
+        "gpuDataMB": 1.3,
+        "geometries": 1,
+        "textures": 0,
+        "sha256": "84ef5acf5e449fa4fe9aa11529de40f97640f5479f61e093b6a43d464bed7b42"
+      },
+      {
+        "model": "Bisiklet · HARD10 mobil",
+        "triangles": 58406,
+        "loadMs": 15,
+        "frames": 30,
+        "fps": 27.3,
+        "p50Ms": 16.7,
+        "p95Ms": 100.1,
+        "worstMs": 166.6,
+        "over33": 8,
+        "jsHeapMB": 12.1,
+        "gpuDataMB": 1.3,
+        "geometries": 1,
+        "textures": 0,
+        "sha256": "20519f1a8da9b0640ab9b936d5b21d5e7aeceb828b16e3287dca086aceeb29b4"
+      },
+      {
+        "model": "Tavuskuşu · HARD10 mobil",
+        "triangles": 58490,
+        "loadMs": 12,
+        "frames": 31,
+        "fps": 29.1,
+        "p50Ms": 16.7,
+        "p95Ms": 150,
+        "worstMs": 166.7,
+        "over33": 5,
+        "jsHeapMB": 12.1,
+        "gpuDataMB": 1.3,
+        "geometries": 1,
+        "textures": 0,
+        "sha256": "5cac05278291c4f6d72d402576fd1407f63e4e85a429eafe1ae51387f6e20e3f"
+      },
+      {
+        "model": "Kafe · HARD10 mobil",
+        "triangles": 58872,
+        "loadMs": 10,
+        "frames": 31,
+        "fps": 29.1,
+        "p50Ms": 16.7,
+        "p95Ms": 83.3,
+        "worstMs": 83.4,
+        "over33": 9,
+        "jsHeapMB": 12.1,
+        "gpuDataMB": 1.4,
+        "geometries": 1,
+        "textures": 0,
+        "sha256": "2e9d73bf20b142aab99f166ee65d056a61960eba9af3394db5264a9fce0a52aa"
+      },
+      {
+        "model": "Pazar · HARD10 mobil",
+        "triangles": 58536,
+        "loadMs": 15,
+        "frames": 30,
+        "fps": 25.4,
+        "p50Ms": 16.7,
+        "p95Ms": 166.6,
+        "worstMs": 233.3,
+        "over33": 5,
+        "jsHeapMB": 12.1,
+        "gpuDataMB": 1.3,
+        "geometries": 1,
+        "textures": 0,
+        "sha256": "505d5230bafa7f74c33da4ddb5f55301e6201d8b2f31dfee2f5d8a2044ea493a"
+      },
+      {
+        "model": "Portal · HARD10 mobil",
+        "triangles": 58946,
+        "loadMs": 8,
+        "frames": 26,
+        "fps": 25.6,
+        "p50Ms": 16.7,
+        "p95Ms": 100,
+        "worstMs": 100,
+        "over33": 7,
+        "jsHeapMB": 12.1,
+        "gpuDataMB": 1.3,
+        "geometries": 1,
+        "textures": 0,
+        "sha256": "8495e184be98d71e5ec3e9109f0a78e9f3520d60b3c61a2bacbf6647aefa7ade"
+      },
+      {
+        "model": "Ejderha · HARD10 mobil",
+        "triangles": 58496,
+        "loadMs": 7,
+        "frames": 29,
+        "fps": 27.6,
+        "p50Ms": 16.7,
+        "p95Ms": 100,
+        "worstMs": 183.3,
+        "over33": 6,
+        "jsHeapMB": 12.1,
+        "gpuDataMB": 1.3,
+        "geometries": 1,
+        "textures": 0,
+        "sha256": "d5ebc5862bb90bac99e198527e7041b9b48bc759625017d7ac751b8fc830b8dd"
+      }
+    ],
+    "shotsSaved": 10,
+    "switching": {
+      "cycles": 2,
+      "models": 10,
+      "samples": [
+        {
+          "cycle": 1,
+          "ms": 259,
+          "geometries": 1,
+          "textures": 0,
+          "jsHeapMB": 12.1
+        },
+        {
+          "cycle": 2,
+          "ms": 382,
+          "geometries": 1,
+          "textures": 0,
+          "jsHeapMB": 12.1
+        }
+      ],
+      "geometriesConstant": true,
+      "heapGrowthMB": 0
+    },
+    "editor": [
+      {
+        "model": "Hamburger · renkli (F01.08)",
+        "sha256": "8fbc168a26ad277beec1b54e00fb2f211be35ffa97dba6e5f3c6095c84652b05",
+        "frames": 22,
+        "fps": 21.9,
+        "p95Ms": 133.4,
+        "worstMs": 383.2,
+        "triangles": 58486
+      },
+      {
+        "model": "Sandalye · renkli (F01.08)",
+        "sha256": "9a70d4dbdd5a7f5cdddbccdab619b6ef169f1f19888b7e795858250d85d41ef3",
+        "frames": 13,
+        "fps": 13,
+        "p95Ms": 116.7,
+        "worstMs": 783.3,
+        "triangles": 58510
+      },
+      {
+        "model": "Zırh · renkli (F01.08)",
+        "sha256": "371ab255ea90fd716ca18a86d74d1ae3f047043924bc5e0bfd3a84aef99ac7d7",
+        "frames": 13,
+        "fps": 13,
+        "p95Ms": 200.1,
+        "worstMs": 500,
+        "triangles": 58498
+      }
+    ],
+    "longRun": {
+      "model": "Portal · HARD10 mobil",
+      "sha256": "8495e184be98d71e5ec3e9109f0a78e9f3520d60b3c61a2bacbf6647aefa7ade",
+      "triangles": 58946,
+      "loadMs": 218,
+      "windowSeconds": 5,
+      "windows": [
+        13.2,
+        9.5,
+        9.3,
+        9.4
+      ],
+      "firstFps": 10.7,
+      "lastFps": 9.4,
+      "dropPct": 12.1,
+      "minFps": 9.3,
+      "jsHeapMB": 12.1,
+      "gpuDataMB": 1.3,
+      "battery": {
+        "start": {
+          "level": 1,
+          "charging": true
+        },
+        "end": {
+          "level": 1,
+          "charging": true
+        }
+      }
+    },
+    "finished": "2026-11-29T04:44:05.930Z",
+    "shots": 10,
+    "noTouchStatus": "Tam test durdu: dokunma ölçümü eksik (tek parmakla döndürme ve iki parmakla yakınlaştırma gerekir)"
+  },
+  "overflowPx": 0,
+  "pageErrors": [],
+  "khronosRoundTrip": {
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "triangles": 58486,
+    "vertices": 29303
+  }
+}

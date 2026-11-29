@@ -61,7 +61,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10 three@0.170.0
       - run: npx playwright install --with-deps chromium
       - run: node studio/cloud-ai/ai_import_patch.mjs && node studio/cloud-ai/connected_patch.mjs
       - name: Real GLBs through the editor (intake rejection, bicycle, cafe, clock)
@@ -73,6 +73,11 @@ jobs:
         run: |
           node verification/f01/kaggle_editor_qa.mjs verification/f01/evidence/models/hamburger-color-mobile.glb editor-qa/hamburger-color
           python verification/f01/export_colour_qa.py verification/f01/evidence/models/hamburger-color-mobile.glb editor-qa/hamburger-color/roundtrip.glb
+      - name: F01.09 device test page (desktop functional QA, never device acceptance)
+        run: |
+          node verification/f01/device_page_qa.mjs node_modules/three editor-qa/device-page
+          unzip -p editor-qa/device-page/forge-cihaz-testi-glb.zip > editor-qa/device-page/roundtrip.glb
+          node verification/f01/khronos_check.mjs editor-qa/device-page/roundtrip.glb > editor-qa/device-page/khronos.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
