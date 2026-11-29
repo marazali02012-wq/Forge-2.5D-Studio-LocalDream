@@ -1,0 +1,75 @@
+name: Forge Cloudflare read-only diagnostics
+on:
+  push:
+    branches: [forge-cloudflare-connection-lab]
+    paths: ['.github/workflows/forge-cloudflare-readonly-diagnostics.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-cloudflare-readonly-diagnostics
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    environment: forge-kaggle
+    timeout-minutes: 2
+    steps:
+      - name: Probe existing Worker without changing it or starting jobs
+        env:
+          ACCESS: ${{ secrets.FORGE_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re, urllib.error, urllib.request
+          BASE = "https://forge-f01-proxy.forge-8ebdafe353b8.workers.dev"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          access = os.environ.get("ACCESS", "")
+          if not re.fullmatch(r"[A-Za-z0-9._~-]{32,256}", access):
+              raise SystemExit("KEY_FORMAT_INVALID")
+          def probe(name, path, token=None, agent=None):
+              headers = {"Accept": "*/*"}
+              if token is not None:
+                  headers["Authorization"] = "Bearer " + token
+              if agent:
+                  headers["User-Agent"] = agent
+              try:
+                  with opener.open(urllib.request.Request(BASE+path, headers=headers), timeout=10) as response:
+                      code, h, body = response.status, response.headers, response.read(5000000)
+              except urllib.error.HTTPError as error:
+                  code, h, body = error.code, error.headers, error.read(65536)
+              except (OSError, TimeoutError) as error:
+                  print(json.dumps({"probe": name, "network_error": type(error).__name__}))
+                  return 0
+              lower = body[:65536].lower()
+              marker = ("cf_challenge" if h.get("cf-mitigated") == "challenge" or b"challenge-platform" in lower else
+                        "cf_error_1020" if b"error 1020" in lower else
+                        "forge_json" if b'"error"' in lower and "application/json" in h.get("Content-Type","") else
+                        "html" if "text/html" in h.get("Content-Type","") else "other")
+              result = {"probe": name, "status": code, "marker": marker,
+                        "cloudflare_ray_present": bool(h.get("cf-ray")),
+                        "cloudflare_server": h.get("Server","").lower() == "cloudflare"}
+              if name.startswith("editor") and code == 200:
+                  result["sha256"] = hashlib.sha256(body).hexdigest()
+              if name.startswith("authorized_health") and code == 200:
+                  try:
+                      health = json.loads(body)
+                      kaggle, limits = health.get("kaggle", {}), health.get("limits", {})
+                      for key, value in {"kv":health.get("kv"), "kaggle_reachable":kaggle.get("reachable"),
+                                         "paid_scaling_off":kaggle.get("paid_scaling_off"),
+                                         "compute_enabled":health.get("compute_enabled"),
+                                         "max_new_per_day":limits.get("max_new_per_day"),
+                                         "max_active":limits.get("max_active")}.items():
+                          if type(value) in (bool, int):
+                              result[key] = value
+                  except (ValueError, AttributeError, TypeError):
+                      result["health_parse_failed"] = True
+              print(json.dumps(result, ensure_ascii=True))
+              return code
+          for agent, suffix in [(None,"default"), ("ForgeStudioDiagnostics/1.0","named")]:
+              probe("editor_"+suffix, "/", agent=agent)
+              probe("unauthorized_health_"+suffix, "/v1/health", agent=agent)
+              probe("authorized_health_"+suffix, "/v1/health", token=access, agent=agent)
+          PY
