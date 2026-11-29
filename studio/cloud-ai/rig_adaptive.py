@@ -141,6 +141,9 @@ def run(src,out,texture=False,save_poses=True):
   t=np.linspace(0,dur,31);qs=[];ts=[];rat=[];moved=[];floor=[];sole_traces=[];contact_error=[]
   soles=[np.flatnonzero((y<.06*h)&(side*(v[:,0]-cx)>0)) for side in (-1,1)]
   motion_lab=os.getenv('FORGE_MOTION_LAB')=='1'
+  # Alternate distributions, not different anatomies or weaker acceptance limits.
+  strike_profiles={'strong':(12,-12,-55,8,-20,-5),'distributed':(-14,-12,-40,-10,-32,-9),'balanced':(4,-8,-43,0,-25,-7)}
+  strike_profile='strong';strike_selection=None
   def pose_angles(f):
    x=np.sin(f*2*np.pi);pulse=np.sin(f*np.pi);ang=np.zeros((26,3));
    if clip=='idle':ang[5,1]=5*x;ang[3,2]=2*x
@@ -161,7 +164,8 @@ def run(src,out,texture=False,save_poses=True):
     if clip=='attack':
      strike=-.22*ease(0.,.16)+1.22*ease(.16,.43)-.82*ease(.43,.68)-.18*ease(.68,1.)
      # Shoulder and elbow share a larger forward strike; chest participates.
-     ang[3,1]=12*strike;ang[10,0]=-12*strike;ang[11,0]=-55*strike;ang[11,2]=8*strike;ang[12,0]=-20*strike;ang[13,2]=-5*strike
+     for (joint,axis),value in zip(((3,1),(10,0),(11,0),(11,2),(12,0),(13,2)),strike_profiles[strike_profile]):
+      ang[joint,axis]=value*strike
     elif clip=='hurt':
      impact=ease(0.,.18)-ease(.18,.85)
      ang[3,0]=-12*impact;ang[5,2]=10*impact
@@ -172,7 +176,35 @@ def run(src,out,texture=False,save_poses=True):
   # Fused armor may stretch at full range. Preserve at least 70% of the clip;
   # retain the full 31-frame rejection gate for every selected amplitude.
   gain=1.
-  if clip in ('walk','attack'):
+  if clip=='attack' and motion_lab:
+   # Test actual skinned deformation before choosing a motion profile. The strongest
+   # candidate is not universal: fused armor must not pass by shrinking below 70%.
+   arm_length=np.linalg.norm(P[12]-P[11])+np.linalg.norm(P[13]-P[12]);assert arm_length>0
+   def hand_relative(q):
+    R=Rotation.from_quat(q).as_matrix();A=np.zeros((26,3,3));T=np.zeros((26,3))
+    for j,pa in enumerate(PARENT):
+     local=P[j]-(P[pa] if pa>=0 else 0)
+     A[j]=R[j] if pa<0 else A[pa]@R[j];T[j]=local if pa<0 else T[pa]+A[pa]@local
+    return (T[13]-T[11]-(P[13]-P[11]))/arm_length
+   trials=[]
+   for strike_profile in strike_profiles:
+    for g in (1.,.85,.70):
+     strain=[];reach=[];displacement=[]
+     for phase in np.linspace(0,1,31):
+      quat=Rotation.from_euler('xyz',pose_angles(phase)*g,degrees=True).as_quat();sv=skin(quat)
+      lengths=np.linalg.norm(sv[edges[:,0]]-sv[edges[:,1]],axis=1)
+      strain.append(float(np.quantile(lengths[mask]/rest[mask],.99)))
+      reach.append(float(hand_relative(quat)[2]));sv[:,1]-=sv[:,1].min()
+      displacement.append(float(np.max(np.linalg.norm(sv-v,axis=1))))
+     trial={'profile':strike_profile,'gain':g,'strain':max(strain),'reach':max(reach),'windup':-min(reach),'motion':max(displacement)}
+     trials.append(trial)
+     if trial['strain']<1.48 and trial['windup']>.025:break
+   allowed=[a for a in trials if a['strain']<1.48 and a['windup']>.025]
+   # Never call an unqualified profile a success; export the best diagnostic candidate
+   # and report refusal explicitly when no safe profile exists.
+   best=max(allowed,key=lambda a:(a['reach'],a['motion'])) if allowed else min(trials,key=lambda a:a['strain'])
+   strike_profile=best['profile'];gain=best['gain'];strike_selection={'selected':best,'trials':trials,'passed':bool(allowed)}
+  elif clip in ('walk','attack'):
    for gain in (1.,.85,.70):
     strain=[]
     for phase in ((.25,.75) if clip=='walk' else (np.linspace(0,1,31) if motion_lab else (.5,))):
@@ -340,6 +372,9 @@ def run(src,out,texture=False,save_poses=True):
    sam.append({'input':ti,'output':add(qs[:,j].copy(),'VEC4',5126),'interpolation':'LINEAR'});channels.append({'sampler':len(sam)-1,'target':{'node':j,'path':'rotation'}})
   sam.append({'input':ti,'output':add(np.asarray(ts+P[0],dtype='f4'),'VEC3',5126),'interpolation':'LINEAR'});channels.append({'sampler':len(sam)-1,'target':{'node':0,'path':'translation'}})
   gltf['animations'].append({'name':clip,'samplers':sam,'channels':channels});reports[clip]={'amplitude':gain,'frames':31,'p99_edge_ratio_max':float(max(rat)),'max_motion':float(max(moved)),'accepted':bool(max(rat)<1.5 and max(moved)>.01)}
+  if strike_selection is not None:
+   reports[clip]['strike_selection']=strike_selection
+   reports[clip]['accepted']=reports[clip]['accepted'] and strike_selection['passed']
   if contact_report is not None:reports[clip]['contact_r7035']=contact_report
   reports[clip]['max_floor_error']=max(abs(value) for value in floor)
   if clip=='walk' and all(len(sole) for sole in soles) and selected_contact is None:

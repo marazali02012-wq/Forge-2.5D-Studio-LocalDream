@@ -90,6 +90,9 @@ for name in ('robot','knight'):
     # The more expressive strike must not merely change timing: increase actual displacement.
     a=summary[name]['baseline']['attack'];b=summary[name]['candidate']['attack']
     assert b['max_motion']>=1.10*a['max_motion'],(name,'attack needs visible increase',a['max_motion'],b['max_motion'])
+    selected=b['strike_selection'];assert selected['passed'] and selected['selected']['gain']>=.70
+    assert selected['selected']['strain']<1.48
+    print('STRIKE_SELECTION',name,json.dumps(selected))
     wa=a['wrist_audit'];wb=b['wrist_audit']
     print('WRIST_AUDIT',name,json.dumps({'baseline':wa,'candidate':wb}))
     assert wb['forward_reach_over_arm_length']>=1.10*wa['forward_reach_over_arm_length'],(name,'right wrist forward reach',wa,wb)
