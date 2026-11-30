@@ -1,0 +1,113 @@
+name: Forge F01 encoder layer boundary trace
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-encoder-layer-trace.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-browser-encoder-evidence
+          run-id: 46470854717
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Install pinned runtime
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          python3 -m venv /tmp/forge-exact
+          /tmp/forge-exact/bin/pip install numpy==1.26.4 onnx==1.17.0 onnxruntime==1.22.0 Pillow==11.3.0 scikit-image==0.25.2 trimesh==4.7.4
+          mkdir -p /tmp/forge-weights evidence
+          lscpu > evidence/cpu.txt
+      - name: Trace real encoder layer boundaries
+        run: |
+          /tmp/forge-exact/bin/python - <<'PY'
+          import sys,json,hashlib,time,platform,gc
+          from pathlib import Path
+          import numpy as np
+          import onnx
+          from onnx import helper,TensorProto,numpy_helper
+          import onnxruntime as ort
+          from PIL import Image
+          sys.path.insert(0,'studio/local-inference')
+          import probe_full_int8 as p
+          root=Path('evidence');src=Path('prior')
+          f,_=p.download(p.REV,p.PINNED[p.NAMES[0]],Path('/tmp/forge-weights'))
+          model=onnx.load(str(f))
+          graph=model.graph
+          init={i.name:i for i in graph.initializer}
+          producers={o:n for n in graph.node for o in n.output if o}
+          # Select the first attention input, successive tokenizer blocks and backbone block boundaries.
+          # Hash and summarize actual values at identical graph nodes on both CPUs.
+          import re
+          candidates=[]
+          for idx,node in enumerate(graph.node):
+              if node.op_type!='DynamicQuantizeLinear':continue
+              m=re.search(r'/image_tokenizer/model/encoder/layer\.(\d+)/',node.name+' '+node.input[0])
+              b=re.search(r'/backbone/transformer_blocks\.(\d+)/',node.name+' '+node.input[0])
+              if m:group='tokenizer';block=int(m.group(1))
+              elif b:group='backbone';block=int(b.group(1))
+              else:continue
+              candidates.append((idx,group,block,node))
+          groups={}
+          for idx,g,b,node in candidates:
+              groups.setdefault((g,b),(idx,node))
+          assert len(groups)>=10
+          records=[]
+          seen={o.name for o in graph.output}
+          for (g,b),(idx,node) in groups.items():
+              rec={'index':idx,'group':g,'block':b,'float':node.input[0],'quant':node.output[0],'scale':node.output[1],'zero':node.output[2]}
+              records.append(rec)
+              for k,typ in [('float',TensorProto.FLOAT),('quant',TensorProto.UINT8),('scale',TensorProto.FLOAT),('zero',TensorProto.UINT8)]:
+                  if rec[k] not in seen:
+                      graph.output.append(helper.make_tensor_value_info(rec[k],typ,None));seen.add(rec[k])
+          records.sort(key=lambda x:x['index'])
+          onnx.save(model,'/tmp/forge-weights/trace.onnx')
+          del model,graph,init,producers,candidates,groups;gc.collect()
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          opts.graph_optimization_level=ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+          enc=ort.InferenceSession('/tmp/forge-weights/trace.onnx',sess_options=opts,providers=['CPUExecutionProvider'])
+          report=[]
+          for name,sha in {'chair':'2503c12a74419d91a4c6c9f1affc48fee6e2b8b9091956ca6211e91ada57b5bf','flamingo':'962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274'}.items():
+              assert hashlib.sha256((src/(name+'.png')).read_bytes()).hexdigest()==sha
+              im=Image.open(src/(name+'-input.png')).convert('RGB');assert im.size==(512,512)
+              x=np.ascontiguousarray(np.asarray(im,dtype=np.float32).transpose(2,0,1)[None]/255.0)
+              names=list(dict.fromkeys(rec[k] for rec in records for k in ('float','quant','scale','zero')))
+              t=time.monotonic();out=dict(zip(names,enc.run(names,{enc.get_inputs()[0].name:x})));elapsed=time.monotonic()-t
+              for rec in records:
+                  a=out[rec['float']];q=out[rec['quant']];scale=out[rec['scale']];zero=out[rec['zero']]
+                  assert a.shape==q.shape and np.isfinite(a).all() and scale.size==1 and zero.size==1
+                  s=float(scale.item());z=int(zero.item());assert s>0
+                  # ONNX DynamicQuantizeLinear uses ties-to-even. Compare against explicit arithmetic.
+                  oracle=np.clip(np.rint(a.astype(np.float64)/s)+z,0,255).astype(np.uint8)
+                  diff=np.count_nonzero(q!=oracle)
+                  flat=a.ravel();indices=np.unique(np.linspace(0,flat.size-1,min(8192,flat.size),dtype=np.int64))
+                  np.savez_compressed(root/(name+'-'+str(rec['index'])+'.npz'),sample=flat[indices],quant=q.ravel()[indices],indices=indices)
+                  report.append({'object':name,'index':rec['index'],'group':rec['group'],'block':rec['block'],'shape':list(a.shape),'float_sha':hashlib.sha256(a.tobytes()).hexdigest(),'quant_sha':hashlib.sha256(q.tobytes()).hexdigest(),'scale':s,'zero':z,'min':float(a.min()),'max':float(a.max()),'quant_oracle_difference':int(diff),'total_elements':int(a.size),'seconds_for_trace':elapsed})
+              del out;gc.collect()
+          (root/'layer-trace.json').write_text(json.dumps({'architecture':platform.machine(),'runtime':ort.__version__,'actual_full_3d':False,'quality_approved':False,'physical_android':False,'cases':report},indent=2))
+          print('TRACE',len(records),len(report),flush=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-encoder-layer-trace-${{ matrix.arch }}
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
