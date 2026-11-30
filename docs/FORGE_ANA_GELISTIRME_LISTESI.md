@@ -346,3 +346,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım kullanıcı kararı: U2NetP, 8192 chunk ve isteğe bağlı 128 detay profili yerel forge_local.py kullanım yoluna bağlandı; quality mevcut BiRefNet. EfficientSAM, GrabCut, close1 ve diğer başarısız/karışık maskeler otomatik ürün fonksiyonundan elendi, test kayıtları saklandı. Birleşik 4 gerçek GLB CI ve görsel kabul bekleniyor; canlı değişmedi.
 
 30 Kasım: yoğunluk testi 12/12 GLB, 7 açı. 20 eşik iki nesnede bağlantısız yüzey azaltıyor; 128 detay profilinde kabul, 15 genel profil dışında. Yeni birleşik CI 6 GLB. Canlı değişmedi, fiziksel Android ve kalite kabulü açık.
+
+30 Kasım: MNN/ncnn gerçek U2NetP dönüşüm+çıkarım A/B, 4 vaka/2 tekrar, görsel ve sayısal kontrol CI eklendi. Adaylar henüz kabul edilmedi; mevcut yerel profil korunuyor.

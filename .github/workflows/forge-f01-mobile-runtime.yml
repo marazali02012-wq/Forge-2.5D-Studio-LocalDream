@@ -1,0 +1,53 @@
+name: Forge F01 mobile runtime candidate A-B
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/compare_mobile_runtime.py','.github/workflows/forge-f01-mobile-runtime.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [mnn, ncnn]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned isolated runtime
+        run: |
+          python3 -m venv /tmp/forge-runtime
+          source /tmp/forge-runtime/bin/activate
+          pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'onnx==1.17.0' 'Pillow==11.3.0'
+          if [ "${{ matrix.engine }}" = mnn ]; then pip install 'MNN==3.6.2'; else pip install 'ncnn==1.0.20261020' 'pnnx==20261020'; fi
+      - name: Convert pinned real model and compare four distinct cases twice
+        run: |
+          source /tmp/forge-runtime/bin/activate
+          mkdir -p /tmp/forge-examples runtime-result
+          for obj in chair flamingo horse robot police_woman; do
+            curl --fail --location --max-time 60 -o "/tmp/forge-examples/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+          done
+          python studio/local-inference/compare_portable_cutout.py prepare runtime-result/fixtures --sources /tmp/forge-examples/*.png
+          lscpu > runtime-result/cpu.txt
+          pip freeze > runtime-result/versions.txt
+          python studio/local-inference/compare_mobile_runtime.py runtime-result "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-mobile-runtime-${{ matrix.engine }}
+          path: |
+            runtime-result/report.json
+            runtime-result/cpu.txt
+            runtime-result/versions.txt
+            runtime-result/fixtures/**/runtime-views.png
+            runtime-result/fixtures/**/ort.png
+            runtime-result/fixtures/**/mnn.png
+            runtime-result/fixtures/**/ncnn.png
+          if-no-files-found: warn
+          retention-days: 14
