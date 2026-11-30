@@ -1,0 +1,150 @@
+name: Forge F01 bounded density bridge quality
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-bounded-density-bridge.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-six-object-quality-ceiling
+          run-id: 46487879664
+          github-token: ${{ github.token }}
+          path: prior
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-portable-cutout-ab
+          run-id: 46356331380
+          github-token: ${{ github.token }}
+          path: masks
+      - name: Compare fixed threshold and density supported bounded bridges
+        run: |
+          python3 -m venv /tmp/forge-bridge
+          /tmp/forge-bridge/bin/pip install numpy==1.26.4 onnxruntime==1.22.0 Pillow==11.3.0 scipy==1.15.3 scikit-image==0.25.2 trimesh==4.7.4 networkx==3.4.2
+          mkdir -p /tmp/forge-weights evidence
+          /tmp/forge-bridge/bin/python - <<'PY'
+          import sys,json,time,hashlib
+          from pathlib import Path
+          import numpy as np
+          from scipy import ndimage as ndi
+          from PIL import Image,ImageDraw
+          from skimage.measure import marching_cubes
+          import trimesh
+          import onnxruntime as ort
+          sys.path.insert(0,'studio/local-inference')
+          import probe_full_int8 as p
+          root=Path('evidence')
+          st=ndi.generate_binary_structure(3,1)
+          def bridge(grid):
+              strong=grid>=20;weak=(grid>=15)&~strong
+              labels,count=ndi.label(strong,structure=st)
+              sizes=np.bincount(labels.ravel());sizes[0]=0
+              added=np.zeros_like(strong);details=[]
+              if count<2:return grid-20,{'strong_components':count,'added_voxels':0,'bridges':[]}
+              main=int(sizes.argmax());anchor=labels==main
+              # Only repair short gaps adjacent to the dominant component; never invent density.
+              da=ndi.distance_transform_edt(~anchor)
+              for k in np.flatnonzero(sizes>=4):
+                  if k==main:continue
+                  part=labels==k
+                  if da[part].min()>5:continue
+                  db=ndi.distance_transform_edt(~part)
+                  cand=weak&(da<=3)&(db<=3)&(da+db<=5)
+                  if not cand.any():continue
+                  # Require a real six-neighbour path between both original components.
+                  lab,_=ndi.label(anchor|part|cand,structure=st)
+                  ids=np.unique(lab[anchor]);ids=ids[ids!=0]
+                  common=np.intersect1d(ids,np.unique(lab[part]));common=common[common!=0]
+                  if len(common):
+                      join=cand&np.isin(lab,common)
+                      added|=join
+                      details.append({'component':int(k),'strong_voxels':int(sizes[k]),'minimum_grid_distance':float(da[part].min()),'candidate_voxels':int(join.sum())})
+              field=grid-20
+              field[added]=grid[added]-15+1e-5
+              assert np.all(field[strong]>=0) and np.all(grid[added]>=15)
+              assert not np.any(added & strong)
+              return field,{'strong_components':count,'added_voxels':int(added.sum()),'bridges':details}
+          # Deterministic synthetic safety tests, not geometry-quality evidence.
+          g=np.zeros((12,12,12),np.float32);g[2:5,3:6,3:6]=25;g[6:9,3:6,3:6]=25
+          g[5,3:6,3:6]=17
+          a,d=bridge(g);assert d['added_voxels']>0 and ndi.label(a>=0,structure=st)[1]==1
+          g[5]=0;a,d=bridge(g);assert d['added_voxels']==0
+          g[5,3:6,3:6]=14.99;a,d=bridge(g);assert d['added_voxels']==0
+          paths=[p.download(p.REV,p.PINNED[n],Path('/tmp/forge-weights'))[0] for n in p.NAMES]
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          enc=ort.InferenceSession(str(paths[0]),sess_options=opts,providers=['CPUExecutionProvider'])
+          dec=ort.InferenceSession(str(paths[1]),sess_options=opts,providers=['CPUExecutionProvider'])
+          n=128;axis=np.linspace(-.87,.87,n,dtype=np.float32);batch=8192
+          def normalized_mask(alpha):
+              m=alpha.point(lambda a:255 if a>=128 else 0);bbox=m.getbbox();assert bbox
+              m=m.crop(bbox);s=224/max(m.size)
+              m=m.resize(tuple(max(1,round(v*s)) for v in m.size),Image.Resampling.NEAREST)
+              t=Image.new('L',(256,256));t.paste(m,((256-m.width)//2,(256-m.height)//2))
+              return np.asarray(t)>127
+          def silhouette(mesh,angle,mask):
+              v=np.asarray(mesh.vertices);c=np.cos(angle);s=np.sin(angle)
+              xy=np.stack((c*v[:,0]+s*v[:,2],-v[:,1]),axis=1)
+              xy-=xy.min(0);e=xy.max(0);xy=xy/e.max()*224+(256-e/e.max()*224)/2
+              im=Image.new('1',(256,256));d=ImageDraw.Draw(im)
+              for f in mesh.faces:d.polygon([tuple(x) for x in xy[f]],fill=1)
+              a=np.asarray(im,dtype=bool)
+              return float((a&mask).sum()/max(1,(a|mask).sum()))
+          rows=[]
+          for case in ('chair-predicted','flamingo-reference','horse-predicted','robot-predicted'):
+              obj=case.split('-')[0];folder=Path('prior')/case
+              source=Image.open(folder/'source.png').convert('RGB');assert source.size==(512,512)
+              source.save(root/(case+'-source.png'))
+              ref=Image.open(Path('masks')/(obj+'-gradient')/'truth.png').convert('L')
+              mask=normalized_mask(ref)
+              x=np.ascontiguousarray(np.asarray(source,dtype=np.float32).transpose(2,0,1)[None]/255)
+              planes=enc.run(None,{enc.get_inputs()[0].name:x})[0]
+              assert planes.shape==(1,3,40,64,64) and np.isfinite(planes).all()
+              def query(pts,color=False):
+                  out=dec.run(['color' if color else 'density'],{'scene_codes':planes,'points':np.ascontiguousarray(pts,dtype=np.float32)[None]})[0][0]
+                  assert np.isfinite(out).all()
+                  return out
+              grid=np.empty(n**3,np.float32)
+              for i in range(0,len(grid),batch):
+                  k=np.arange(i,min(i+batch,len(grid)));pts=np.stack([axis[k//(n*n)],axis[(k//n)%n],axis[k%n]],1)
+                  grid[i:i+len(k)]=query(pts)[:,0]
+              grid=grid.reshape(n,n,n);assert np.isfinite(grid).all()
+              t=time.monotonic();candidate,detail=bridge(grid);elapsed=time.monotonic()-t
+              baseline=grid>=20
+              for mode,field in [('base20',grid-20),('global15',grid-15),('bounded',candidate)]:
+                  assert field.min()<0<field.max()
+                  assert not any(np.any(np.take(field,i,axis=a)>=0) for a in range(3) for i in (0,-1))
+                  v,f,_,_=marching_cubes(field,level=0,spacing=(1.74/(n-1),)*3,allow_degenerate=False);v=np.asarray(v,np.float32)-.87
+                  color=np.concatenate([query(v[i:i+batch],True) for i in range(0,len(v),batch)])
+                  assert color.min()>=-.001 and color.max()<=1.001
+                  mesh=trimesh.Trimesh(vertices=v,faces=f,vertex_colors=np.round(np.clip(color,0,1)*255).astype(np.uint8),process=False)
+                  if mesh.volume<0:mesh.invert()
+                  for a,ax in [(-np.pi/2,[1,0,0]),(np.pi/2,[0,1,0])]:mesh.apply_transform(trimesh.transformations.rotation_matrix(a,ax))
+                  file=root/(case+'-'+mode+'.glb');mesh.export(file);mesh=trimesh.load(file,force='mesh',process=False)
+                  row={'case':case,'mode':mode,'faces':len(mesh.faces),'components':len(mesh.split(only_watertight=False)),'watertight':bool(mesh.is_watertight),'best_yaw_silhouette_iou':max(silhouette(mesh,i*np.pi/4,mask) for i in range(8)),'added_voxels':int(np.count_nonzero((field>=0)&~baseline)),'removed_voxels':int(np.count_nonzero((field<0)&baseline)),'bridge_detail':detail if mode=='bounded' else None,'bridge_seconds':elapsed if mode=='bounded' else None,'input_sha256':hashlib.sha256(x.tobytes()).hexdigest(),'quality_approved':False}
+                  rows.append(row);print(json.dumps(row),flush=True)
+              del planes
+          assert len(rows)==12
+          (root/'report.json').write_text(json.dumps({'cases':rows,'synthetic_safety_checks':3,'actual_full_3d':True,'physical_android':False,'quality_approved':False},indent=2))
+          PY
+      - name: Validate all twelve GLBs
+        run: |
+          npm install --prefix /tmp/forge-validator --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+          node - <<'JS'
+          const fs=require('fs'),v=require('/tmp/forge-validator/node_modules/gltf-validator');
+          (async()=>{const rows=[];for(const f of fs.readdirSync('evidence').filter(f=>f.endsWith('.glb'))){const r=await v.validateBytes(new Uint8Array(fs.readFileSync('evidence/'+f)),{uri:f,maxIssues:100});rows.push({file:f,issues:r.issues});}fs.writeFileSync('evidence/khronos.json',JSON.stringify(rows,null,2));if(rows.length!==12||rows.some(x=>x.issues.numErrors))process.exitCode=1;})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-bounded-density-bridge
+          path: evidence/
+          retention-days: 7
