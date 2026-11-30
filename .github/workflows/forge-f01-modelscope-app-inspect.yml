@@ -1,0 +1,76 @@
+name: Forge F01 ModelScope app inspection
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-modelscope-app-inspect.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/forge-f01-local-inference-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Inspect private free runtime and documented run logs without deployment
+        env:
+          MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+          from urllib.parse import urlsplit
+          token=os.environ['MODELSCOPE_API_TOKEN']
+          if not token: sys.exit('BLOCKED: missing token')
+          base='https://www.modelscope.ai/openapi/v1/studios/ForgeStudio2026/forge-f01-gpu'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args): return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def get(url, auth=False):
+              headers={'Accept':'application/json'}
+              if auth: headers['Authorization']='Bearer '+token
+              try:
+                  with opener.open(urllib.request.Request(url,headers=headers),timeout=20) as r:
+                      return json.loads(r.read(2000000))
+              except urllib.error.HTTPError as e:
+                  print('HTTP_STATUS:', e.code, flush=True)
+              except Exception as e:
+                  print('REQUEST_ERROR:',type(e).__name__,flush=True)
+              return None
+          response=get(base,True)
+          if not isinstance(response,dict): sys.exit('BLOCKED: metadata unavailable')
+          info=response.get('data') or {}
+          runtime=info.get('runtime') or {}
+          if info.get('visibility')!='private' or info.get('id')!='ForgeStudio2026/forge-f01-gpu' or info.get('hardware')!='platform/2v-cpu-16g-mem' or runtime.get('status')!='Running' or (runtime.get('active_config') or {}).get('hardware')!=info['hardware']:
+              sys.exit('BLOCKED: private running free CPU not verified')
+          print('PRIVATE_FREE_CPU_RUNNING',flush=True)
+          logs=get(base+'/logs/run?page_num=1&page_size=100',True)
+          data=(logs or {}).get('data') or {}
+          raw=data.get('logs') or []
+          # Report only predefined diagnostic categories, not arbitrary private logs.
+          s=json.dumps(raw).lower()
+          for label,patterns in {
+              'GRADIO_START':('running on local url','0.0.0.0:7860'),
+              'IMPORT_ERROR':('modulenotfounderror','importerror'),
+              'TRACEBACK':('traceback (most recent call last)',),
+              'BENCHMARK_MODULE':('modelscope_benchmark_ui',),
+          }.items():
+              print(label+': '+str(any(p in s for p in patterns)),flush=True)
+          print('RUN_LOG_ENTRY_COUNT:',len(raw),flush=True)
+          host=info.get('host')
+          if not isinstance(host,str): sys.exit('BLOCKED: no app host metadata')
+          url=host if '://' in host else 'https://'+host
+          parsed=urlsplit(url)
+          # Exact owner/project host only; never transmit account token to application host.
+          allowed={'forgestudio2026-forge-f01-gpu.ms.show','forgestudio2026-forge-f01-gpu.modelscope.ai','forgestudio2026-forge-f01-gpu.modelscope.net'}
+          if parsed.scheme!='https' or parsed.hostname not in allowed or parsed.username or parsed.password or parsed.port not in (None,443) or parsed.path not in ('','/') or parsed.query or parsed.fragment:
+              sys.exit('BLOCKED: app host not in exact allowlist')
+          cfg=get('https://'+parsed.hostname+'/config',False)
+          if not isinstance(cfg,dict):
+              sys.exit('BLOCKED: private app API unavailable without browser authentication')
+          deps=cfg.get('dependencies')
+          if not isinstance(deps,list): sys.exit('BLOCKED: unexpected app config')
+          names={d.get('api_name') for d in deps if isinstance(d,dict)}
+          print('COMPUTE_ENDPOINT_PRESENT:', 'compute_probe' in names,flush=True)
+          print('BENCHMARK_ENDPOINT_PRESENT:', 'int8_benchmark' in names,flush=True)
+          if 'int8_benchmark' not in names: sys.exit('BLOCKED: benchmark not loaded')
+          print('READ_ONLY_APP_CONFIG_VERIFIED',flush=True)
+          PY
