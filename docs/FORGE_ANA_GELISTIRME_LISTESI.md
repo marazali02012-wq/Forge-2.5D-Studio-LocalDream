@@ -378,3 +378,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: fit85 birleşik regresyon 6/6 geçti; 7 açı kalite RED. Gerçek kopuk bileşen mesafesi analizi, 128/192 çözünürlük ve 192 küçük yoğunluk kapatma A/B 12 GLB CI eklendi. Varsayılanlar korunur, sonuç bekleniyor.
 
 30 Kasım: INT8/FP32 aynı girdi/decoder gerçek 8 GLB karşılaştırma CI eklendi. Sıkıştırma kalite kaybı hipotezi, FP32 yalnız deney, varsayılan ve canlı korunuyor.
+
+30 Kasım: GPU kaynak havuzu, 5 resmi demo read-only erişim kontrolü ve WebGPU capability 2 giriş/2 tekrar CI eklendi. Yeni gerçek GPU bağlanmadı; ücretli kullanım, canlı sistem ve fiziksel Android değişmedi.

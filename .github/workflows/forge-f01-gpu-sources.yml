@@ -1,0 +1,40 @@
+name: Forge F01 GPU availability and WebGPU capability
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/probe_gpu_sources.py','verification/f01/gpu-access.html','verification/f01/gpu_access_qa.mjs','.github/workflows/forge-f01-gpu-sources.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 studio/local-inference/probe_gpu_sources.py gpu-sources/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-public-gpu-sources
+          path: gpu-sources/
+          retention-days: 14
+  webgpu-software:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node verification/f01/gpu_access_qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-webgpu-capability
+          path: gpu-web-result/
+          retention-days: 14
