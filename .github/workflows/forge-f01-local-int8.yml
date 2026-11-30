@@ -14,6 +14,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - uses: actions/cache/restore@v4
+        id: int8-cache
+        with:
+          path: .forge-cache/int8
+          key: forge-int8-01b2f1add36601f964a89fd8a3159919ced4aa40-0439dd35121f-v1
       - name: Install isolated runtime
         run: |
           python3 -m venv /tmp/forge-local
@@ -24,7 +29,17 @@ jobs:
           npm install --no-save --no-package-lock @huggingface/transformers@4.3.2 sharp@0.34.5
           node studio/local-inference/probe_mask.mjs verification/f01/live/saint_george_met_cc0.jpg local-full-result/cutout.png
       - name: Real INT8 image to triplanes to GLB
-        run: /tmp/forge-local/bin/python studio/local-inference/probe_full_int8.py --image verification/f01/live/saint_george_met_cc0.jpg --mask local-full-result/cutout.png --out local-full-result --weights /tmp/forge-int8-weights
+        env:
+          CACHE_HIT: ${{ steps.int8-cache.outputs.cache-hit }}
+        run: |
+          flags=()
+          if [ "$CACHE_HIT" = true ]; then flags+=(--offline); fi
+          /tmp/forge-local/bin/python studio/local-inference/probe_full_int8.py --image verification/f01/live/saint_george_met_cc0.jpg --mask local-full-result/cutout.png --out local-full-result --weights .forge-cache/int8 "${flags[@]}"
+      - uses: actions/cache/save@v4
+        if: steps.int8-cache.outputs.cache-hit != 'true'
+        with:
+          path: .forge-cache/int8
+          key: forge-int8-01b2f1add36601f964a89fd8a3159919ced4aa40-0439dd35121f-v1
       - name: Existing Forge orientation gate (no geometry modification except quarter turns)
         run: |
           cp local-full-result/model.glb local-full-result/pre-orient.glb
