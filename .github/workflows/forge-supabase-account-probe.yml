@@ -1,0 +1,52 @@
+name: Forge Supabase account read-only diagnostics
+on:
+  push:
+    branches: [forge-cloudflare-connection-lab]
+    paths: ['.github/workflows/forge-supabase-account-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify public Auth endpoint and Worker response, no production calls
+        run: |
+          python3 - <<'PY'
+          import json,re,urllib.request,urllib.error
+          from pathlib import Path
+          source=Path('studio/cloud-ai/worker/deploy_live.py').read_text()
+          key=re.search(r'"SUPABASE_PUBLISHABLE_KEY": "(sb_publishable_[A-Za-z0-9_-]+)"',source).group(1)
+          base='https://josgrvtrlgkmxtnajqbh.supabase.co'
+          worker='https://forge-f01-proxy.forge-8ebdafe353b8.workers.dev'
+          invalid='eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJpbnZhbGlkIn0.aW52YWxpZA'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          op=urllib.request.build_opener(NoRedirect())
+          def probe(label,url,headers):
+              try:
+                  with op.open(urllib.request.Request(url,headers=headers),timeout=15) as res:
+                      code,body=res.status,res.read(65536)
+              except urllib.error.HTTPError as err:
+                  code,body=err.code,err.read(65536)
+              except Exception as err:
+                  print(json.dumps({'probe':label,'network_error':type(err).__name__}));return
+              result={'probe':label,'status':code}
+              try:
+                  data=json.loads(body)
+                  for field in ('code','error_code'):
+                      if isinstance(data.get(field),(str,int)):result[field]=str(data[field])[:80]
+                  if label=='worker_invalid':
+                      result['worker_error']=data.get('error','')[:120]
+              except (ValueError,TypeError,AttributeError):
+                  result['non_json']=True
+              print(json.dumps(result))
+          probe('auth_settings',base+'/auth/v1/settings',{'apikey':key})
+          probe('auth_no_token',base+'/auth/v1/user',{'apikey':key})
+          probe('auth_invalid',base+'/auth/v1/user',{'apikey':key,'Authorization':'Bearer '+invalid})
+          probe('worker_invalid',worker+'/v1/account',{'Authorization':'Bearer '+invalid})
+          PY
