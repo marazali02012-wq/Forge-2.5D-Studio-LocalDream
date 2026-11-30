@@ -1,0 +1,57 @@
+name: Forge F01 encoder precision real A-B
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-precision-ab.yml','studio/local-inference/probe_encoder_precision.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Pinned runtime and resource identity
+        run: |
+          mkdir -p precision-ab /tmp/forge-examples
+          lscpu > precision-ab/cpu.txt
+          free -m > precision-ab/memory.txt
+          df -h > precision-ab/disk.txt
+          python3 -m venv /tmp/forge-precision
+          /tmp/forge-precision/bin/pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
+          /tmp/forge-precision/bin/pip freeze > precision-ab/runtime.txt
+          npm install --no-save --ignore-scripts @huggingface/transformers@4.3.2 sharp@0.34.5 playwright@1.56.1 three@0.170.0 gltf-validator@2.0.0-dev.3.10
+          npx playwright install --with-deps chromium
+      - name: Two different objects, same masks, two repeats per precision
+        run: |
+          p=/tmp/forge-precision/bin/python
+          for obj in chair flamingo horse robot police_woman; do
+            curl --fail --location --max-time 60 -o "/tmp/forge-examples/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+          done
+          "$p" studio/local-inference/compare_portable_cutout.py prepare precision-ab/fixtures --sources /tmp/forge-examples/*.png
+          for obj in chair flamingo; do
+            dir="precision-ab/fixtures/$obj-gradient"
+            "$p" studio/local-inference/forge_local.py cutout "$dir/input.png" "$dir/quality.png" --engine quality --weights /tmp/forge-weights
+            rows=()
+            for rep in 1 2; do
+              for tier in int8 fp32; do
+                out="precision-ab/$obj/$tier-r$rep"
+                "$p" studio/local-inference/probe_encoder_precision.py --tier "$tier" --image "$dir/input.png" --mask "$dir/quality.png" --out "$out" --weights /tmp/forge-weights --threads 2 --batch 8192 --resolution 128 --threshold 20 --fill-mode fit85
+                mv "$out/model.glb" "$out/raw.glb"
+                "$p" studio/cloud-ai/forge_orient.py "$out/raw.glb" "$dir/quality.png" "$out/model.glb" > "$out/orientation.json"
+                node -e "const fs=require('fs');const p=process.argv[1];require('gltf-validator').validateBytes(new Uint8Array(fs.readFileSync(p+'/model.glb'))).then(r=>{fs.writeFileSync(p+'/validator.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1}).catch(e=>{console.error(e);process.exitCode=1})" "$out"
+                rows+=("$tier-r$rep|$out/source.png|$out/model.glb")
+              done
+            done
+            FORGE_VIEW_TOP=1 FORGE_VIEW_BOTTOM=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three "precision-ab/$obj/views.png" "${rows[@]}"
+          done
+          "$p" studio/local-inference/compare_encoder_precision.py precision-ab
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-precision-ab
+          path: precision-ab/
+          retention-days: 14

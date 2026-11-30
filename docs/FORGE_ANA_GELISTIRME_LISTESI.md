@@ -376,3 +376,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: IS-Net 48 gerçek çıkarım ve 12 görsel, BiRefNet karşısında 1/12 IoU kazancı ve model ağırlık lisansı belirsiz; ürün yolundan elendi. Max/min/average maske fusion 36 gerçek işlem, kenar kalitesi geriledi; üçü elendi. Mevcut 9 iyileştirme ve varsayılanlar korunur.
 
 30 Kasım: fit85 birleşik regresyon 6/6 geçti; 7 açı kalite RED. Gerçek kopuk bileşen mesafesi analizi, 128/192 çözünürlük ve 192 küçük yoğunluk kapatma A/B 12 GLB CI eklendi. Varsayılanlar korunur, sonuç bekleniyor.
+
+30 Kasım: INT8/FP32 aynı girdi/decoder gerçek 8 GLB karşılaştırma CI eklendi. Sıkıştırma kalite kaybı hipotezi, FP32 yalnız deney, varsayılan ve canlı korunuyor.
