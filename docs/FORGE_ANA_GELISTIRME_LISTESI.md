@@ -438,3 +438,6 @@ Kullanıcı AMD başvurusunun onaylanmayabileceğini bildirdi; yanlış adres/ba
 
 
 30 Kasım — CI 46453221119/job 141969069225: ücretsiz özel CPU ve kota tekrar doğrulandı; Studio ve runtime durumları Initialized olarak ölçüldü. Önceki tanı testi POST öncesinde durdu. 8950079 yalnız iki durum da Initialized ise, aktif donanım boş veya aynı ücretsiz CPU ise ve yapılandırma değişmediyse tek POST deploy'a izin verir. Diğer durumlar korunur, ücretli kaynak veya GPU talep edilmez. Yeni CI, gerçek hesaplama ve görsel sonuç henüz doğrulanmadı.
+
+
+30 Kasım — CI 46453499457/job 141970072114: Initialized durumu, özel ücretsiz CPU ve kota önkontrolü geçti; POST deploy çağrısı yapıldı, fakat dönen active_config.hardware beklenen değerle doğrulanamadı. Başarı veya başarısız dağıtım iddiası yok. 310f1e3 sonraki workflow'u salt okunur durum incelemesine çevirdi: yeni POST yok; mevcut runtime, aktif ücretsiz CPU eşleşmesi ve sınırlı hata kategorisi kontrol edilecek. CPU/GPU hesaplama, görsel QA henüz yok. Ücretli kaynak talep edilmedi; F02 ve ana dal değişmedi.
