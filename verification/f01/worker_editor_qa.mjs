@@ -48,10 +48,19 @@ try {
   const page_response = await page.goto(ORIGIN + '/');
   assert.equal(page_response.status(), 200);
   assert.equal(page_response.headers()['x-frame-options'], 'DENY');
-  await page.locator('#quickThree').click();
+  assert(await page.locator('#cleanEmpty').isVisible());
+  assert(await page.locator('#cleanLive').isVisible());
+  assert(!(await page.locator('#source').isVisible()));
+  assert(await page.locator('#save').isDisabled());
+  await page.screenshot({path: out + '/clean-portrait.png'});
+  await page.setViewportSize({width:800,height:360});
+  assert(await page.locator('#cleanLive').isVisible());
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.screenshot({path: out + '/clean-landscape.png'});
+  await page.setViewportSize({width:412,height:915});
+  await page.locator('#quickThree').evaluate(el=>el.click());
   await page.waitForFunction(() => threeEnabled);
-  await page.locator('#quickAi').click();
-  await page.locator('#forgeKaggleOpen').click();
+  await page.locator('#cleanLive').click();
   assert.equal(await page.locator('#forgeKaggleServer').inputValue(), ORIGIN + '/');   // same origin, pre-filled
   await page.screenshot({path: out + '/dialog.png'});
   const picture = Buffer.from(await page.evaluate(() => {
@@ -84,8 +93,7 @@ try {
   await page.evaluate(() => { yaw = 0.6; pitch = 0.2; draw(); });
   assert.equal(await page.evaluate(() => three.renderer.info.render.triangles), 58498);
   await page.screenshot({path: out + '/imported.png'});
-  await page.locator('#quickAi').click();
-  await page.locator('#forgeKaggleOpen').click();
+  await page.locator('#cleanLive').click();
   assert(await page.locator('#forgeKaggleTextured').isVisible(), 'textured download offered');
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#forgeKaggleTextured').click()]);
   const texturedBytes = fs.readFileSync(await file.path());
