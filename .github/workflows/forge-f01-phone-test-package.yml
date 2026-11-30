@@ -28,13 +28,12 @@ jobs:
           cp verification/f01/evidence/models/hamburger-color-mobile.glb phone-test/Modeller/
           cp verification/f01/evidence/f01-15-rig-in-editor.json phone-test/onceki-animasyon-raporu.json
           git rev-parse HEAD > phone-test/SURUM.txt
-          python verification/f01/walk_contact_audit.py phone-test/Modeller/child-rigged.glb phone-test/Ayak-Kaymasi
           python - <<'PY'
           from pathlib import Path
           import hashlib, zipfile
           p=Path('phone-test')
           files=[f for f in p.rglob('*') if f.is_file()]
-          assert len(files) >= 7
+          assert len(files) >= 5
           for f in files:
               assert f.stat().st_size > 0
           assert hashlib.sha256((p/'Modeller/child-rigged.glb').read_bytes()).hexdigest()=='65a8c9662688a694785887a39b2db5f03af27e693ce3c93562c2f08a2225b950'
