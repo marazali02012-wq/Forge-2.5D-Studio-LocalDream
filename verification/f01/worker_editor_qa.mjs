@@ -58,8 +58,6 @@ try {
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path: out + '/clean-landscape.png'});
   await page.setViewportSize({width:412,height:915});
-  await page.locator('#quickThree').evaluate(el=>el.click());
-  await page.waitForFunction(() => threeEnabled);
   await page.locator('#cleanLive').click();
   assert.equal(await page.locator('#forgeKaggleServer').inputValue(), ORIGIN + '/');   // same origin, pre-filled
   await page.screenshot({path: out + '/dialog.png'});
@@ -90,6 +88,8 @@ try {
   await page.locator('#forgeKaggleStart').click();
   await page.waitForFunction(n => parts[0]?.type === 'aiMesh' && parts[0].geometry.i.length === n * 3, 58498, {timeout: 60000})
     .catch(async error => { console.error('status:', await page.locator('#forgeKaggleStatus').textContent(), seen); throw error; });
+  await page.locator('#quickThree').click();
+  await page.waitForFunction(() => threeEnabled);
   await page.evaluate(() => { yaw = 0.6; pitch = 0.2; draw(); });
   assert.equal(await page.evaluate(() => three.renderer.info.render.triangles), 58498);
   await page.screenshot({path: out + '/imported.png'});
