@@ -1,0 +1,49 @@
+name: Forge F01 Pixal3D access and model contract
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-pixal3d-contract.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Inspect official model and public demo without credentials or inference
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import json,urllib.request,urllib.error
+          from pathlib import Path
+          root=Path('evidence');report={}
+          urls={
+            'model':'https://huggingface.co/api/models/TencentARC/Pixal3D?blobs=true',
+            'space':'https://huggingface.co/api/spaces/TencentARC/Pixal3D',
+            'gradio_contract':'https://tencentarc-pixal3d.hf.space/gradio_api/info',
+            'gradio_config':'https://tencentarc-pixal3d.hf.space/config',
+            'spar3d_model':'https://huggingface.co/api/models/stabilityai/stable-point-aware-3d',
+            'sf3d_model':'https://huggingface.co/api/models/stabilityai/stable-fast-3d',
+            'triposf_model':'https://huggingface.co/api/models/VAST-AI/TripoSF'
+          }
+          for name,url in urls.items():
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Forge-F01-public-model-contract/1.0'}),timeout=15) as res:
+                      b=res.read(8_000_001)
+                      if len(b)>8_000_000:raise ValueError('response too large')
+                      d=json.loads(b)
+                      if name=='gradio_config':
+                          d={k:d[k] for k in ('version','dependencies','components') if k in d}
+                      (root/(name+'.json')).write_text(json.dumps(d,indent=2))
+                      report[name]={'status':res.status,'sha':d.get('sha'),'gated':d.get('gated'),'runtime':d.get('runtime'),'license':(d.get('cardData') or {}).get('license'),'files':len(d.get('siblings',[])),'endpoints':list((d.get('named_endpoints') or {}).keys())}
+              except urllib.error.HTTPError as e:report[name]={'status':e.code,'error':'HTTP access denied or unavailable'}
+              except Exception as e:report[name]={'error':type(e).__name__}
+          (root/'report.json').write_text(json.dumps({'sources':report,'inference_attempted':False,'gpu_allocated':False,'credentials_used':False,'quality_approved':False},indent=2))
+          print(json.dumps(report),flush=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-pixal3d-contract
+          path: evidence/
+          retention-days: 7
