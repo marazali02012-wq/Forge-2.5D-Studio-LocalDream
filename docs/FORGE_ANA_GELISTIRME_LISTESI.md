@@ -467,3 +467,6 @@ Kullanıcı AMD başvurusunun onaylanmayabileceğini bildirdi; yanlış adres/ba
 
 
 30 Kasım — yeniden dağıtım sonrası CI 46453603182/job 141992003306 başarılı: Studio/runtime Running, aktif ücretsiz CPU donanımı eşleşti, runtime error yok. Güncel Gradio 3D düğmesi henüz kullanıcı ekranında görülmedi; 403 erişim engeli nedeniyle app config uzaktan doğrulanamıyor. Salt okunur çalışma logu incelemesi tekrar tetiklendi (141992832329); yeni dağıtım yapılmadı. Gerçek çıkarım, GLB, görsel QA açık. Ana dal, F02 ve ücretli kaynaklar değişmedi.
+
+
+30 Kasım — Kullanıcının fiziksel telefon ekran görüntüsü (19:25): yeniden dağıtılan ModelScope özel ücretsiz CPU arayüzünde gerçek 3D deney raporu ve results.zip görünür. Görünür wall_seconds: chair r1=71.564, chair r2=55, flamingo r1=55.53. Dördüncü süre, tam hash, iç raporlar ve ZIP içeriği ekranda görünmüyor. Bu, deneyin sunucu tarafında çıktı verdiğine dair gerçek kullanıcı kanıtıdır; GLB dosyaları henüz bağımsız incelenmedi. Khronos validator, 7 açı, RAM/ayrıntılı süre ve kalite kabulü açık. Mobil arayüzde yatay kırpılma görünüyor; tam viewport/zoom nedeni henüz doğrulanmadı. GPU yok, ücretli kaynak yok, F01 açık. ZIP kullanıcıdan istenecek; yeni üretim tetiklenmedi, ana dal/F02/canlı Forge değişmedi.
