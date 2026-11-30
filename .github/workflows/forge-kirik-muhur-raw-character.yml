@@ -1,0 +1,58 @@
+name: Forge raw Kırık Mühür character INT8
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-kirik-muhur-raw-character.yml']
+permissions:
+  contents: read
+jobs:
+  raw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        id: weights
+        with:
+          path: .forge-cache/int8
+          key: forge-int8-01b2f1add36601f964a89fd8a3159919ced4aa40-0439dd35121f-v1
+      - name: Require existing verified cache and exact source
+        run: |
+          test '${{ steps.weights.outputs.cache-hit }}' = true
+          echo '113616275a7a6d4c4aa727f151469bc121f5ad113d83c5fe63ee31ddae6d6c2a  verification/f01/user-preview/kirik-warrior.webp' | sha256sum -c -
+      - name: Install existing inference runtime
+        run: |
+          python3 -m venv /tmp/forge-raw
+          /tmp/forge-raw/bin/pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
+      - name: Raw single inference; no repair, orientation gate, rig or render QA
+        run: |
+          mkdir -p raw-output
+          /tmp/forge-raw/bin/python studio/local-inference/probe_full_int8.py --image verification/f01/user-preview/kirik-warrior.webp --out raw-output --weights .forge-cache/int8 --offline --resolution 128 --threads 2 --batch 8192 --fill-mode fit85
+      - name: Embed raw GLB in simple mobile viewer
+        run: |
+          python3 - <<'PY'
+          import base64,json,pathlib
+          d=pathlib.Path('raw-output')
+          report=json.loads((d/'full-report.json').read_text())
+          encoded=base64.b64encode((d/'model.glb').read_bytes()).decode()
+          html='''<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kırık Mühür ham GLB</title><style>body{margin:0;background:#202b28;color:white;font:14px system-ui}canvas{display:block;width:100vw;height:100dvh}#ui{position:fixed;bottom:5%;left:0;right:0;text-align:center}button{font:inherit;padding:12px;background:#35483e;color:white;border:1px solid #a0a983;border-radius:7px;margin:3px}p{background:#222b;padding:6px;display:table;margin:auto}</style><div id="ui"><p>Ham INT8 · 35° kamera · __SECONDS__ sn</p><button id="l">Sol</button><button id="r">Sağ</button><button id="w">Yürü / Dur</button><p>Rig yoksa konum hareketi; adım animasyonu yok.</p></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
+          import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+          const scene=new T.Scene();scene.background=new T.Color(0x202b28);const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(renderer.domElement);
+          const camera=new T.OrthographicCamera(-2,2,2,-2,.1,100);const a=35*Math.PI/180;camera.position.set(0,8*Math.sin(a),8*Math.cos(a));camera.lookAt(0,1.2,0);
+          const light=new T.HemisphereLight(0xffffff,0x596452,2);scene.add(light);const sun=new T.DirectionalLight(0xffffff,2);sun.position.set(3,6,4);scene.add(sun);
+          const root=new T.Group();scene.add(root);const bytes=Uint8Array.from(atob('__GLB__'),c=>c.charCodeAt(0));let model,mixer,walk=false,dir=1;
+          new GLTFLoader().parse(bytes.buffer,'',g=>{model=g.scene;let box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());model.scale.setScalar(1.7/Math.max(size.y,.01));box.setFromObject(model);const c=box.getCenter(new T.Vector3());model.position.set(-c.x,-box.min.y,-c.z);root.add(model);if(g.animations.length){mixer=new T.AnimationMixer(model);const clip=g.animations.find(x=>/walk/i.test(x.name));if(clip)mixer.clipAction(clip).play();}},e=>document.querySelector('p').textContent='GLB yükleme hatası: '+e);
+          function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);const aspect=w/h;camera.left=-2*aspect;camera.right=2*aspect;camera.top=2;camera.bottom=-2;camera.setViewOffset(w,h,0,-h*.10,w,h);camera.updateProjectionMatrix()}resize();addEventListener('resize',resize);
+          document.querySelector('#l').onclick=()=>{dir=-1;root.rotation.y-=Math.PI/4};document.querySelector('#r').onclick=()=>{dir=1;root.rotation.y+=Math.PI/4};document.querySelector('#w').onclick=()=>{walk=!walk};
+          let last=performance.now();renderer.setAnimationLoop(t=>{let dt=Math.min(.05,(t-last)/1000);last=t;if(walk){root.position.x+=dir*dt*.55;if(Math.abs(root.position.x)>Math.min(.8,innerWidth/innerHeight*1.1)){dir*=-1;root.rotation.y+=Math.PI}if(mixer)mixer.update(dt)}renderer.render(scene,camera)});
+          </script></html>'''
+          html=html.replace('__GLB__',encoded).replace('__SECONDS__',str(round(report['end_to_end_seconds_excluding_download'],2)))
+          (d/'Kirik_Muhur_Ham_3D.html').write_text(html)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kirik-muhur-raw-int8
+          path: raw-output/
+          retention-days: 14
