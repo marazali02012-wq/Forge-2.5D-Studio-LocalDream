@@ -146,11 +146,11 @@ def main():
     cf, access, kaggle = (os.environ.get(k, "").strip() for k in ("CF_TOKEN", "ACCESS", "KAGGLE"))
     validate_secrets(cf, access, kaggle)
     per_day = os.environ.get("MAX_NEW_PER_DAY", "0").strip() or "0"
-    # 1 new CPU job per day at most (one at a time). Enabled after the atomic coordinator went
+    # Up to 2 new CPU jobs per UTC day (one at a time). Enabled after the atomic coordinator went
     # live (46238570476) and the user's free-only decision (2026-11-29): CPU sessions only, no
     # accelerator; explicit paid scaling or an unreadable quota still blocks in the Worker.
-    if per_day not in ("0", "1"):
-        stop("MAX_NEW_PER_DAY must be 0 or 1")
+    if per_day not in ("0", "1", "2"):
+        stop("MAX_NEW_PER_DAY must be 0, 1 or 2")
     accounts = api(cf, "accounts?per_page=50")
     if len(accounts) != 1 or not re.fullmatch("[a-f0-9]{32}", accounts[0]["id"]):
         stop("ACCOUNT_NOT_UNIQUE_OR_INVALID")

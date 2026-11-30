@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       max_new_per_day:
-        description: 'Compute disabled pending quota and atomic admission verification'
+        description: 'Daily free CPU admissions (one active job at a time)'
         type: choice
-        options: ['0', '1']
-        default: '0'
+        options: ['0', '1', '2']
+        default: '2'
 permissions:
   contents: read
 concurrency:
@@ -43,7 +43,7 @@ jobs:
           ACCESS: ${{ secrets.FORGE_ACCESS_TOKEN }}
           KAGGLE: ${{ secrets.KAGGLE_JSON }}
           EDITOR_ORIGIN: ${{ vars.FORGE_EDITOR_ORIGIN }}
-          MAX_NEW_PER_DAY: ${{ inputs.max_new_per_day || '0' }}
+          MAX_NEW_PER_DAY: ${{ inputs.max_new_per_day || '2' }}
           REPORT: cloudflare-live-report.json
           EDITOR_HTML: Forge_R70_34_Studio.html
         run: python3 studio/cloud-ai/worker/deploy_live.py
