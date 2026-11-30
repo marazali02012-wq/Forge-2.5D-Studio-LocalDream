@@ -1,0 +1,47 @@
+name: Forge P1 ARAP guarded surface experiment
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-p1-arap-ab.yml','studio/local-inference/arap_surface_ab.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-six-object-quality-ceiling
+          run-id: 46487879664
+          github-token: ${{ github.token }}
+          path: prior
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-p1-matched-depth
+          run-id: 46527548246
+          github-token: ${{ github.token }}
+          path: matched
+      - name: Run libigl actual constrained mesh experiment
+        run: |
+          python3 -m venv /tmp/forge-arap
+          /tmp/forge-arap/bin/pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 libigl==2.6.3 Pillow==11.3.0 trimesh==4.7.4 networkx==3.4.2 numba==0.61.2 onnxruntime==1.20.1 transformers==4.48.3
+          /tmp/forge-arap/bin/python -m py_compile studio/local-inference/arap_surface_ab.py
+          /tmp/forge-arap/bin/python studio/local-inference/arap_surface_ab.py
+      - name: Validate all exported candidate GLBs
+        run: |
+          npm install --prefix /tmp/forge-validator --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+          node - <<'JS'
+          const fs=require('fs'),v=require('/tmp/forge-validator/node_modules/gltf-validator');
+          (async()=>{const rows=[];for(const n of fs.readdirSync('arap-evidence').filter(n=>n.endsWith('.glb'))){const r=await v.validateBytes(new Uint8Array(fs.readFileSync('arap-evidence/'+n)),{uri:n,maxIssues:100});rows.push({file:n,errors:r.issues.numErrors,warnings:r.issues.numWarnings});}fs.writeFileSync('arap-evidence/khronos.json',JSON.stringify(rows,null,2));if(!rows.length||rows.some(x=>x.errors))process.exitCode=1;})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-p1-arap-ab
+          path: arap-evidence/
+          retention-days: 14
