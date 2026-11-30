@@ -1,0 +1,29 @@
+name: Forge F01 ModelScope read-only access
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-modelscope-access.yml','verification/f01/modelscope_upload_probe.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-modelscope-readonly
+  cancel-in-progress: false
+jobs:
+  access:
+    if: github.ref == 'refs/heads/forge-f01-local-inference-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare isolated official SDK
+        run: |
+          python3 -m venv /tmp/forge-ms
+          /tmp/forge-ms/bin/pip install 'modelscope-hub==0.7.2'
+          /tmp/forge-ms/bin/python -m py_compile verification/f01/modelscope_upload_probe.py
+      - name: Verify existing Studio without changes
+        env:
+          MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
+        run: /tmp/forge-ms/bin/python verification/f01/modelscope_upload_probe.py
