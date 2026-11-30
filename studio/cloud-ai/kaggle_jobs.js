@@ -29,7 +29,7 @@ async function updateForgeAccount(){
   const ready=accountMode(s);
   for(const id of ['forgeKaggleAccess','forgeKaggleServer']){
     const input=$(id);input.hidden=ready;
-    const label=kaggleDialog.querySelector('label[for="'+id+'"]');if(label)label.hidden=ready;
+    const label=kaggleDialog.querySelector('label[for="'+id+'"]');if(label){label.hidden=ready;label.style.display=ready?'none':'block';}
     if(ready&&id==='forgeKaggleAccess')input.value='';
     if(ready&&id==='forgeKaggleServer')input.value=location.origin+'/';
   }

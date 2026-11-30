@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import {chromium} from 'playwright';
-import worker from '../../studio/cloud-ai/worker/forge_worker.mjs';
+import worker, {ForgeCoordinator} from '../../studio/cloud-ai/worker/forge_worker.mjs';
 import {MODEL, TOKEN, KV, kaggleDouble, goodReport} from './worker_doubles.mjs';
 
 const [editorHtml, out] = process.argv.slice(2);
@@ -112,3 +112,83 @@ try {
 } finally {
   await browser.close();
 }
+
+// Separate phone browser test of the account mode on the exact live hostname.
+// All requests intercepted; Supabase and Kaggle are local doubles. No real job.
+const authBrowser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const nativeFetch=globalThis.fetch;
+try{
+  const origin='https://forge-f01-proxy.forge-8ebdafe353b8.workers.dev';
+  const user='12345678-1234-1234-1234-123456789abc',jwt='aaa.bbb.ccc',refresh='test-refresh';
+  const accountEnv={...env,JOBS:new KV(),FORGE_ACCOUNT_JOBS:'1',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',REQUIRE_COORDINATOR:'1'};
+  await accountEnv.JOBS.put('site:editor',fs.readFileSync(editorHtml,'utf8'));
+  const data=new Map(),storage={get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [a,b] of Object.entries(k))data.set(a,b)}else data.set(k,v)},delete:async(k)=>data.delete(k)};
+  const accountK=kaggleDouble({statusSeq:[{},{status:1},{status:2}]});
+  const fake=async(url,init)=>{
+    if(new URL(url).hostname!=='josgrvtrlgkmxtnajqbh.supabase.co')return accountK.fetch(url,init);
+    if(url.includes('/token?grant_type=password')){
+      const input=JSON.parse(init.body);
+      assert.equal(input.email,'test@example.invalid');assert.equal(input.password,'test-password');
+      return new Response(JSON.stringify({access_token:jwt,refresh_token:refresh,expires_in:3600}));
+    }
+    if(init.headers.Authorization!=='Bearer '+jwt)return new Response('{}',{status:401});
+    if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id:user,role:'authenticated',is_anonymous:false}));
+    return new Response(JSON.stringify([{user_id:user,generation_enabled:true,daily_limit:1}]));
+  };
+  globalThis.fetch=fake;
+  const object=new ForgeCoordinator({storage},accountEnv);
+  accountEnv.COORDINATOR={idFromName:n=>n,get:()=>object};
+  const ctx=await authBrowser.newContext({viewport:{width:412,height:915},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+  const page=await ctx.newPage(),errors=[],requests=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('dialog',d=>d.accept());
+  await page.addInitScript(()=>{const original=window.setTimeout;window.setTimeout=(f,ms,...a)=>original(f,ms===15000?150:ms,...a)});
+  await ctx.route(origin+'/**',async route=>{
+    const r=route.request(),headers=await r.allHeaders();
+    const response=await worker.fetch(new Request(r.url(),{method:r.method(),headers,body:r.postDataBuffer()??undefined}),accountEnv,{},fake);
+    const p=new URL(r.url()).pathname;
+    if(p.startsWith('/v1/session/jobs'))assert.equal(headers.authorization,undefined,'no browser Bearer key');
+    requests.push([r.method(),p.replace(/[0-9a-f]{64}/,'<id>'),response.status]);
+    const outHeaders=Object.fromEntries(response.headers);
+    const cookies=response.headers.getSetCookie();
+    // Playwright route.fulfill accepts a header object, not a multimap.
+    // Test browser delivery of the access cookie, and separately verify refresh.
+    if(cookies.length){assert.ok(cookies.every(x=>x.includes('HttpOnly')&&x.includes('Secure')));outHeaders['set-cookie']=cookies[0];}
+    await route.fulfill({status:response.status,headers:outHeaders,body:Buffer.from(await response.arrayBuffer())});
+  });
+  await page.goto(origin+'/hesap');
+  await page.locator('#email').fill('test@example.invalid');
+  await page.locator('#password').fill('test-password');
+  await page.locator('#submit').click();
+  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('Üretim izni var'));
+  assert.equal(await page.evaluate(()=>document.cookie),'','HttpOnly token invisible to JS');
+  assert.ok((await ctx.cookies(origin+'/v1/session/status')).some(c=>c.name==='__Secure-forge-access'&&c.httpOnly&&c.secure));
+  await page.screenshot({path:out+'/account-portrait.png'});
+  await page.setViewportSize({width:800,height:360});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.screenshot({path:out+'/account-landscape.png'});
+  await page.goto(origin+'/');
+  await page.locator('#cleanLive').click();
+  await page.waitForFunction(()=>document.getElementById('forgeAccountStatus').textContent.includes('Anahtarsız üretim'));
+  for(const selector of ['#forgeKaggleAccess','#forgeKaggleServer','label[for="forgeKaggleAccess"]','label[for="forgeKaggleServer"]'])assert(!(await page.locator(selector).isVisible()),selector+' hidden');
+  await page.screenshot({path:out+'/account-production-landscape.png'});
+  await page.setViewportSize({width:412,height:915});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.screenshot({path:out+'/account-production-portrait.png'});
+  const picture=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d');g.fillStyle='#666';g.fillRect(0,0,160,160);g.fillStyle='#b4502a';g.fillRect(40,30,80,100);return c.toDataURL('image/png').split(',')[1]}),'base64');
+  const jobId=crypto.createHash('sha256').update(picture).digest('hex');
+  accountK.report=goodReport(jobId);
+  await page.locator('#forgeKaggleImage').setInputFiles({name:'account.png',mimeType:'image/png',buffer:picture});
+  await page.locator('#forgeKaggleStart').click();
+  await page.waitForFunction(n=>parts[0]?.type==='aiMesh'&&parts[0].geometry.i.length===n*3,58498,{timeout:60000}).catch(async e=>{console.error('account status',await page.locator('#forgeKaggleStatus').textContent(),requests);throw e});
+  assert.equal(JSON.parse(data.get('job:'+jobId)).owner_id,user);
+  assert.equal(accountK.uploads,1);
+  assert.equal(accountK.calls.filter(x=>x==='SaveKernel').length,1);
+  assert.ok(requests.some(x=>x[0]==='POST'&&x[1]==='/v1/session/jobs'&&x[2]===202));
+  assert.ok(requests.some(x=>x[1]==='/v1/session/jobs/<id>/model'&&x[2]===200));
+  assert.deepEqual(errors,[]);
+  await page.screenshot({path:out+'/account-model-imported.png'});
+  const report={login:true,session_cookie:true,hidden_key:true,account_owned:true,submissions:1,imported_triangles:58498,requests,compute:'local doubles only'};
+  fs.writeFileSync(out+'/account-editor.json',JSON.stringify(report,null,2));
+  console.log('ACCOUNT_BROWSER_QA',JSON.stringify(report));
+}finally{globalThis.fetch=nativeFetch;await authBrowser.close()}
