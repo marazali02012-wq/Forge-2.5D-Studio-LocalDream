@@ -5,14 +5,17 @@ import os
 from pathlib import Path
 
 REPO = 'ForgeStudio2026/forge-f01-gpu'
-ENDPOINT = 'https://modelscope.ai'
+ENDPOINT = 'https://www.modelscope.ai'
 REMOTE = 'app.py'
 
 
 def transfer(api, source, upload=False):
+    print('STAGE: account verification', flush=True)
     if api.whoami().username.casefold() != 'forgestudio2026':
         raise ValueError('Wrong ModelScope account')
+    print('STAGE: Studio metadata', flush=True)
     api.get_repo(REPO, 'studio')
+    print('STAGE: Studio file listing', flush=True)
     files = api.list_repo_files(REPO, 'studio')
     # Fail closed on unknown response schema; never overwrite an existing file.
     if not isinstance(files, list):
@@ -48,11 +51,13 @@ def main():
     source = Path(__file__).with_name('modelscope_compute_probe.py')
     try:
         from modelscope_hub import HubApi
+        print('STAGE: SDK initialization', flush=True)
         api = HubApi(token=token, endpoint=ENDPOINT)
         print(transfer(api, source, args.upload))
     except Exception as exc:
         # Never emit remote errors that may contain credentials or request URLs.
-        print('BLOCKED:', type(exc).__name__)
+        status = getattr(exc, 'status_code', None)
+        print('BLOCKED:', type(exc).__name__, 'HTTP:', status if isinstance(status, int) else 'unknown')
         return 1
     return 0
 
