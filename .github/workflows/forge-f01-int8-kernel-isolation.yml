@@ -1,0 +1,107 @@
+name: Forge F01 INT8 native kernel isolation
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-int8-kernel-isolation.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-browser-encoder-evidence
+          run-id: 46470854717
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Pinned native runtime and graph inventory
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          python3 -m venv /tmp/forge-probe
+          /tmp/forge-probe/bin/pip install numpy==1.26.4 onnx==1.17.0 onnxruntime==1.22.0 Pillow==11.3.0 scikit-image==0.25.2 trimesh==4.7.4
+          mkdir -p /tmp/forge-model evidence
+      - name: Isolate graph optimization, thread count and prepacking
+        run: |
+          /tmp/forge-probe/bin/python - <<'PY'
+          import sys,json,hashlib,platform,resource,time,gc
+          from collections import Counter
+          from pathlib import Path
+          import numpy as np
+          import onnx
+          import onnxruntime as ort
+          from PIL import Image
+          sys.path.insert(0,'studio/local-inference')
+          import probe_full_int8 as p
+          root=Path('evidence');src=Path('prior')
+          paths=[p.download(p.REV,p.PINNED[n],Path('/tmp/forge-model'))[0] for n in p.NAMES]
+          graph=onnx.load(str(paths[0]))
+          ops=Counter((n.domain or 'ai.onnx')+':'+n.op_type for n in graph.graph.node)
+          (root/'graph-ops.json').write_text(json.dumps(dict(ops),indent=2))
+          del graph;gc.collect()
+          inputs={}
+          references={}
+          for name,sha in {'chair':'2503c12a74419d91a4c6c9f1affc48fee6e2b8b9091956ca6211e91ada57b5bf','flamingo':'962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274'}.items():
+              assert hashlib.sha256((src/(name+'.png')).read_bytes()).hexdigest()==sha
+              canvas=Image.open(src/(name+'-input.png')).convert('RGB')
+              assert canvas.size==(512,512)
+              inputs[name]=np.ascontiguousarray(np.asarray(canvas,dtype=np.float32).transpose(2,0,1)[None]/255.0)
+              references[name]=np.fromfile(src/(name+'-native.bin'),dtype='<f4').reshape(1,3,40,64,64)
+          rows=[]
+          for mode,threads,opt,nopack in [('baseline',2,True,False),('single_thread',1,True,False),('no_opt',2,False,False),('no_prepack',2,True,True)]:
+              so=ort.SessionOptions();so.intra_op_num_threads=threads;so.inter_op_num_threads=1
+              so.graph_optimization_level=ort.GraphOptimizationLevel.ORT_ENABLE_ALL if opt else ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+              if nopack:so.add_session_config_entry('session.disable_prepacking','1')
+              t=time.monotonic()
+              enc=ort.InferenceSession(str(paths[0]),sess_options=so,providers=['CPUExecutionProvider'])
+              load=time.monotonic()-t
+              for name,x in inputs.items():
+                  t=time.monotonic();y=enc.run(None,{enc.get_inputs()[0].name:x})[0];elapsed=time.monotonic()-t
+                  a=references[name]
+                  assert y.shape==a.shape and np.isfinite(y).all()
+                  y.astype('<f4').tofile(root/(name+'-'+mode+'.bin'))
+                  rows.append({'name':name,'mode':mode,'threads':threads,'graph_optimization':opt,'prepacking_disabled':nopack,'session_load_seconds':load,'encoder_seconds':elapsed,'relative_l2':float(np.linalg.norm(y.astype(float)-a.astype(float))/np.linalg.norm(a.astype(float))),'tensor_exact':bool(np.array_equal(y,a)),'tensor_sha256':hashlib.sha256(y.tobytes()).hexdigest()})
+              del enc;gc.collect()
+          so=ort.SessionOptions();so.intra_op_num_threads=2;so.inter_op_num_threads=1
+          dec=ort.InferenceSession(str(paths[1]),sess_options=so,providers=['CPUExecutionProvider'])
+          n=128;batch=8192;axis=np.linspace(-.87,.87,n,dtype=np.float32)
+          def field(x):
+              out=np.empty(n**3,dtype=np.float32)
+              for i in range(0,len(out),batch):
+                  k=np.arange(i,min(i+batch,len(out)))
+                  pts=np.stack([axis[k//(n*n)],axis[(k//n)%n],axis[k%n]],axis=1)[None]
+                  out[i:i+len(k)]=dec.run(['density'],{'scene_codes':x,'points':pts})[0].ravel()
+              assert np.isfinite(out).all()
+              return out
+          for name,a in references.items():
+              fa=field(a);mask=fa>=25;assert mask.any()
+              for row in [r for r in rows if r['name']==name]:
+                  b=np.fromfile(root/(name+'-'+row['mode']+'.bin'),dtype='<f4').reshape(a.shape)
+                  fb=field(b);other=fb>=25;assert other.any()
+                  row['occupied_voxel_iou']=float(np.count_nonzero(mask&other)/np.count_nonzero(mask|other))
+                  row['density_mae']=float(np.mean(abs(fa-fb)))
+          report={'architecture':platform.machine(),'runtime':ort.__version__,'resolution':n,'process_peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,'cases':rows,'actual_full_3d':False,'physical_android':False,'quality_approved':False}
+          (root/'kernel-isolation.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report),flush=True)
+          assert len(rows)==8
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-int8-kernel-${{ matrix.arch }}
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
