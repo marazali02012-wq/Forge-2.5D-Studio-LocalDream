@@ -30,6 +30,8 @@ jobs:
       - name: Sol pose/mask/texture-neutral units (pose lift, prompted and subject masks, support review, double-tint migration)
         run: |
           for t in pose_lift_qa prompt_mask_qa subject_mask_qa support_review_qa texture_neutral_qa; do python verification/f01/$t.py -v; done
+      - name: Verified model cache (pinned SHA-256, atomic writes, offline parts)
+        run: python verification/f01/forge_models_qa.py -v
       - name: Colour fallback when the TripoSR field is refused (photo side kept, hidden side nearest)
         run: python verification/f01/forge_color_qa.py -v
       - name: No secrets in tracked files

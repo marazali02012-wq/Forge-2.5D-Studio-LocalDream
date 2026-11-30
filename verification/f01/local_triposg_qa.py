@@ -15,6 +15,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 from PIL import Image
 
@@ -86,6 +87,20 @@ class LocalProviderTest(unittest.TestCase):
                 return seen
             time.sleep(.05)
         self.fail(f"Timed out in {seen}")
+
+    def test_sam2_checkpoint_must_match_the_pinned_weights(self):
+        # A SAM2 checkpoint given to the server-CPU provider is verified before any job runs
+        # (forge_models manifest); a wrong file stops the provider instead of masking with it.
+        import forge_models
+        import local_triposg_provider as provider
+        with tempfile.TemporaryDirectory() as temp:
+            bad = Path(temp) / "sam2.1_hiera_tiny.pt"
+            bad.write_bytes(b"not the weights")
+            env = {"FORGE_LOCAL_WORK_DIR": temp, "FORGE_TRIPOSG_SOURCE": temp, "FORGE_TRIPOSG_WEIGHTS": temp,
+                   "FORGE_SAM2_CHECKPOINT": str(bad)}
+            with mock.patch.dict(os.environ, env, clear=False):
+                with self.assertRaises(forge_models.IntegrityError):
+                    provider.from_environment()
 
     def test_full_chain_restart_and_cleanup(self):
         os.environ["STUB_SLEEP"] = "1.0"

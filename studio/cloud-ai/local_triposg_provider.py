@@ -166,12 +166,30 @@ def engine_source_png(rgba):
     return buffer.getvalue()
 
 
+def sam2_from_environment():
+    """SAM2.1 tiny for the occluder bridge, only after it matches the pinned weights (forge_models):
+    FORGE_SAM2_CHECKPOINT is verified in place; FORGE_SAM2=1 takes it from the verified model cache."""
+    import forge_models
+
+    entry = forge_models.MANIFEST["sam2.1_hiera_tiny"]
+    given = os.environ.get("FORGE_SAM2_CHECKPOINT")
+    if given:
+        path = Path(given)
+        if not path.is_file() or path.stat().st_size != entry["bytes"] or forge_models._sha256(path) != entry["sha256"]:
+            raise forge_models.IntegrityError(f"FORGE_SAM2_CHECKPOINT {path} does not match the pinned SAM2.1 tiny weights")
+        return path
+    if os.environ.get("FORGE_SAM2") == "1":
+        return forge_models.ensure(entry, parts=os.environ.get("FORGE_SAM2_PARTS"))
+    return None
+
+
 def from_environment():
+    sam2 = sam2_from_environment()
     return LocalTripoSG(
         os.environ["FORGE_LOCAL_WORK_DIR"],
         os.environ.get("FORGE_LOCAL_PYTHON", sys.executable),
         os.environ["FORGE_TRIPOSG_SOURCE"],
         os.environ["FORGE_TRIPOSG_WEIGHTS"],
         int(os.environ.get("FORGE_TRIPOSG_STEPS", "50")),
-        sam2=os.environ.get("FORGE_SAM2_CHECKPOINT"),
+        sam2=sam2,
     )
