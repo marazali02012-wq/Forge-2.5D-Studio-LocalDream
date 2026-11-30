@@ -27,7 +27,18 @@ jobs:
           mkdir -p phone-decoder-site/ort
           cp node_modules/onnxruntime-web/dist/ort.webgpu.min.mjs phone-decoder-site/ort/
           cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.{mjs,wasm} phone-decoder-site/ort/
-          cp node_modules/onnxruntime-web/LICENSE phone-decoder-site/ort/LICENSE
+          # npm does not ship the root license in this release. Retrieve the
+          # official version's notices and fail closed if either is unavailable.
+          ref=v1.22.0
+          for name in LICENSE ThirdPartyNotices.txt; do
+            curl --fail --location --retry 1 --max-time 45 "https://raw.githubusercontent.com/microsoft/onnxruntime/$ref/$name" -o "phone-decoder-site/ort/$name"
+            test -s "phone-decoder-site/ort/$name"
+          done
+          grep -qi 'permission is hereby granted' phone-decoder-site/ort/LICENSE
+          grep -qi 'third party' phone-decoder-site/ort/ThirdPartyNotices.txt
+          sha256sum phone-decoder-site/ort/LICENSE phone-decoder-site/ort/ThirdPartyNotices.txt
+          # Confirm the installed package version, rather than silently substituting a runtime.
+          node -e "const p=require('./node_modules/onnxruntime-web/package.json'); if(p.version!=='1.22.0'||p.license!=='MIT')process.exit(1)"
           cp studio/local-inference/browser_decoder.mjs phone-decoder-site/
           cp verification/f01/phone_decoder.html phone-decoder-site/index.html
           printf '/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n' > phone-decoder-site/_headers
