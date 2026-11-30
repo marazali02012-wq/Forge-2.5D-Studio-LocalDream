@@ -21,10 +21,10 @@ jobs:
           python3 -m venv /tmp/forge-portable
           /tmp/forge-portable/bin/python -m pip install 'numpy==1.26.4' 'Pillow==11.3.0' 'onnxruntime==1.20.1'
           npm install --no-save --no-package-lock @huggingface/transformers@4.3.2 sharp@0.34.5
-      - name: Real inference, six objects and two backgrounds
+      - name: Real inference, at least five distinct objects and two backgrounds
         run: |
           mkdir -p /tmp/forge-examples portable-ab
-          for name in chair flamingo hamburger robot police_woman teapot; do
+          for name in chair flamingo hamburger robot police_woman teapot horse poly_fox; do
             curl --fail --location --max-time 60 -o "/tmp/forge-examples/$name.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$name.png"
           done
           p=/tmp/forge-portable/bin/python

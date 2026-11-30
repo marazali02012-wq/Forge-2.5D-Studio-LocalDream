@@ -8,13 +8,15 @@ SHA = "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"
 URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx"
 
 def prepare(root, sources):
+    valid=[]; rejected=[]
     for src in sources:
         im = Image.open(src).convert("RGBA")
         im.thumbnail((384, 384), Image.Resampling.LANCZOS)
         a = np.asarray(im)
         truth = a[:,:,3]
         if (truth < 13).mean() < .03 or (truth > 242).mean() < .03:
-            raise ValueError(f"invalid alpha: {src}")
+            rejected.append({"source":str(src),"reason":"invalid reference alpha"}); continue
+        valid.append(src.stem)
         y,x = np.indices(truth.shape)
         for kind in ("pattern", "gradient"):
             folder = root / (src.stem + "-" + kind)
@@ -27,6 +29,9 @@ def prepare(root, sources):
             rgb=np.rint(a[:,:,:3]*alpha+bg*(1-alpha)).astype(np.uint8)
             Image.fromarray(rgb).save(folder/"input.png")
             Image.fromarray(truth).save(folder/"truth.png")
+
+    (root/"fixture-manifest.json").write_text(json.dumps({"valid":valid,"rejected":rejected},indent=2))
+    if len(set(valid))<5: raise ValueError("need five distinct valid alpha references")
 
 def run(root, model):
     import onnxruntime as ort
@@ -77,7 +82,7 @@ def score(root):
                 tile=Image.new("RGB",im.size,color);tile.paste(im,(0,0),Image.fromarray(a));sheet.paste(tile,(i*im.width,row*im.height))
         sheet.save(folder/"comparison.png")
         print(folder.name,json.dumps(reports[folder.name]),flush=True)
-    if len(reports)<4: raise ValueError("insufficient cases")
+    if len(reports)<10: raise ValueError("insufficient cases")
     (root/"report.json").write_text(json.dumps(reports,indent=2))
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("mode",choices=["prepare","run","score"]);p.add_argument("root",type=Path);p.add_argument("--sources",nargs="+",type=Path);p.add_argument("--model",type=Path);a=p.parse_args()
