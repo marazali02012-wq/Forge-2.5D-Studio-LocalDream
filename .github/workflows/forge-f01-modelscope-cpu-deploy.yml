@@ -60,6 +60,17 @@ jobs:
           runtime = info.get('runtime')
           if runtime is not None and not isinstance(runtime,dict):
               sys.exit('BLOCKED: unknown runtime schema')
+          # Only bounded status labels are emitted; no full response or credentials.
+          import re
+          def status_label(v):
+              if v is None:
+                  return 'null'
+              if isinstance(v, str) and re.fullmatch(r'[A-Za-z][A-Za-z _-]{0,39}', v) and token not in v:
+                  return v
+              return 'unrecognized_type_or_format'
+          print('STUDIO_STATUS: '+status_label(info.get('status')), flush=True)
+          print('RUNTIME_PRESENT: '+str(runtime is not None), flush=True)
+          print('RUNTIME_STATUS: '+status_label((runtime or {}).get('status')), flush=True)
           status = (runtime or {}).get('status') or info.get('status')
           normalized = str(status).lower().replace('-','_').replace(' ','_')
           if normalized in {'running','deploying','building','starting','pending','queued'}:
@@ -67,6 +78,8 @@ jobs:
               sys.exit(0)
           if normalized not in {'not_deployed','undeployed','stopped','failed','error','uninitialized','inactive','created','notdeploy','notdeploying','notdeployed'}:
               sys.exit('BLOCKED: unknown initial runtime status')
+          print('READ_ONLY_DIAGNOSTIC_COMPLETE_NO_DEPLOY', flush=True)
+          sys.exit(0)
           # Recheck exact configuration immediately before the one authorized request.
           latest = request(repo)
           if any(latest.get(k)!=info.get(k) for k in ('id','visibility','sdk_type','hardware','status','runtime')):
