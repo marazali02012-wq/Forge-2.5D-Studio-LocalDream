@@ -241,7 +241,9 @@ def main():
     # The new version reaches the edge within seconds, but for a while some requests still hit the old
     # one (run 46326645384: the old limit 0 answered right after a limit-1 deploy). Wait until the health
     # view shows the configuration just deployed; the checks below stay exactly as strict.
-    for _ in range(30):
+    # Up to 6 minutes: the singleton object may keep the previous environment that long; it applies
+    # the stricter of its own and the front Worker's limits, so a raise shows only after it restarts.
+    for _ in range(90):
         status, data = http(url, "/v1/health", access)
         try:
             deployed = status == 200 and (json.loads(data).get("limits") or {}).get("max_new_per_day") == int(per_day)

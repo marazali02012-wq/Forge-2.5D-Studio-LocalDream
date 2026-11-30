@@ -20,10 +20,10 @@ function environment() {
 }
 
 const call = (env, k, method, pathname, {body, token = TOKEN, origin = 'https://forge.example', type = 'application/octet-stream',
-  scheme = 'https'} = {}) =>
+  scheme = 'https', headers = {}} = {}) =>
   worker.fetch(new Request(scheme + '://worker.example' + pathname, {
     method, body, headers: {...(token ? {Authorization: 'Bearer ' + token} : {}), ...(origin ? {Origin: origin} : {}),
-      ...(body ? {'Content-Type': type} : {})}}), env, {}, k.fetch);
+      ...(body ? {'Content-Type': type} : {}), ...headers}}), env, {}, k.fetch);
 
 const results = [];
 async function test(name, fn) {
@@ -467,6 +467,26 @@ await test('singleton coordinator serializes distinct regions and retains reserv
     const terminal=await(await call(env,k,'GET','/v1/jobs/'+job.id)).json();
     assert.equal(terminal.state,'ready');
     assert.deepEqual(JSON.parse(data.get('active')),[]);
+  } finally {globalThis.fetch=original;}
+});
+await test('a coordinator still running the previous deployment never admits more than the newest limits', async () => {
+  // Run 46334920356: after a limit-0 deploy the singleton object kept its old environment (limit 1) for
+  // minutes. The front Worker now carries its own limits; the object applies the stricter of the two.
+  const data=new Map();
+  const storage={get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [a,b] of Object.entries(k))data.set(a,b);}else data.set(k,v);},delete:async(k)=>data.delete(k)};
+  const k=kaggleDouble();
+  const original=globalThis.fetch;
+  globalThis.fetch=k.fetch;
+  try {
+    const stale={...environment(),MAX_ACTIVE:'1',MAX_NEW_PER_DAY:'1',REQUIRE_COORDINATOR:'1'};
+    const object=new ForgeCoordinator({storage},stale);
+    const front={...stale,MAX_NEW_PER_DAY:'0',COORDINATOR:{idFromName:n=>n,get:()=>object}};
+    assert.equal((await call(front,k,'POST','/v1/jobs',{body:PNG})).status,429);
+    assert.equal((await(await call(front,k,'GET','/v1/health')).json()).limits.max_new_per_day,0);
+    // A client cannot raise the limit with its own copy of the internal header.
+    const forged=await call(front,k,'POST','/v1/jobs',{body:PNG,headers:{'x-forge-front-limits':JSON.stringify({max_new_per_day:3,max_active:3})}});
+    assert.equal(forged.status,429);
+    assert.equal(k.uploads,0);
   } finally {globalThis.fetch=original;}
 });
 await test('required coordinator missing refuses live API without Kaggle calls',async()=>{

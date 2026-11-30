@@ -592,7 +592,12 @@ const worker = {
       // Only an authenticated request can reach the singleton object.
       if (env.COORDINATED !== true && env.COORDINATOR) {
         const id=env.COORDINATOR.idFromName('forge-f01-singleton-v1');
-        return await env.COORDINATOR.get(id).fetch(request);
+        // The singleton may still run the previous deployment's environment for minutes (run 46334920356).
+        // Carry this deployment's limits; the object applies the stricter. Any client copy is replaced.
+        const forwarded=new Request(request);
+        forwarded.headers.set(FRONT_LIMITS, JSON.stringify({max_new_per_day: Number(env.MAX_NEW_PER_DAY || 0),
+          max_active: Number(env.MAX_ACTIVE || 1)}));
+        return await env.COORDINATOR.get(id).fetch(forwarded);
       }
       if (env.REQUIRE_COORDINATOR === '1' && env.COORDINATED !== true) {
         throw new HttpError(503,'Güvenli iş koordinatörü bağlı değil');
@@ -635,6 +640,18 @@ export default worker;
 // SQLite-backed Durable Object: one named instance across all edge regions.
 // Only small job metadata goes to strongly consistent storage; existing editor/model
 // bytes remain in the original KV namespace. No network I/O in a storage transaction.
+const FRONT_LIMITS='x-forge-front-limits';
+
+// Limits for the singleton: never looser than the front Worker's (newest) deployment. Without a valid
+// header (the object reached some other way) its own environment applies.
+function stricterLimits(env,header){
+  let front;
+  try { front=JSON.parse(header||''); } catch { return {}; }
+  const pick=(own,theirs)=>Number.isFinite(theirs)&&theirs>=0?String(Math.min(Number(own||0),theirs)):own;
+  return {MAX_NEW_PER_DAY:pick(env.MAX_NEW_PER_DAY,Number(front?.max_new_per_day)),
+    MAX_ACTIVE:pick(env.MAX_ACTIVE||'1',Number(front?.max_active))};
+}
+
 export class ForgeCoordinator {
   constructor(state,env) {
     this.state=state;
@@ -657,7 +674,7 @@ export class ForgeCoordinator {
         delete:async(key)=>metadata(key)?storage.delete(key):kv.delete(key),
         batch:async(values)=>storage.put(values),
       };
-      return worker.fetch(request,{...this.env,JOBS:store,COORDINATED:true},this.state);
+      return worker.fetch(request,{...this.env,...stricterLimits(this.env,request.headers.get(FRONT_LIMITS)),JOBS:store,COORDINATED:true},this.state);
     });
     this.tail=task.then(()=>undefined,()=>undefined);
     return await task;
