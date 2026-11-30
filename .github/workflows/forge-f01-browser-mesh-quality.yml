@@ -1,0 +1,118 @@
+name: Forge F01 browser encoder geometry quality gate
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-browser-mesh-quality.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-browser-encoder-evidence
+          run-id: 46470854717
+          github-token: ${{ github.token }}
+          path: encoder-evidence
+      - name: Prepare pinned decoder only
+        run: |
+          python3 -m venv /tmp/forge-mesh
+          /tmp/forge-mesh/bin/pip install --disable-pip-version-check numpy==1.26.4 onnxruntime==1.20.1 Pillow==11.3.0 scikit-image==0.25.2 trimesh==4.7.4 networkx==3.4.2
+          npm install --prefix /tmp/forge-node --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+          mkdir -p evidence /tmp/forge-decoder
+      - name: Reconstruct actual native and browser encoder surfaces at 128 cubed
+        run: |
+          /tmp/forge-mesh/bin/python - <<'PY'
+          import sys,json,hashlib,time
+          from pathlib import Path
+          import numpy as np
+          import onnxruntime as ort
+          import trimesh
+          from scipy.spatial import cKDTree
+          from skimage.measure import marching_cubes
+          sys.path.insert(0,'studio/local-inference')
+          import probe_full_int8 as p
+          source=Path('encoder-evidence')
+          root=Path('evidence')
+          report=json.loads((source/'browser-report.json').read_text())
+          assert report['pass'] and report['backend']=='wasm' and not report['physicalAndroid']
+          for name,sha in {'chair':'2503c12a74419d91a4c6c9f1affc48fee6e2b8b9091956ca6211e91ada57b5bf','flamingo':'962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274'}.items():
+              assert hashlib.sha256((source/(name+'.png')).read_bytes()).hexdigest()==sha
+              (root/(name+'.png')).write_bytes((source/(name+'.png')).read_bytes())
+          f,_=p.download(p.REV,p.PINNED[p.NAMES[1]],Path('/tmp/forge-decoder'))
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          dec=ort.InferenceSession(str(f),sess_options=opts,providers=['CPUExecutionProvider'])
+          assert {i.name for i in dec.get_inputs()}=={'scene_codes','points'}
+          n=128;axis=np.linspace(-.87,.87,n,dtype=np.float32);batch=8192
+          rows=[]
+          for name in ('chair','flamingo'):
+              outputs={}
+              for backend in ('native','wasm'):
+                  t=time.monotonic()
+                  planes=np.fromfile(source/(name+'-'+backend+'.bin'),dtype='<f4').reshape(1,3,40,64,64)
+                  assert np.isfinite(planes).all()
+                  def query(points,color=False):
+                      v=dec.run(['color' if color else 'density'],{'scene_codes':planes,'points':np.ascontiguousarray(points,dtype=np.float32)[None]})[0][0]
+                      assert np.isfinite(v).all()
+                      return v
+                  field=np.empty(n**3,dtype=np.float32)
+                  for i in range(0,len(field),batch):
+                      k=np.arange(i,min(i+batch,len(field)))
+                      points=np.stack([axis[k//(n*n)],axis[(k//n)%n],axis[k%n]],axis=1)
+                      field[i:i+len(k)]=query(points)[:,0]-25
+                  assert field.min()<0<field.max()
+                  verts,faces,_,_=marching_cubes(field.reshape(n,n,n),level=0,spacing=(1.74/(n-1),)*3,allow_degenerate=False)
+                  verts=np.asarray(verts,dtype=np.float32)-.87
+                  colors=np.concatenate([query(verts[i:i+batch],True) for i in range(0,len(verts),batch)])
+                  assert colors.min()>=-.001 and colors.max()<=1.001
+                  mesh=trimesh.Trimesh(vertices=verts,faces=faces,vertex_colors=np.round(np.clip(colors,0,1)*255).astype(np.uint8),process=False)
+                  if mesh.volume<0:mesh.invert()
+                  for angle,ax in [(-np.pi/2,[1,0,0]),(np.pi/2,[0,1,0])]:
+                      mesh.apply_transform(trimesh.transformations.rotation_matrix(angle,ax))
+                  file=root/(name+'-'+backend+'.glb')
+                  mesh.export(file)
+                  m=trimesh.load(file,force='mesh',process=False)
+                  assert len(m.faces)>0 and np.isfinite(m.vertices).all()
+                  info={'backend':backend,'vertices':len(m.vertices),'faces':len(m.faces),'watertight':bool(m.is_watertight),'components':len(m.split(only_watertight=False)),'seconds':time.monotonic()-t}
+                  outputs[backend]=(field,m,info)
+              fa,a,ar=outputs['native'];fb,b,br=outputs['wasm']
+              aa=fa>=0;bb=fb>=0
+              iou=float(np.count_nonzero(aa&bb)/max(1,np.count_nonzero(aa|bb)))
+              d1,i1=cKDTree(b.vertices).query(a.vertices);d2,i2=cKDTree(a.vertices).query(b.vertices)
+              diag=float(np.linalg.norm(a.extents))
+              dist=float(max(np.quantile(d1,.95),np.quantile(d2,.95))/diag)
+              c1=float(np.mean(np.abs(a.visual.vertex_colors[:,:3].astype(float)-b.visual.vertex_colors[i1,:3].astype(float)))/255)
+              c2=float(np.mean(np.abs(b.visual.vertex_colors[:,:3].astype(float)-a.visual.vertex_colors[i2,:3].astype(float)))/255)
+              # Relative parity screen only, not a ground truth quality score.
+              parity=iou>=.98 and dist<=.01 and max(c1,c2)<=.05 and ar['watertight'] and br['watertight'] and ar['components']==br['components']
+              rows.append({'name':name,'native':ar,'wasm_encoder_native_decoder':br,'occupied_voxel_iou':iou,'relative_p95_vertex_distance':dist,'nearest_vertex_color_mae':max(c1,c2),'relative_parity_gate':parity,'absolute_quality_approved':False,'physical_android':False})
+          (root/'quality.json').write_text(json.dumps(rows,indent=2))
+          print(json.dumps(rows),flush=True)
+          PY
+      - name: Validate actual GLBs and retain evidence even if parity is rejected
+        run: |
+          node - <<'JS'
+          const fs=require('fs'),v=require('/tmp/forge-node/node_modules/gltf-validator');
+          (async()=>{
+            const out=[];
+            for(const f of fs.readdirSync('evidence').filter(f=>f.endsWith('.glb'))){
+              const r=await v.validateBytes(new Uint8Array(fs.readFileSync('evidence/'+f)),{uri:f,maxIssues:100});
+              out.push({file:f,issues:r.issues});
+            }
+            fs.writeFileSync('evidence/khronos.json',JSON.stringify(out,null,2));
+            if(out.length!==4||out.some(x=>x.issues.numErrors))process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-browser-mesh-quality
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
