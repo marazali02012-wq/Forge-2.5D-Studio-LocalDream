@@ -324,3 +324,5 @@ F01 yerel: 16,77 sn gerçek CPU üretimi geçti; görselde arka plan kutusu nede
 F01 yerel: OpenCV otomatik filtre gerçek görselde katkı kanıtlamadı, zorunlu yoldan çıkarıldı; yön düzeltmesi geçti. Kontrollü gerçek alfa A/B eklendi; sonuç bekleniyor.
 
 F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim testi hazırlandı; gerçek ölçümler bekleniyor, fiziksel kabul açık.
+
+30 Kasım F01: varsayılan hafif üretim regresyonu geçti; PyMatting/OpenCV otomatik filtreler reddedildi, EfficientSAM varsayılan seçilmedi; nokta seçimi karşılaştırma hatası düzeltildi ve çok nokta testi eklendi.

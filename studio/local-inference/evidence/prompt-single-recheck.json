@@ -1,0 +1,28 @@
+{
+  "run": 46353890035,
+  "artifact": 15347328655,
+  "scoring": "independently re-scored downloaded mask PNGs in grayscale; CI scorer had channel bug",
+  "controlled_composites": true,
+  "results": {
+    "chair": {
+      "sam2_iou": 0.17188932333077658,
+      "efficient_iou": 0.21948253605971602,
+      "sam2_seconds": 1.969063683,
+      "efficient_seconds": 1.196365484
+    },
+    "flamingo": {
+      "sam2_iou": 0.8638426626323752,
+      "efficient_iou": 0.6416866759341169,
+      "sam2_seconds": 2.063246375,
+      "efficient_seconds": 1.216481923
+    },
+    "hamburger": {
+      "sam2_iou": 0.07024936504271531,
+      "efficient_iou": 0.017294068923425682,
+      "sam2_seconds": 1.917429871,
+      "efficient_seconds": 1.190444399,
+      "efficient_clicks_correct": false
+    }
+  },
+  "decision": "no replacement; multi-click rerun"
+}

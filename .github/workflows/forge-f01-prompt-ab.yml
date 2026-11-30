@@ -26,9 +26,13 @@ jobs:
             curl --fail --location --max-time 60 -o "/tmp/$name.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$name.png"
             /tmp/forge-prompt/bin/python studio/local-inference/compare_promptable.py prepare --source "/tmp/$name.png" --folders "prompt-ab/$name"
           done
-          /tmp/forge-prompt/bin/python studio/local-inference/compare_promptable.py run --model /tmp/efficient.onnx --folders prompt-ab/chair prompt-ab/flamingo prompt-ab/hamburger
-          node studio/local-inference/compare_prompt_sam2.mjs prompt-ab/chair prompt-ab/flamingo prompt-ab/hamburger
-          /tmp/forge-prompt/bin/python studio/local-inference/compare_promptable.py score --folders prompt-ab/chair prompt-ab/flamingo prompt-ab/hamburger
+          for name in chair flamingo hamburger; do
+            /tmp/forge-prompt/bin/python studio/local-inference/compare_promptable.py prepare --source "/tmp/$name.png" --click-count 3 --folders "prompt-ab/${name}-multi"
+          done
+          dirs=(prompt-ab/chair prompt-ab/flamingo prompt-ab/hamburger prompt-ab/chair-multi prompt-ab/flamingo-multi prompt-ab/hamburger-multi)
+          /tmp/forge-prompt/bin/python studio/local-inference/compare_promptable.py run --model /tmp/efficient.onnx --folders "${dirs[@]}"
+          node studio/local-inference/compare_prompt_sam2.mjs "${dirs[@]}"
+          /tmp/forge-prompt/bin/python studio/local-inference/compare_promptable.py score --folders "${dirs[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

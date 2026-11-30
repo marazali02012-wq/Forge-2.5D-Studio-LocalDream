@@ -11,7 +11,7 @@ import onnxruntime as ort
 REV="1cf49585c39567bfc49e991ab8eb31f491ad4877"
 URL=f"https://huggingface.co/yunyangx/EfficientSAM/resolve/{REV}/efficientsam_ti.onnx"
 SHA="143c3198a7b2a15f23c21cdb723432fb3fbcdbabbdad3483cf3babd8b95c1397"
-def setup(source,folder):
+def setup(source,folder,click_count=1):
     im=Image.open(source).convert("RGBA");im.thumbnail((480,480),Image.Resampling.LANCZOS)
     rgba=np.asarray(im);truth=rgba[:,:,3]>=128
     if not .02<truth.mean()<.80:raise ValueError("unsuitable alpha reference")
@@ -20,10 +20,20 @@ def setup(source,folder):
     alpha=rgba[:,:,3,None]/255
     rgb=np.rint(rgba[:,:,:3]*alpha+bg*(1-alpha)).astype(np.uint8)
     points=[]
-    for region,label in [(truth,1),(~truth,0)]:
-        dist=distance_transform_edt(region)
-        yy,xx=np.unravel_index(dist.argmax(),dist.shape)
-        points.append([int(xx),int(yy),label])
+    # Spread positive test clicks over the actual foreground; truth is only
+    # used for benchmark prompts and scoring, never as a model input.
+    dist=distance_transform_edt(truth)
+    yy,xx=np.indices(truth.shape)
+    for _ in range(click_count):
+        score=dist.copy()
+        for px,py,label in points:
+            score*=np.minimum(1,np.hypot(xx-px,yy-py)/(max(truth.shape)*.22))
+        y0,x0=np.unravel_index(score.argmax(),score.shape)
+        if score[y0,x0]<=0:break
+        points.append([int(x0),int(y0),1])
+    bg_dist=distance_transform_edt(~truth)
+    y0,x0=np.unravel_index(bg_dist.argmax(),bg_dist.shape)
+    points.append([int(x0),int(y0),0])
     folder.mkdir(parents=True,exist_ok=True)
     Image.fromarray(rgb).save(folder/"input.png");Image.fromarray(truth.astype(np.uint8)*255).save(folder/"truth.png")
     (folder/"points.json").write_text(json.dumps(points))
@@ -61,7 +71,7 @@ def score(folder):
     sheet=Image.new("RGB",(w*4,h))
     sheet.paste(rgb,(0,0));results={}
     for i,name in enumerate(["truth","sam2","efficient"]):
-        m=np.asarray(Image.open(folder/(name+".png")))>=128
+        m=np.asarray(Image.open(folder/(name+".png")).convert("L"))>=128
         if m.shape!=truth.shape:raise ValueError("mask shape mismatch")
         im=rgb.copy();im.paste((30,200,80),(0,0,w,h),Image.fromarray(m.astype(np.uint8)*100));sheet.paste(im,((i+1)*w,0))
         if name=="truth":continue
@@ -71,8 +81,8 @@ def score(folder):
     sheet.save(folder/"prompt-comparison.png")
     (folder/"prompt-report.json").write_text(json.dumps(results,indent=2));print(folder.name,json.dumps(results),flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("mode",choices=["prepare","run","score"]);p.add_argument("--source",type=Path);p.add_argument("--folders",nargs="+",type=Path,required=True);p.add_argument("--model",type=Path);a=p.parse_args()
-    if a.mode=="prepare":setup(a.source,a.folders[0])
+    p=argparse.ArgumentParser();p.add_argument("mode",choices=["prepare","run","score"]);p.add_argument("--source",type=Path);p.add_argument("--folders",nargs="+",type=Path,required=True);p.add_argument("--model",type=Path);p.add_argument("--click-count",type=int,choices=[1,3],default=1);a=p.parse_args()
+    if a.mode=="prepare":setup(a.source,a.folders[0],a.click_count)
     elif a.mode=="run":run(a.folders,a.model)
     else:
         for folder in a.folders:score(folder)
