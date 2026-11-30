@@ -36,6 +36,14 @@ try {
     && document.getElementById('rigClip').options.length > 0, null, {timeout: 120000});
   const clips = await page.evaluate(() => [...document.getElementById('rigClip').options].map(o => o.value));
   assert.deepEqual(clips, ['idle', 'walk', 'attack', 'hurt', 'death']);
+  // model-viewer 4.1.0 fires load before its progress bar fades: opacity 0.3s after 1s.
+  // Wait for the actual overlay to disappear, not a fixed sleep or a relaxed pixel threshold.
+  await page.waitForFunction(() => {
+    const v = document.getElementById('animatedModel');
+    const bar = v.shadowRoot?.querySelector('#default-progress-bar > .bar');
+    return v.loaded && v.modelIsVisible && bar && Number(getComputedStyle(bar).opacity) === 0;
+  }, null, {timeout: 15000});
+  report.progressOverlayHidden = true;
   report.status = await page.locator('#rigStatus').textContent();
   assert.equal(report.status, '');
   for (const clip of clips) {
