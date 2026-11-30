@@ -66,7 +66,7 @@ jobs:
           labels=hostname.split('.')
           if len(labels)>=2 and re.fullmatch(r'[a-z0-9.-]{1,100}',hostname) and token not in hostname:
               suffix='.'.join(labels[-2:])
-              known={'ms.show','modelscope.ai','modelscope.cn','modelscope.net','aliyun.com','hf.space'}
+              known={'ms.show','ms.fun','modelscope.ai','modelscope.cn','modelscope.net','aliyun.com','hf.space'}
               print('APP_HOST_SUFFIX:',suffix if suffix in known else 'other',flush=True)
               print('APP_HOST_LABEL_COUNT:',len(labels),flush=True)
               print('APP_HOST_OWNER_MATCH:', 'forgestudio2026' in hostname,flush=True)
@@ -74,8 +74,9 @@ jobs:
               print('APP_HOST_HAS_PATH:',parsed.path not in ('','/'),flush=True)
               print('APP_HOST_HAS_USERINFO:',bool(parsed.username or parsed.password),flush=True)
               print('APP_HOST_HAS_QUERY:',bool(parsed.query or parsed.fragment),flush=True)
-          # Exact owner/project host only; never transmit account token to application host.
-          allowed={'forgestudio2026-forge-f01-gpu.ms.show','forgestudio2026-forge-f01-gpu.modelscope.ai','forgestudio2026-forge-f01-gpu.modelscope.net'}
+          # Only the expected exact host variants; no account credential forwarded.
+          # Global platform CSP lists both *.ms.show and *.ms.fun.
+          allowed={'forgestudio2026-forge-f01-gpu.ms.show','forgestudio2026-forge-f01-gpu.ms.fun','forgestudio2026-forge-f01-gpu.modelscope.ai','forgestudio2026-forge-f01-gpu.modelscope.net'}
           if parsed.scheme!='https' or parsed.hostname not in allowed or parsed.username or parsed.password or parsed.port not in (None,443) or parsed.path not in ('','/') or parsed.query or parsed.fragment:
               sys.exit('BLOCKED: app host not in exact allowlist')
           cfg=get('https://'+parsed.hostname+'/config',False)
