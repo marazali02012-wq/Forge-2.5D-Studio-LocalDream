@@ -320,3 +320,5 @@ F01 yerel: 16,77 sn gerçek CPU üretimi geçti; görselde arka plan kutusu nede
 30 Kasım: F01 yerel INT8 sabit model için Android operatör uyumluluk testi eklendi; görsel kabul ve fiziksel GPU testi açık.
 
 30 Kasım F01: BiRefNet-lite + INT8 gerçek çıktı, arka plan kutusu giderildi. [Kesim/parça kaynak havuzu](FORGE_KESIM_PARCA_KAYNAK_HAVUZU.md) ve OpenCV kenar/GrabCut testleri eklendi; kalite/telefon/F02 kabulü açık.
+
+F01 yerel: OpenCV otomatik filtre gerçek görselde katkı kanıtlamadı, zorunlu yoldan çıkarıldı; yön düzeltmesi geçti. Kontrollü gerçek alfa A/B eklendi; sonuç bekleniyor.

@@ -18,3 +18,5 @@
 | [PartLLM](https://github.com/czvvd/PartLLM) | 3D nokta ve metinle semantik parça | Apache-2.0 repo; bağımlılık/ağırlık ayrı | F02/F03 araştırma, ağır çalışma maliyeti ölçülmeli |
 
 **Kabul kapısı:** Gerçek resim, elle etiketlenmiş maske varsa IoU/kenar doğruluğu, alfa/ince detay kaybı, RGB koruma, çok nesneli vaka, RAM ve süre, ardından gerçek GLB ve 6 açı. Maske = 2D; GLB'deki gerçek hacim = F03. Sahte bağımsız parça üretimi yapılmaz. Kısıtlı lisanslı kod/servis alınmaz.
+
+30 Kasım karar: OpenCV otomatik filtre varsayılan değil; GrabCut isteğe bağlı deney. PyMatting kontrollü A/B bekliyor. Yalnız yön düzeltmesi ve BiRefNet mevcut hafif zincirde tutulur.

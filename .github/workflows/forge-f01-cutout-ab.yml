@@ -1,0 +1,39 @@
+name: Forge F01 cutout selection A-B
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/compare_cutouts.py','.github/workflows/forge-f01-cutout-ab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned isolated cutout dependencies
+        run: |
+          python3 -m venv /tmp/forge-ab
+          /tmp/forge-ab/bin/python -m pip install 'numpy==1.26.4' 'Pillow==11.3.0' 'opencv-python-headless==4.11.0.86' 'pymatting==1.1.14'
+          npm install --no-save --no-package-lock @huggingface/transformers@4.3.2 sharp@0.34.5
+      - name: Compare on real alpha cutouts (controlled composite)
+        run: |
+          mkdir -p cutout-ab
+          # Existing Forge fixture and original TripoSR example at fixed revision.
+          curl --fail --location --max-time 60 -o /tmp/chair.png https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/chair.png
+          for pair in 'izci:test/izci.png' 'chair:/tmp/chair.png'; do
+            name="${pair%%:*}"; input="${pair#*:}"; out="cutout-ab/$name"
+            /tmp/forge-ab/bin/python studio/local-inference/compare_cutouts.py --prepare "$input" --folder "$out"
+            node studio/local-inference/probe_mask.mjs "$out/input.png" "$out/prediction.png"
+            /tmp/forge-ab/bin/python studio/local-inference/compare_cutouts.py --folder "$out"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-cutout-ab
+          path: cutout-ab/
+          if-no-files-found: ignore
+          retention-days: 14
