@@ -316,3 +316,5 @@ Ayrı `forge-f01-local-inference-lab` dalında [bileşen ve lisans kaydı](F01_L
 30 Kasım yerel F01: decoder bileşen testi CI 46351609007 başarılı, INT8 tam model deneyi eklendi; sonuç ve fiziksel Android kabulü açık. [Rapor](F01_LOCAL_INFERENCE_LAB.md).
 
 F01 yerel: 16,77 sn gerçek CPU üretimi geçti; görselde arka plan kutusu nedeniyle RED. Mevcut BiRefNet-lite ile tekrar deney başlatıldı. Fiziksel kabul açık.
+
+30 Kasım: F01 yerel INT8 sabit model için Android operatör uyumluluk testi eklendi; görsel kabul ve fiziksel GPU testi açık.
