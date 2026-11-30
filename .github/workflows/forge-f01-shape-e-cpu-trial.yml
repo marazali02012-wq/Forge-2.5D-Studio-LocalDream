@@ -62,11 +62,16 @@ jobs:
           def save():(root/'report.json').write_text(json.dumps(report,indent=2))
           save()
           torch.set_num_threads(4);torch.set_num_interop_threads(1)
-          # Use the published FP16 safetensors variant, cast parameters to FP32 on CPU. No pickle.
-          selected=[x for x in meta['siblings'] if x['rfilename'].endswith('.json') or (x['rfilename'].endswith('.safetensors') and '.fp16.' in x['rfilename'])]
-          expected={'image_encoder/model.fp16.safetensors':'4523175837d6342fd2d3ca38ce84912dbc722b556747c883b2842157e9a0f035','prior/diffusion_pytorch_model.fp16.safetensors':'a6d92d12597b298dfb84b32ccfc74a94d2f25d7600f330b39722bd0f0835862e','renderer/diffusion_pytorch_model.fp16.safetensors':'394d52e159447b2bfb944d3bfa4f438180b72ba40644dc4c730282e7a9b62c65'}
-          assert {x['rfilename']:x.get('lfs',{}).get('sha256') for x in selected if x['rfilename'].endswith('.safetensors')}==expected
-          report['weight_variant']='fp16';report['compute_dtype']='float32';save()
+          # Modern Diffusers requires the updated shap_e_renderer, not legacy renderer.
+          # Its official weights are published only as a .bin; use weights_only=True,
+          # verify the exact hash, convert locally to safetensors, and load without pickle.
+          expected={
+              'image_encoder/model.fp16.safetensors':'4523175837d6342fd2d3ca38ce84912dbc722b556747c883b2842157e9a0f035',
+              'prior/diffusion_pytorch_model.fp16.safetensors':'a6d92d12597b298dfb84b32ccfc74a94d2f25d7600f330b39722bd0f0835862e',
+              'shap_e_renderer/diffusion_pytorch_model.bin':'2b63c2b52fbff7cc2c0b88b196f169e8adbcc2c298cadab30afe63c8a7241a05'}
+          selected=[x for x in meta['siblings'] if (x['rfilename'].endswith('.json') and not x['rfilename'].startswith('renderer/')) or x['rfilename'] in expected]
+          assert {x['rfilename']:x.get('lfs',{}).get('sha256') for x in selected if x['rfilename'] in expected}==expected
+          report['weight_variant']='fp16_encoder_prior_and_fp32_updated_renderer';report['compute_dtype']='float32';save()
           total=sum(x.get('size',0) for x in selected);assert 0<total<5_000_000_000
           t=time.monotonic()
           folder=Path(snapshot_download(meta['id'],revision=meta['sha'],allow_patterns=[x['rfilename'] for x in selected],token=False,max_workers=2))
@@ -78,8 +83,20 @@ jobs:
                   assert actual==x['lfs']['sha256']
           report['weight_bytes']=total;report['download_and_hash_seconds']=time.monotonic()-t;save()
           t=time.monotonic()
-          pipe=ShapEImg2ImgPipeline.from_pretrained(str(folder),torch_dtype=torch.float32,variant='fp16',use_safetensors=True,local_files_only=True).to('cpu')
-          assert all(next(getattr(pipe,k).parameters()).dtype==torch.float32 for k in ('prior','image_encoder','renderer'))
+          from safetensors.torch import save_file
+          from diffusers.pipelines.shap_e.renderer import ShapERenderer
+          # Validate exact renderer state and convert only plain tensor entries.
+          renderer_dir=root.parent/'converted-shap-e-renderer';renderer_dir.mkdir()
+          shutil.copyfile(folder/'shap_e_renderer/config.json',renderer_dir/'config.json')
+          state=torch.load(folder/'shap_e_renderer/diffusion_pytorch_model.bin',map_location='cpu',weights_only=True)
+          assert isinstance(state,dict) and state and all(isinstance(k,str) and type(v) is torch.Tensor for k,v in state.items())
+          converted=renderer_dir/'diffusion_pytorch_model.safetensors'
+          save_file({k:v.detach().contiguous().clone() for k,v in state.items()},str(converted),metadata={'format':'pt'})
+          del state
+          with converted.open('rb') as stream:report['converted_renderer_sha256']=hashlib.file_digest(stream,'sha256').hexdigest()
+          renderer=ShapERenderer.from_pretrained(str(renderer_dir),torch_dtype=torch.float32,use_safetensors=True,local_files_only=True)
+          pipe=ShapEImg2ImgPipeline.from_pretrained(str(folder),torch_dtype=torch.float32,variant='fp16',shap_e_renderer=renderer,use_safetensors=True,local_files_only=True).to('cpu')
+          assert all(next(getattr(pipe,k).parameters()).dtype==torch.float32 for k in ('prior','image_encoder','shap_e_renderer'))
           report['load_seconds']=time.monotonic()-t;save()
           t=time.monotonic()
           with torch.inference_mode():
