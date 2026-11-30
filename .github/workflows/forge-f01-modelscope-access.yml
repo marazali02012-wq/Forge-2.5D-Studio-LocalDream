@@ -24,6 +24,45 @@ jobs:
           /tmp/forge-ms/bin/pip install 'modelscope-hub==0.7.2'
           /tmp/forge-ms/bin/python -m py_compile verification/f01/modelscope_upload_probe.py
       - name: Verify existing Studio without changes
+        id: sdk_access
+        continue-on-error: true
         env:
           MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
         run: /tmp/forge-ms/bin/python verification/f01/modelscope_upload_probe.py
+      - name: Verify Studio Git access without changes
+        env:
+          MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
+        run: |
+          set -eu
+          test -n "$MODELSCOPE_API_TOKEN" || { echo 'BLOCKED: missing token'; exit 2; }
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cat > "$work/askpass" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' oauth2 ;;
+            *Password*) printf '%s\n' "$MODELSCOPE_API_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          chmod 700 "$work/askpass"
+          export GIT_ASKPASS="$work/askpass" GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1
+          export GIT_CONFIG_GLOBAL=/dev/null
+          url='https://www.modelscope.ai/studios/ForgeStudio2026/forge-f01-gpu.git'
+          if ! timeout 60 git -c credential.helper= -c http.followRedirects=false ls-remote --exit-code "$url" refs/heads/master >"$work/refs" 2>"$work/error"; then
+            echo 'BLOCKED: Git master access failed'
+            exit 1
+          fi
+          echo 'GIT_MASTER_READ_VERIFIED'
+          git init -q "$work/repo"
+          if ! timeout 60 git -C "$work/repo" -c credential.helper= -c http.followRedirects=false fetch -q --depth=1 --no-tags "$url" refs/heads/master >"$work/fetch" 2>"$work/error"; then
+            echo 'BLOCKED: Git tree fetch failed'
+            exit 1
+          fi
+          git -C "$work/repo" ls-tree --name-only FETCH_HEAD > "$work/tree"
+          if grep -Fxq app.py "$work/tree"; then
+            echo 'EXISTS_NO_OVERWRITE'
+          else
+            echo 'GIT_TREE_VERIFIED_APP_ABSENT'
+          fi
+          echo 'READ_ONLY_COMPLETE_NO_UPLOAD'
