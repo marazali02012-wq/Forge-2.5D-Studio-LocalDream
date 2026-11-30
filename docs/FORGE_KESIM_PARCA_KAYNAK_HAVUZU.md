@@ -30,3 +30,5 @@
 30 Kasım: Cel Android MIT kenar daraltma fikri bağımsız gerçek testle 12/12 geriledi. OpenCV close1 12/12 küçük iyileşme, deneysel; kopuk parça silme 9/12 geriledi. Bütün nesneler için otomatik kabul yok. Kaynak: edge_component_ab.py ve CI 46354292711.
 
 30 Kasım: U2NetP 4.57 MB, 12 vaka gerçek sonuçla hızlı alternatif olarak lab'a alındı (53.1x bu Linux CPU kıyası; IoU ortalaması %90.04). İnce detay farkı nedeniyle BiRefNet varsayılan. Kod portable_cutout.py; gerçek maskelerle 12/12 export, CLI tam çıkarım ve telefon açık. CI 46356331380.
+
+30 Kasım: U2NetP CLI 8/8, hızlı lab seçeneği; alfa eşik remap 24 deneme, kalite varsayılanına alınmadı. BiRefNet korunuyor. ISNet general-use kaynak https://github.com/xuebinqin/DIS ve rembg ONNX dağıtımı incelendi; daha ağır aday, gerçek test/weight lisans doğrulaması henüz yapılmadı.

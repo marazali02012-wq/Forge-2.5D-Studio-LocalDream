@@ -340,3 +340,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: U2NetP gerçek 6 nesne/12 vaka A-B başarıyla ölçüldü, görseller incelendi; 0.162 sn vs 8.599 sn CPU, ortalama IoU .9004 vs .9305. Hızlı isteğe bağlı lab kesim aracı eklendi; gerçek maske PNG export 12/12, kalite varsayılanı korunuyor, CLI tam çıkarım ve fiziksel telefon açık.
 
 30 Kasım: CPU tuning 12/12 GLB validator başarılı, 8192 chunk iki nesnede %1.4–7.7 süre azalması, geometri/renk aynı. 7 açı kalite RED (flamingo kopuk uzuvlar). Bağlantılı yüzey denetimi ve 96/128 çözünürlük A/B, ayrı hızlı U2NetP CLI tekrarı eklendi. F01 açık.
+
+30 Kasım: U2NetP bağımsız CLI 8/8 gerçek çıkarım başarılı, alfa eşik seçenekleri 24 gerçek maske denemesinde karışık sonuç; varsayılan dışı. 96/128 8/8 validator, flamingo bileşen 16→12 ama görsel RED. 128³ yoğunluk eşiği A/B ve CPU kimliği kaydı eklendi. F01 açık.

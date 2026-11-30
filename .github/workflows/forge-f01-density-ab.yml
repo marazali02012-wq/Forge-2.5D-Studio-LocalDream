@@ -1,0 +1,47 @@
+name: Forge F01 density threshold A-B
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-density-ab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  density:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Pinned runtime and CPU identity
+        run: |
+          mkdir -p density-ab
+          lscpu > density-ab/cpu.txt
+          python3 -m venv /tmp/forge-density
+          /tmp/forge-density/bin/python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
+          /tmp/forge-density/bin/python -m pip freeze > density-ab/runtime.txt
+          npm install --no-save --ignore-scripts playwright@1.56.1 three@0.170.0 gltf-validator@2.0.0-dev.3.10
+          npx playwright install --with-deps chromium
+      - name: Real 128 cubed density thresholds across two objects and two repeats
+        run: |
+          for obj in chair flamingo; do
+            curl --fail --location --max-time 60 -o "/tmp/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+            rows=()
+            for rep in 1 2; do
+              for threshold in 25 20 15; do
+                out="density-ab/$obj/t$threshold-r$rep"
+                /tmp/forge-density/bin/python studio/local-inference/probe_full_int8.py --image "/tmp/$obj.png" --mask "/tmp/$obj.png" --out "$out" --weights /tmp/forge-int8-weights --threads 2 --batch 8192 --resolution 128 --threshold "$threshold"
+                node -e "const fs=require('fs');const p=process.argv[1];require('gltf-validator').validateBytes(new Uint8Array(fs.readFileSync(p+'/model.glb'))).then(r=>{fs.writeFileSync(p+'/validator.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1})" "$out"
+                rows+=("$threshold-r$rep|$out/source.png|$out/model.glb")
+              done
+            done
+            FORGE_VIEW_TOP=1 FORGE_VIEW_BOTTOM=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three "density-ab/$obj/views.png" "${rows[@]}"
+          done
+          /tmp/forge-density/bin/python studio/local-inference/audit_connected_surfaces.py density-ab
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-density-ab
+          path: density-ab/
+          if-no-files-found: error

@@ -45,6 +45,7 @@ def main():
     p.add_argument("--resolution",type=int,default=96,choices=[64,96,128])
     p.add_argument("--threads",type=int,default=2,choices=[1,2,4])
     p.add_argument("--batch",type=int,default=4096,choices=[2048,4096,8192,16384])
+    p.add_argument("--threshold",type=float,default=25.0,choices=[15.0,20.0,25.0])
     a=p.parse_args()
     a.out.mkdir(parents=True,exist_ok=True);a.weights.mkdir(parents=True,exist_ok=True)
     started=time.monotonic()
@@ -97,7 +98,7 @@ def main():
     for offset in range(0,len(field),batch):
         k=np.arange(offset,min(offset+batch,len(field)))
         points=np.stack([axis[k//(n*n)],axis[(k//n)%n],axis[k%n]],axis=1)
-        field[offset:offset+len(k)]=query(points)[:,0]-25
+        field[offset:offset+len(k)]=query(points)[:,0]-a.threshold
     density_seconds=time.monotonic()-t
     if not (field.min()<0<field.max()):raise ValueError("no real iso surface")
     spacing=1.74/(n-1)
@@ -115,7 +116,7 @@ def main():
     mesh.export(a.out/"model.glb")
     model=trimesh.load(a.out/"model.glb",force="mesh",process=False)
     if len(model.faces)==0 or len(model.vertices)==0 or not np.isfinite(model.vertices).all():raise ValueError("GLB reimport failed")
-    report={"revision":rev,"weights":records,"source_sha256":hashlib.sha256(a.image.read_bytes()).hexdigest(),"mask_sha256":hashlib.sha256(a.mask.read_bytes()).hexdigest() if a.mask else None,"resolution":n,"threads":a.threads,"batch":batch,"encoder_seconds":encode_seconds,"density_seconds":density_seconds,"mesh_and_color_seconds":time.monotonic()-t,"end_to_end_seconds_excluding_download":time.monotonic()-downloaded,"peak_rss_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,"vertices":len(model.vertices),"triangles":len(model.faces),"watertight":bool(model.is_watertight),"glb_bytes":(a.out/"model.glb").stat().st_size,"actual_image_to_3d":True,"physical_android":False,"quality_approved":False}
+    report={"revision":rev,"weights":records,"source_sha256":hashlib.sha256(a.image.read_bytes()).hexdigest(),"mask_sha256":hashlib.sha256(a.mask.read_bytes()).hexdigest() if a.mask else None,"resolution":n,"density_threshold":a.threshold,"threads":a.threads,"batch":batch,"encoder_seconds":encode_seconds,"density_seconds":density_seconds,"mesh_and_color_seconds":time.monotonic()-t,"end_to_end_seconds_excluding_download":time.monotonic()-downloaded,"peak_rss_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,"vertices":len(model.vertices),"triangles":len(model.faces),"watertight":bool(model.is_watertight),"glb_bytes":(a.out/"model.glb").stat().st_size,"actual_image_to_3d":True,"physical_android":False,"quality_approved":False}
     (a.out/"full-report.json").write_text(json.dumps(report,indent=2))
     print(json.dumps(report),flush=True)
 if __name__=="__main__":main()
