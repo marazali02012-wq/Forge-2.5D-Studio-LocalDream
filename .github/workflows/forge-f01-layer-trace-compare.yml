@@ -1,0 +1,90 @@
+name: Forge F01 cross architecture layer trace compare
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-layer-trace-compare.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-encoder-layer-trace-x86_64
+          run-id: 46485369496
+          github-token: ${{ github.token }}
+          path: x64
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-encoder-layer-trace-aarch64
+          run-id: 46485369496
+          github-token: ${{ github.token }}
+          path: arm
+      - name: Compare matched real layer samples
+        run: |
+          python3 -m venv /tmp/forge-compare
+          /tmp/forge-compare/bin/pip install numpy==1.26.4 Pillow==11.3.0
+          mkdir -p evidence
+          /tmp/forge-compare/bin/python - <<'PY'
+          import json,math
+          from pathlib import Path
+          import numpy as np
+          from PIL import Image,ImageDraw
+          def load(path,architecture):
+              d=json.loads((path/'layer-trace.json').read_text())
+              assert d['architecture']==architecture and d['runtime']=='1.22.0'
+              assert d['actual_full_3d'] is False
+              rows={(x['object'],x['index']):x for x in d['cases']}
+              assert len(rows)==len(d['cases']) and len(rows)>=20
+              return rows
+          a=load(Path('x64'),'x86_64');b=load(Path('arm'),'aarch64')
+          assert a.keys()==b.keys()
+          rows=[]
+          for k,x in sorted(a.items()):
+              y=b[k];assert all(x[f]==y[f] for f in ('group','block','shape'))
+              name,index=k
+              with np.load(Path('x64')/(name+'-'+str(index)+'.npz'),allow_pickle=False) as p,np.load(Path('arm')/(name+'-'+str(index)+'.npz'),allow_pickle=False) as q:
+                  assert np.array_equal(p['indices'],q['indices'])
+                  u=p['sample'].astype(float);v=q['sample'].astype(float)
+                  assert u.shape==v.shape and np.isfinite(u).all() and np.isfinite(v).all()
+                  d=u-v;norm=max(float(np.linalg.norm(u)),1e-12)
+                  rows.append({'object':name,'index':index,'group':x['group'],'block':x['block'],'float_sha_equal':x['float_sha']==y['float_sha'],'quant_sha_equal':x['quant_sha']==y['quant_sha'],'relative_sample_l2':float(np.linalg.norm(d)/norm),'max_sample_abs':float(np.max(abs(d))),'quant_sample_mismatch_fraction':float(np.mean(p['quant']!=q['quant'])),'scale_x64':x['scale'],'scale_arm':y['scale'],'zero_x64':x['zero'],'zero_arm':y['zero'],'oracle_x64':x['quant_oracle_difference'],'oracle_arm':y['quant_oracle_difference']})
+          summary=[]
+          for name in ('chair','flamingo'):
+              rs=[r for r in rows if r['object']==name]
+              assert rs
+              summary.append({'object':name,'first_float_hash_difference':next((r for r in rs if not r['float_sha_equal']),None),'first_quant_hash_difference':next((r for r in rs if not r['quant_sha_equal']),None),'first_sample_l2_above_0_001':next((r for r in rs if r['relative_sample_l2']>.001),None)})
+          out={'cases':rows,'summary':summary,'threshold_is_diagnostic_only':True,'actual_full_3d':False,'quality_approved':False,'physical_android':False}
+          Path('evidence/trace-comparison.json').write_text(json.dumps(out,indent=2))
+          print(json.dumps(summary),flush=True)
+          im=Image.new('RGB',(1240,840),'#fafafa');d=ImageDraw.Draw(im)
+          d.text((30,18),'F01: relative sampled encoder error (ARM64 vs x64)',fill='#111111')
+          for j,name in enumerate(('chair','flamingo')):
+              rs=[r for r in rows if r['object']==name]
+              y0=60+j*390;left=75;right=1200;bottom=y0+320;top=y0+25
+              d.text((30,y0),name,fill='#111111')
+              scale=max(.001,max(r['relative_sample_l2'] for r in rs))
+              d.line([(left,top),(left,bottom),(right,bottom)],fill='#777777',width=2)
+              pts=[]
+              for i,r in enumerate(rs):
+                  xx=left+(right-left)*i/max(1,len(rs)-1)
+                  yy=bottom-(bottom-top)*r['relative_sample_l2']/scale
+                  pts.append((xx,yy))
+                  d.ellipse((xx-3,yy-3,xx+3,yy+3),fill='#255ca0')
+                  if i%2==0:d.text((xx-10,bottom+5),r['group'][0]+str(r['block']),fill='#222222')
+              d.line(pts,fill='#255ca0',width=2)
+              d.text((left+5,top),f'max {scale:.6f}',fill='#222222')
+          im.save('evidence/layer-trace.png')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-cross-arch-layer-trace
+          path: evidence/
+          retention-days: 7
