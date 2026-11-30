@@ -432,17 +432,17 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
 | 02 | Kaggle CPU bağlantısı | ✔ | Worker'ın açtığı canlı oturum 327f9e1b… gerçek TripoSG çıkarımı yaptı (7.278 sn); salt okunur getirme 46316256784 |
 | 03 | Kaggle güvenlik testleri | ✔ | Köprü QA (ücretli ölçekleme kapalı denetimi, kimlik), CI 46313602226 |
 | 04 | Cloudflare dağıtımı | ✔ | Dağıtım 46278225535; canlı denetimler (HTTPS, anahtar, CPU kabulü, eşgüdüm, sınır 1/gün) |
-| 05 | Güvenli kalıcı sunucu bağlantısı | AÇIK | Worker + editör aynı HTTPS adresinde. Uçtan uca başarılı iş henüz yok (06'ya bağlı) |
-| 06 | Cloudflare üzerinden gerçek 3D | AÇIK | İlk iş reddedildi; kök neden bulundu ve düzeltildi (aşağıda). Yeni iş 2026-11-30 00:03 UTC'de (günlük hak) |
+| 05 | Güvenli kalıcı sunucu bağlantısı | AÇIK | Worker + editör HTTPS; sınır 0 korundu; mevcut iş GET ile 05:14 TSİ running, uçtan uca teslim yok (06'ya bağlı) |
+| 06 | Cloudflare üzerinden gerçek 3D | AÇIK | Aziz George mevcut iş 67c00bbc60d2…; GET CI 46339619575 02:14 UTC running; GLB teslim edilmedi |
 | 07 | Kullanıcının özgün resmi | AÇIK | Telefonda Worker editöründen kullanıcının kendi yüklemesi gerekiyor |
 | 08 | Gerçek TripoSR çıkarımı | ✔ (FACT CHECK notlu) | Geometri motoru TripoSG (daha iyi; gerçek çıkarım raporu `actual_inference: true`). TripoSR gerçek çıkarımı renk alanı olarak CI `colour` işinde koşuyor. TripoSR geometri yolu CI 46087227281 |
 | 09 | Resme sadık geometri | KISMEN | F01.03 ✔; F01.10 görsel kabul sürüyor (siluet 0,85–0,93) |
 | 10 | Yüzey pürüzleri | ✔ | F01.05 |
-| 11 | UV ve doku | AÇIK | Şu an köşe rengi (F01.08); UV/PBR yok |
+| 11 | UV ve doku | KISMEN | Statik UV/doku ve çift renk çarpımı düzeltmesi CI'da test edildi; animasyonlu GLB'de UV/doku korunumu açık |
 | 12 | Doğru yönlü GLB | ✔ | F01.04 |
 | 13 | Editöre aktarma | ✔ masaüstü | F01.07; telefonda F01.14 |
 | 14 | Editörden GLB indirme | ✔ | F01.06 + F01.09 telefonda indirme `saved` |
-| 15–22 | İskelet, ağırlık, 5 animasyon, deformasyon | AÇIK | F01 içinde başlanmadı (önceki deneyler `forge-motion-parallel-lab`) |
+| 15–22 | İskelet, ağırlık, 5 animasyon, deformasyon | KISMEN / AÇIK | İlk gerçek çocuk modeli 26 kemik/5 klip; tarayıcı hareket ve aynı GLB indirme CI 46339354892 geçti. Ayak kayması, doğal hareket, tam ölüm, ekipman, UV, ikinci karakter ve fiziksel Android açık |
 | 23 | 10 özgün görselle uçtan uca | AÇIK | F01.10'da 8 görsel üretildi; uçtan uca (Worker + telefon) yok |
 | 24 | Görsel kalite denetimi | SÜRÜYOR | Her üretimde 6 açı |
 | 25 | Fiziksel Realme C55 | ✔ görüntüleyici | F01.09 tam test; üretim zinciri telefonda yok |
@@ -612,3 +612,10 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
     - Tek insansı model. İkinci test Aziz George canlı işi bitince.
     - Fiziksel telefonda animasyon denetlenmedi.
   - CI: Python ve editör işlerine eklendi.
+
+- 2026-11-30 05:14–05:16 TSİ (Sol) — **Claude'dan mevcut dalda devralma / kırmızı CI kök neden düzeltmesi.**
+  - Başlangıç dalları doğrulandı: F01 3e1c1dfb2a8334ca3319aa79c637ec7d6505f810, Cloudflare e18813fe21701976dec07ea884e4def652c71d25. Yeni dal veya merge yok.
+  - RED TEAM / /GÖRSEL-DENETİM: gerçek başarısız CI 46337019984 artifact 15341170197, rig-viewer/idle-start.png, idle-start2.png, idle-peak.png indirildi ve incelendi. 688×272: start/start2 farkı 3440 piksel (%1,838235); farklı piksellerin tamamı y=0..4 yükleme çubuğunda, karakter pikselleri birebir aynı. start/peak farkı %3,097747; eski gürültü kaynaklı eşik %5,514706. Bu testin kırılma nedeni karakter hareketinin olmaması değil, overlay. Kaynak model-viewer v4.1.0 template.ts: progress bar yüksekliği 5px, opacity 0.3s + 1s gecikme; loading.ts bar.hide durumunu progress=1'de tetikler.
+  - [9e243a9](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/commit/9e243a959e702ea7afd9bdc06f9f02101e804833): verification/f01/rig_viewer_qa.mjs gerçek overlay opacity=0 + loaded + modelIsVisible bekliyor. Hareket eşiği Math.max(0.002, 3*noise), piksel farkı algoritması ve genlik değiştirilmedi. Yerel Chromium izolasyon testi: görünür overlay ret; fade sonunda kabul (1,33 sn); bu tam GLB testi yerine sayılmaz. Yeni gerçek [CI 46339354892](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46339354892) editor işinde beş klip hareket ve byte-identical download adımı SUCCESS; kalan device/SAM2 ve diğer işler bu kayıt anında devam ediyor. Tam yeşil sonucu ve yeni görseller ayrıca doğrulanmalı.
+  - Aziz George ilk canlı CI 46327487840 sonucu PENDING, doğrulama/render/editor atlanmış. Eski workflow POST ile tekrar gönderdiğinden çalıştırılmadı. Cloudflare dalında sadece izole workflow [8e5046e](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/commit/8e5046ed2bd03c7a8aa294f374626d90b74749f5) eklendi; deploy tetikleyen dosyalara dokunulmadı. Sabit mevcut job id ve özgün kaynak hash'i, yalnız GET, yeni iş veya quota tüketimi yok. [CI 46339619575](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46339619575) 02:14:32 UTC: running, method GET, new_submission false; artifact 15341243913. Model hazır olduğunda hash/GLB boyutu, mevcut doğrulanmış texture_neutral, Khronos, gerçek görünüş ve editör round-trip adımları var, henüz çalışmadı; 05–06 açık.
+  - Yerel GitHub/unpkg DNS EAI_AGAIN sürüyor; GitHub connector ve artifact aktarımı çalıştı. SAM2/önbellek mevcut kodu değişmedi; yeni gerçek BiRefNet+SAM2 canlı üretim kanıtı yok. 1 Aralık UTC hakkına dokunulmadı; gelecekteki limit-1 dağıtımı bu tarihte doğrulanamaz. Fiziksel Android, ikinci karakter ve UV animasyon kabulü yok. pose_rig.py read_model/write_glb yalnız vertex renklerini koruyor; UV/doku desteği ayrı gerçek testle gerekli. F01 kapanmadı; F02, diğer oyunlar, ana dallar ve ücretli kaynaklar değişmedi.
