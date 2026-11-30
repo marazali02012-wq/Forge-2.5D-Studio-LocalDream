@@ -585,3 +585,30 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
   - Düzeltme ([e18813f](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/commit/e18813f), `forge-cloudflare-connection-lab`): ön Worker kendi sınırlarını iç başlıkla iletiyor, eşgüdümcü ikisinden katı olanı uyguluyor. İstemcinin gönderdiği aynı adlı başlık üzerine yazılıyor. Dağıtım denetimi 6 dakikaya kadar bekliyor (sınır yükseltmesi ancak nesne yenilenince görünür; güvenli taraf).
   - **TEST:** Worker QA 25 ok (yeni test önce kırmızı: eski eşgüdümcü 202 veriyordu); Worker + editör tarayıcı testi geçti. Dağıtım 27 [46335441771](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46335441771) başarılı, sınır 0 hemen doğrulandı.
   - Canlı sunucu şu an yeni iş almıyor (sınır 0). Aziz George işinin yoklaması etkilenmiyor. 2026-12-01 00:05 UTC'de kullanıcının hakkı için sınır 1 dağıtımı hatırlatması kurulu.
+- 2026-11-30 04:50 TSİ (Claude) — **Kalem 15–21: fotoğraftaki pozdan 26 kemikli iskelet + 5 klip, ilk gerçek insansı modelde çalıştı (çocuk). Kalem 15–22 hâlâ AÇIK.**
+  - Yeni [`pose_rig.py`](../studio/cloud-ai/pose_rig.py). Eski kesit tabanlı rig çocuğu reddediyordu ("No reliable bilateral limb bands"). Yeni modülün adımları:
+    - RTMPose 17 nokta.
+    - Her nokta modelin kendi ortografik kamerasından modele taşınıyor.
+    - Eklem, kameranın ilk gördüğü katının ortasına konuyor (göğsün önündeki kol 4 yüzey kesişimi verir, ilk ikisi koldur).
+    - Kolda/bacakta üst ekleme izdüşüm boyundan uzak derinlik kabul edilmiyor (kırpılıyor, raporda `depth_clamped`).
+    - Ağırlıklar yüzey boyunca yayılıyor (Dijkstra); en çok 4 etki.
+    - Yalnız insansı: omuz > kalça > diz > bilek sırası ve gövde dikeyden en fazla 35° sapma; yoksa ret (statik nesnelere iskelet yok kuralı).
+  - **Çocuk (CC0, TripoSG mobil 58.486 üçgen):**
+    - Dinlenme hatası 4e-8.
+    - 5 klip × 31 kare kabul: p99 kenar oranı idle 1,09, walk 1,44 (%70 genlik), attack 1,42, hurt 1,21, death 1,47 (%70). Ters dönen yüz payı ≤ %0,29.
+    - Khronos 0/0/0, 2,6 MB. [Görünüşler](../verification/f01/evidence/f01-15-pose-rig-child.jpg), [rapor](../verification/f01/evidence/f01-15-pose-rig-child.json), [GLB](../verification/f01/evidence/models-rigged/child-rigged.glb).
+  - **Editör** ("Animasyonlu GLB aç", model-viewer):
+    - 5 klip listeleniyor ve her klip ekran gürültüsünün üzerinde hareket ediyor (%1,1–5,6 piksel değişimi, gürültü ≤ %0,04).
+    - "GLB indir" aynı baytları veriyor; sayfa hatası yok. [Görüntü](../verification/f01/evidence/f01-15-rig-in-editor.jpg), [JSON](../verification/f01/evidence/f01-15-rig-in-editor.json).
+  - **RED TEAM:**
+    - Köpek reddedildi. Ret sebebi önce yalnız düşük diz güveniydi; açık anatomik sıra kapısı eklendi.
+    - Birim testleri ([`pose_rig_qa.py`](../verification/f01/pose_rig_qa.py)) 5/5. İki bilinçli bozma (arka katman derinliği, kapı kapalı) testleri kırmızıya çevirdi.
+  - **/GÖRSEL-DENETİM:** Bacak zincirleri model bacaklarını izliyor, eller yüzün önünde. Yürüme yandan adım atıyor; ölümde yırtılma yok.
+  - **Sınırlar (açık):**
+    - Yürüme ve ölüm %70 genlik.
+    - Ölüm ~57° geriye düşüyor, yere tam yatmıyor.
+    - Sol dirsek/bilek derinliği kırpıldı.
+    - Ayak kayması (kalem 22) ölçülmedi.
+    - Tek insansı model. İkinci test Aziz George canlı işi bitince.
+    - Fiziksel telefonda animasyon denetlenmedi.
+  - CI: Python ve editör işlerine eklendi.

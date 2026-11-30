@@ -1,0 +1,273 @@
+{
+ "joints": 26,
+ "vertices": 29243,
+ "triangles": 58498,
+ "rest_error": 4.187684266021563e-08,
+ "keypoints": [
+  {
+   "status": "front_solid",
+   "score": 0.6736780405044556
+  },
+  {
+   "status": "front_solid",
+   "score": 0.6744987964630127
+  },
+  {
+   "status": "front_solid",
+   "score": 0.6689426898956299
+  },
+  {
+   "status": "front_solid",
+   "score": 0.565673828125
+  },
+  {
+   "status": "front_solid",
+   "score": 0.7109538912773132
+  },
+  {
+   "status": "front_solid",
+   "score": 0.6872101426124573
+  },
+  {
+   "status": "front_solid",
+   "score": 0.7897477149963379
+  },
+  {
+   "status": "depth_clamped",
+   "score": 0.47619950771331787
+  },
+  {
+   "status": "front_solid",
+   "score": 0.8708454966545105
+  },
+  {
+   "status": "depth_clamped",
+   "score": 0.417573481798172
+  },
+  {
+   "status": "front_solid",
+   "score": 0.8718723058700562
+  },
+  {
+   "status": "front_solid",
+   "score": 0.7112903594970703
+  },
+  {
+   "status": "front_solid",
+   "score": 0.733833909034729
+  },
+  {
+   "status": "front_solid",
+   "score": 0.7883999943733215
+  },
+  {
+   "status": "front_solid",
+   "score": 0.824130654335022
+  },
+  {
+   "status": "front_solid",
+   "score": 0.7732719779014587
+  },
+  {
+   "status": "front_solid",
+   "score": 0.7957800030708313
+  }
+ ],
+ "joint_positions": {
+  "root": [
+   -0.10439,
+   -0.9551,
+   -0.00567
+  ],
+  "hips": [
+   -0.10439,
+   -0.04423,
+   -0.00567
+  ],
+  "spine": [
+   -0.0957,
+   0.12485,
+   0.00422
+  ],
+  "chest": [
+   -0.08178,
+   0.39537,
+   0.02004
+  ],
+  "neck": [
+   -0.0696,
+   0.63208,
+   0.03388
+  ],
+  "head": [
+   -0.0696,
+   0.72731,
+   0.03388
+  ],
+  "shoulder.L": [
+   -0.04467,
+   0.524,
+   0.02004
+  ],
+  "upperarm.L": [
+   0.06666,
+   0.524,
+   0.06167
+  ],
+  "forearm.L": [
+   0.11139,
+   0.3395,
+   -0.12819
+  ],
+  "hand.L": [
+   0.12464,
+   0.5298,
+   0.06258
+  ],
+  "shoulder.R": [
+   -0.1128,
+   0.58779,
+   0.02004
+  ],
+  "upperarm.R": [
+   -0.20586,
+   0.58779,
+   0.00609
+  ],
+  "forearm.R": [
+   -0.20007,
+   0.32686,
+   0.24257
+  ],
+  "hand.R": [
+   -0.01452,
+   0.48921,
+   0.17476
+  ],
+  "thigh.L": [
+   0.00287,
+   -0.03263,
+   -0.03731
+  ],
+  "shin.L": [
+   0.15363,
+   -0.44431,
+   -0.05889
+  ],
+  "foot.L": [
+   0.29279,
+   -0.8328,
+   0.10306
+  ],
+  "toe.L": [
+   0.29279,
+   -0.91701,
+   0.17925
+  ],
+  "thigh.R": [
+   -0.21166,
+   -0.05583,
+   0.02596
+  ],
+  "shin.R": [
+   -0.17687,
+   -0.4791,
+   0.03062
+  ],
+  "foot.R": [
+   -0.19427,
+   -0.89078,
+   0.18566
+  ],
+  "toe.R": [
+   -0.19427,
+   -0.91701,
+   0.26185
+  ],
+  "weapon": [
+   -0.01452,
+   0.41303,
+   0.17476
+  ],
+  "cape.1": [
+   -0.08178,
+   0.39537,
+   -0.07519
+  ],
+  "cape.2": [
+   -0.10439,
+   -0.04423,
+   -0.1009
+  ],
+  "shield": [
+   0.12464,
+   0.45362,
+   0.06258
+  ]
+ },
+ "clips": {
+  "idle": {
+   "amplitude": 1.0,
+   "frames": 31,
+   "p99_edge_ratio_max": 1.0861487483848589,
+   "flipped_face_share_max": 6.837840609935383e-05,
+   "floor_error_max": 0.0,
+   "max_motion_over_height": 0.01970710847676218,
+   "accepted": true
+  },
+  "walk": {
+   "amplitude": 0.7,
+   "frames": 31,
+   "p99_edge_ratio_max": 1.4388569480159163,
+   "flipped_face_share_max": 0.002444528018051899,
+   "floor_error_max": 0.0,
+   "max_motion_over_height": 0.25098543843145643,
+   "accepted": true
+  },
+  "attack": {
+   "amplitude": 1.0,
+   "frames": 31,
+   "p99_edge_ratio_max": 1.4155945726115697,
+   "flipped_face_share_max": 0.0028889876576976992,
+   "floor_error_max": 0.0,
+   "max_motion_over_height": 0.11963257138181194,
+   "accepted": true
+  },
+  "hurt": {
+   "amplitude": 1.0,
+   "frames": 31,
+   "p99_edge_ratio_max": 1.2058189321913402,
+   "flipped_face_share_max": 0.002290676604328353,
+   "floor_error_max": 0.0,
+   "max_motion_over_height": 0.11042117851529382,
+   "accepted": true
+  },
+  "death": {
+   "amplitude": 0.7,
+   "frames": 31,
+   "p99_edge_ratio_max": 1.4708801911595266,
+   "flipped_face_share_max": 0.0026325686348251222,
+   "floor_error_max": 0.0,
+   "max_motion_over_height": 0.9034360296754909,
+   "accepted": true
+  }
+ },
+ "accepted": true,
+ "source": {
+  "image": "F01.10 child photographer (CC0, verification/f01/f01_10_manifest.json)",
+  "model": "TripoSG mobile 58,486 triangles (server delivery, 2026-11-29)",
+  "keypoints": "rtmlib 0.0.16 RTMPose-m body7 (Apache-2.0)",
+  "glb_sha256": "65a8c9662688a694785887a39b2db5f03af27e693ce3c93562c2f08a2225b950",
+  "khronos": {
+   "errors": 0,
+   "warnings": 0,
+   "infos": 0
+  }
+ },
+ "limits": [
+  "walk and death need 70% amplitude to stay under the 1.5 stretch limit",
+  "death tilts back ~57 degrees and is lifted onto the floor; it does not lie flat",
+  "the left elbow and wrist depth was clamped (thin arm missing from the model where the photo shows it)",
+  "one humanoid model; Saint George is the second test when its live job finishes"
+ ]
+}

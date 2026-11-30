@@ -34,6 +34,8 @@ jobs:
         run: python verification/f01/forge_models_qa.py -v
       - name: Colour fallback when the TripoSR field is refused (photo side kept, hidden side nearest)
         run: python verification/f01/forge_color_qa.py -v
+      - name: Items 15-22 pose rig (arm depth, surface weights, humanoid-only gate, five clips)
+        run: python verification/f01/pose_rig_qa.py -v
       - name: No secrets in tracked files
         run: |
           ! git grep -nE 'KGAT_[A-Za-z0-9]{16,}|hf_[A-Za-z0-9]{30,}' -- . ':!*.glb'
@@ -90,6 +92,8 @@ jobs:
         run: |
           node verification/f01/kaggle_editor_qa.mjs verification/f01/evidence/models/hamburger-color-mobile.glb editor-qa/hamburger-color
           python verification/f01/export_colour_qa.py verification/f01/evidence/models/hamburger-color-mobile.glb editor-qa/hamburger-color/roundtrip.glb
+      - name: Items 15-21 rigged child opens in the animation viewer, five clips move, download intact
+        run: node verification/f01/rig_viewer_qa.mjs Forge_R70_34_Studio.html verification/f01/evidence/models-rigged/child-rigged.glb editor-qa/rig-viewer
       - name: F01.09 device test page (desktop functional QA, never device acceptance)
         run: |
           node verification/f01/device_page_qa.mjs node_modules/three editor-qa/device-page
