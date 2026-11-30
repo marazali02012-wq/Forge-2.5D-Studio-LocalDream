@@ -368,3 +368,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: gerçek 4 GLB renk/gamma/0-180 A/B, görsel RED; otomatik renk aktarımı/gamma/renkle yön seçimi elendi. 6 gerçek GLB'de yön ve geometri teşhis bayrağı başarılı, GLB hash değişmedi; forge_local.py'ye bağlandı, entegrasyon CI açık.
 
 30 Kasım: kalite teşhis CI 6/6 başarılı; Taubin/Laplacian 48 filtre çalıştırması, görsel inceleme, genel üretime ALINMADI. 512 giriş doluluk hatası adayı için legacy/fit85 gerçek 8 GLB CI eklendi, varsayılan korunuyor.
+
+30 Kasım: 24 gerçek maske/96 bbox ölçümü, mevcut alfa crop 13 korundu, 26/64/128 elendi. ISNet vs U2NetP 6 nesne/2 fon/2 tekrar, 48 gerçek çıkarım CI eklendi; kabul bekliyor.

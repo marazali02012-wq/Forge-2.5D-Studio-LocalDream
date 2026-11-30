@@ -50,3 +50,5 @@
 30 Kasım: fotoğraf projeksiyonu/gamma/renk yön seçimi mevcut hafif modelde gerçek iki nesne × iki profil denendi, görsel kusur nedeniyle otomatik üretime ALINMADI. Yeni kalite teşhis bayrağı 6 gerçek modelde doğrulandı.
 
 30 Kasım: Trimesh Laplacian/Taubin 4 ayar gerçek 6 model × 2 tekrar denendi; ince detay kaybı veya düşük katkı nedeniyle otomatik yoldan elendi. Test kayıtları korunuyor.
+
+30 Kasım: 24 gerçek maske/96 bbox ölçümü, mevcut alfa crop 13 korundu, 26/64/128 elendi. ISNet vs U2NetP 6 nesne/2 fon/2 tekrar, 48 gerçek çıkarım CI eklendi; kabul bekliyor.
