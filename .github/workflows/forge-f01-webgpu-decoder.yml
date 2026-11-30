@@ -1,0 +1,50 @@
+name: Forge F01 real image-conditioned WebGPU decoder
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-webgpu-decoder.yml','studio/local-inference/probe_webgpu_decoder.py','verification/f01/webgpu_decoder_qa.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  decoder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verified real encoder and decoder weights
+        run: |
+          python3 -m venv /tmp/forge-webgpu
+          /tmp/forge-webgpu/bin/pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
+          mkdir -p /tmp/forge-webgpu-sources
+          for obj in chair flamingo; do curl -fL --max-time 60 -o "/tmp/forge-webgpu-sources/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"; done
+          /tmp/forge-webgpu/bin/python studio/local-inference/probe_webgpu_decoder.py prepare webgpu-decoder-result --weights /tmp/forge-webgpu-weights --sources /tmp/forge-webgpu-sources
+      - name: Browser real ONNX inference, CPU WASM and WebGPU
+        run: |
+          npm install --no-save --ignore-scripts onnxruntime-web@1.22.0 playwright@1.56.1 three@0.170.0 gltf-validator@2.0.0-dev.3.10
+          npx playwright install --with-deps chromium
+          node verification/f01/webgpu_decoder_qa.mjs
+      - name: Native numerical comparison and real density meshes
+        run: /tmp/forge-webgpu/bin/python studio/local-inference/probe_webgpu_decoder.py audit webgpu-decoder-result
+      - name: Validate and render available field meshes
+        if: always()
+        run: |
+          if ! find webgpu-decoder-result -name '*.glb' -print -quit | grep -q .; then exit 0; fi
+          for obj in chair flamingo; do
+            rows=()
+            for kind in native wasm-r1 wasm-r2 webgpu-r1 webgpu-r2; do
+              f="webgpu-decoder-result/$obj/$kind.glb"
+              if [ ! -f "$f" ]; then continue; fi
+              node -e "const fs=require('fs');const p=process.argv[1];require('gltf-validator').validateBytes(new Uint8Array(fs.readFileSync(p))).then(r=>{fs.writeFileSync(p+'.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1})" "$f"
+              rows+=("$kind|webgpu-decoder-result/$obj/source.png|$f")
+            done
+            if [ ${#rows[@]} -gt 0 ]; then FORGE_VIEW_TOP=1 FORGE_VIEW_BOTTOM=1 node verification/f01/glb_views.mjs node_modules/three "webgpu-decoder-result/$obj/views.png" "${rows[@]}"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-webgpu-real-decoder
+          path: webgpu-decoder-result/
+          retention-days: 14
