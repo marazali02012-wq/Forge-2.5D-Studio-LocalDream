@@ -61,6 +61,7 @@ def generate(source,mask,out,weights,detail,offline=False):
         ori=subprocess.run([sys.executable,str(ORIENT),str(raw),str(mask),str(work/'model.glb')],check=True,capture_output=True,text=True)
         (work/'orientation.json').write_text(ori.stdout)
         run([sys.executable,HERE/'audit_connected_surfaces.py',work])
+        run([sys.executable,HERE/'review_quality.py',work])
         validate="const fs=require('fs');const p=process.argv[1];require('gltf-validator').validateBytes(new Uint8Array(fs.readFileSync(p+'/model.glb'))).then(r=>{fs.writeFileSync(p+'/validator.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1}).catch(e=>{console.error(e);process.exitCode=1})"
         run(['node','-e',validate,work])
         (work/'workflow.json').write_text(json.dumps({'mask_review_confirmed_by_caller':True,'quality_approved':False,'physical_android':False,'model_sha256':hashlib.sha256((work/'model.glb').read_bytes()).hexdigest(),'profile':'detail' if detail else 'standard'},indent=2))

@@ -46,3 +46,5 @@
 30 Kasım: MNN ARM64 CPU gerçek A/B 8/8, kabul. Vulkan/OpenCL mevcut ortamda sürücü/aygıt yok, kabul edilmedi. Fiziksel Android ayrı.
 
 30 Kasım: ncnn gerçek ARM64 8/8, 3.22–3.34x kendi ORT referansına göre, görsel eşdeğer; kabul. Tam ARM64 gerçek 3D 4/4 GLB, 19.07–19.15 sn, validator 0, aynı nesne tekrarları byte-identical, 7 açı kalite RED; fiziksel telefon değil. CI 46360239187. Offline regresyon ayrı sürüyor.
+
+30 Kasım: fotoğraf projeksiyonu/gamma/renk yön seçimi mevcut hafif modelde gerçek iki nesne × iki profil denendi, görsel kusur nedeniyle otomatik üretime ALINMADI. Yeni kalite teşhis bayrağı 6 gerçek modelde doğrulandı.
