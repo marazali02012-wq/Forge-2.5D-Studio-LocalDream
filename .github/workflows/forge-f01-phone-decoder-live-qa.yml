@@ -1,0 +1,111 @@
+name: Forge F01 live phone decoder read-only QA
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-phone-decoder-live-qa.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: forge-f01-phone-decoder-live-qa
+  cancel-in-progress: false
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-phone-decoder-package
+          run-id: 46439569132
+          github-token: ${{ github.token }}
+          path: /tmp/forge-phone
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify bundle and use version-pinned upstream CDN runtime
+        run: |
+          set -eu
+          cd /tmp/forge-phone
+          echo '2d0c0407afa5ac5bd0d8fd602df8df2b948a3305c1fcf9543f329b877358dc4d  forge-phone-decoder.zip' | sha256sum -c -
+          unzip -tq forge-phone-decoder.zip
+          unzip -q forge-phone-decoder.zip -d site
+          test -s site/TRIPOSR-LICENSE
+          # ONNX Runtime deployment documentation supports an external CDN.
+          # Do not redistribute the runtime whose npm dependency notices are incomplete.
+          mkdir -p upstream
+          for name in ort.webgpu.min.mjs ort-wasm-simd-threaded.jsep.mjs ort-wasm-simd-threaded.jsep.wasm; do
+            curl --fail --silent --show-error --max-time 90 "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/$name" -o "upstream/$name"
+            cmp "upstream/$name" "site/ort/$name"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,shutil
+          site=Path('site')
+          cdn='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/'
+          p=site/'browser_decoder.mjs'
+          s=p.read_text()
+          old="  const ort=await import(base+'ort/ort.webgpu.min.mjs');\n  ort.env.wasm.wasmPaths=new URL(base+'ort/',location.href).href;"
+          assert s.count(old)==1
+          s=s.replace(old,"  const ort=await import('"+cdn+"ort.webgpu.min.mjs');\n  ort.env.wasm.wasmPaths='"+cdn+"';")
+          p.write_text(s.replace('// No remote calls,','// Pinned public CDN runtime only; no user data uploads,'))
+          runtime=[{'url':cdn+x.name,'sha256':hashlib.sha256(x.read_bytes()).hexdigest()} for x in sorted(Path('upstream').iterdir())]
+          (site/'runtime-source.json').write_text(json.dumps(runtime,indent=2))
+          shutil.rmtree(site/'ort')
+          p=site/'index.html'
+          s=p.read_text()
+          assert 'Hiçbir veri sunucuya gönderilmez.' in s
+          p.write_text(s.replace('Hiçbir veri sunucuya gönderilmez.','Hesaplama yereldir; sabit sürümlü çalışma kütüphanesi jsDelivr CDN üzerinden indirilir. Test raporu yüklenmez.'))
+          assert not any(x.stat().st_size>25*1024*1024 for x in site.rglob('*') if x.is_file())
+          print('UPSTREAM_CDN_BYTES_MATCH_TESTED_RUNTIME; NO_RUNTIME_REDISTRIBUTION')
+          PY
+          printf '  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n' >> site/_headers
+      - name: Verify live public assets without Cloudflare credentials
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,urllib.request,urllib.error
+          base='https://forge-f01-phone-decoder.forge-8ebdafe353b8.workers.dev'
+          root=Path('/tmp/forge-phone/site')
+          ua='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args): return None
+          opener=urllib.request.build_opener(NoRedirect())
+          for f in ('index.html','decoder.onnx','browser_decoder.mjs','runtime-source.json','chair/planes.bin','flamingo/planes.bin','points.bin','chair/native.bin','flamingo/native.bin','chair/source.png','flamingo/source.png','TRIPOSR-LICENSE'):
+              path='/' if f=='index.html' else '/'+f
+              try:
+                  with opener.open(urllib.request.Request(base+path,headers={'User-Agent':ua,'Accept-Encoding':'identity'}),timeout=45) as res:
+                      assert res.status==200
+                      if f=='index.html':
+                          assert res.headers.get('Cross-Origin-Opener-Policy')=='same-origin','COOP_MISSING'
+                          assert res.headers.get('Cross-Origin-Embedder-Policy')=='require-corp','COEP_MISSING'
+                      assert hashlib.sha256(res.read()).digest()==hashlib.sha256((root/f).read_bytes()).digest(), 'ASSET_HASH_MISMATCH '+f
+                      print('ASSET_VERIFIED',f)
+              except urllib.error.HTTPError as e:
+                  print('HTTP_STATUS',f,e.code,'CF_MITIGATED',e.headers.get('cf-mitigated')=='challenge')
+                  raise
+          print('LIVE_HTTPS_AND_ASSET_HASHES_VERIFIED')
+          PY
+      - name: Run live mobile browser parity and report export
+        if: always()
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('verification/f01/phone_decoder_qa.mjs')
+          s=p.read_text()
+          old="await page.goto('http://127.0.0.1:'+server.address().port);"
+          assert s.count(old)==1
+          s=s.replace(old,"await page.goto('https://forge-f01-phone-decoder.forge-8ebdafe353b8.workers.dev/',{waitUntil:'domcontentloaded',timeout:45000});\n assert.equal(await page.evaluate(()=>window.isSecureContext&&window.crossOriginIsolated),true);")
+          p.write_text(s)
+          PY
+          node verification/f01/phone_decoder_qa.mjs
+          echo LIVE_BROWSER_PARITY_PASSED_SOFTWARE_GPU_ONLY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-live-browser-qa
+          path: phone-decoder-qa/
+          if-no-files-found: ignore
+          retention-days: 7
