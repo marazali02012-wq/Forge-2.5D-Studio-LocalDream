@@ -1,0 +1,55 @@
+name: Forge P1 geometry candidate access
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-p1-geometry-access.yml']
+permissions:
+  contents: read
+jobs:
+  access:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check official licensed weights without accepting terms or downloading model
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HUGGINGFACE_TOKEN: ${{ secrets.HUGGINGFACE_TOKEN }}
+        run: |
+          mkdir -p geometry-access
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error, pathlib
+          root=pathlib.Path('geometry-access')
+          token=os.environ.get('HF_TOKEN') or os.environ.get('HUGGINGFACE_TOKEN')
+          rows=[]
+          for model in ['stabilityai/stable-point-aware-3d','stabilityai/stable-fast-3d','onnx-community/depth-anything-v2-small']:
+              row={'model':model,'access_checked':False,'inference':False}
+              try:
+                  with urllib.request.urlopen('https://huggingface.co/api/models/'+model+'?blobs=true',timeout=25) as f:
+                      info=json.load(f)
+                  row.update({'revision':info['sha'],'gated':info.get('gated'),'license':info.get('cardData',{}).get('license'),'private':info.get('private')})
+                  target='onnx/model_int8.onnx' if model.startswith('onnx-community/') else 'model.safetensors'
+                  files={i['rfilename']:i for i in info.get('siblings',[])}
+                  entry=files.get(target)
+                  if not entry: raise ValueError('official weight path missing')
+                  row.update({'weight':target,'bytes':entry.get('size'),'sha256':(entry.get('lfs') or {}).get('sha256')})
+                  # HEAD only. Do not bypass gating, accept terms, upload images or consume GPU.
+                  if not row['gated'] or token:
+                      headers={'Authorization':'Bearer '+token} if row['gated'] and token else {}
+                      req=urllib.request.Request('https://huggingface.co/'+model+'/resolve/'+info['sha']+'/'+target,headers=headers,method='HEAD')
+                      try:
+                          with urllib.request.urlopen(req,timeout=25) as f: row['http_status']=f.status
+                      except urllib.error.HTTPError as e: row['http_status']=e.code
+                      row['access_checked']=True
+                  else: row['blocked']='No existing account token'
+              except urllib.error.HTTPError as e: row['metadata_http_status']=e.code
+              except Exception as e: row['error_type']=type(e).__name__
+              rows.append(row)
+          result={'models':rows,'model_downloaded':False,'license_accepted_by_workflow':False,'paid_service':False}
+          (root/'report.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-p1-geometry-access
+          path: geometry-access/
+          retention-days: 14
