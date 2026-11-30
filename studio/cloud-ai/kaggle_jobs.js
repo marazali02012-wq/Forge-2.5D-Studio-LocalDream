@@ -3,6 +3,40 @@ const kaggleStatus = $('forgeKaggleStatus');
 const kaggleStart = $('forgeKaggleStart');
 const kaggleOpenModel = $('forgeKaggleOpenModel');
 let pendingKaggleModel = null;
+let forgeAccountState=null;
+const forgeAccountHost=()=>location.protocol==='https:'&&location.hostname==='forge-f01-proxy.forge-8ebdafe353b8.workers.dev';
+async function restoreForgeAccount(){
+  if(!forgeAccountHost())return null;
+  const call=async(action,post=false)=>{
+    const r=await fetch('/v1/session/'+action,{method:post?'POST':'GET',credentials:'same-origin',redirect:'error',cache:'no-store',...(post?{headers:{'Content-Type':'application/json'},body:'{}'}:{})});
+    if(!r.ok)throw Error('Hesap bağlantısı kullanılamıyor');
+    return await r.json();
+  };
+  let s=await call('status');
+  if(!s.signed_in&&s.can_refresh){
+    const refresh=async()=>{const latest=await call('status');return latest.signed_in?latest:await call('refresh',true)};
+    s=navigator.locks?await navigator.locks.request('forge-session-refresh',refresh):await refresh();
+  }
+  forgeAccountState=s;
+  return s;
+}
+function accountMode(s){return !!(s?.signed_in&&s.account?.generation_enabled&&s.account?.generation_api_ready)}
+async function updateForgeAccount(){
+  if(!forgeAccountHost())return;
+  $('forgeAccountInfo').hidden=false;
+  let s;
+  try{s=await restoreForgeAccount()}catch{forgeAccountState=null}
+  const ready=accountMode(s);
+  for(const id of ['forgeKaggleAccess','forgeKaggleServer']){
+    const input=$(id);input.hidden=ready;
+    const label=kaggleDialog.querySelector('label[for="'+id+'"]');if(label)label.hidden=ready;
+    if(ready&&id==='forgeKaggleAccess')input.value='';
+    if(ready&&id==='forgeKaggleServer')input.value=location.origin+'/';
+  }
+  $('forgeAccountStatus').textContent=ready?'Oturum açık · Anahtarsız üretim':s?.signed_in?'Hesapta üretim izni yok.':'Hesapla giriş yap veya yönetici anahtarını kullan.';
+}
+window.addEventListener('focus',()=>{if(kaggleDialog.open)updateForgeAccount()});
+
 
 function openKaggleModel() {
   if (!pendingKaggleModel) return;
@@ -19,6 +53,7 @@ $('forgeKaggleOpen').onclick = () => {
   const server = $('forgeKaggleServer');
   if (!server.value && location.protocol === 'https:') server.value = location.origin + '/';
   kaggleDialog.showModal();
+  updateForgeAccount();
 };
 $('forgeKaggleClose').onclick = () => kaggleDialog.close();
 kaggleOpenModel.onclick = openKaggleModel;
@@ -46,8 +81,12 @@ kaggleStart.onclick = async () => {
   }
   const tokenInput = $('forgeKaggleAccess');
   const token = tokenInput.value;
-  if (!token) {
-    kaggleStatus.textContent = 'Forge erişim anahtarını gir.';
+  let useAccount=false;
+  if(!token&&forgeAccountHost()&&url.origin===location.origin){
+    try{useAccount=accountMode(await restoreForgeAccount())}catch{}
+  }
+  if (!token&&!useAccount) {
+    kaggleStatus.textContent = forgeAccountHost()?'Üretim izni olan Forge hesabınla giriş yap veya yönetici anahtarını gir.':'Forge erişim anahtarını gir.';
     return;
   }
   if (!confirm('Görseli Forge sunucusuna gönderip 3D üretim başlat?')) return;
@@ -62,10 +101,15 @@ kaggleStart.onclick = async () => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 75000);
     try {
-      const response = await fetch(url.origin + path, {
-        ...options, headers: {...options.headers, Authorization: 'Bearer ' + token},
-        signal: controller.signal, redirect: 'error', cache: 'no-store', credentials: 'omit',
+      const target=useAccount?location.origin+path.replace(/^\/v1\/kaggle-jobs/,'/v1/session/jobs'):url.origin+path;
+      const send=()=>fetch(target, {
+        ...options, headers: {...options.headers,...(useAccount?{}:{Authorization:'Bearer '+token})},
+        signal: controller.signal, redirect: 'error', cache: 'no-store', credentials:useAccount?'same-origin':'omit',
       });
+      let response=await send();
+      if(useAccount&&response.status===401){
+        if(accountMode(await restoreForgeAccount()))response=await send();
+      }
       if (!response.ok) {
         const detail = await response.json().catch(() => ({}));
         throw Error(typeof detail.error === 'string' ? detail.error : 'Forge HTTP ' + response.status);

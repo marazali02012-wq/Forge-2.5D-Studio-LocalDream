@@ -646,3 +646,32 @@ await test('Account preview: HttpOnly session, refresh, logout, CSRF and no gene
   assert.ok(logout.headers.getSetCookie().every(s=>s.includes('Max-Age=0')));
   assert.equal(env.JOBS.map.size,0);
 });
+
+await test('cookie bridge: authenticated generation, missing cookie and cross origin fail closed',async()=>{
+  const id='12345678-1234-1234-1234-123456789abc',jwt='aaa.bbb.ccc',k=kaggleDouble();
+  const data=new Map(),storage={get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [x,y] of Object.entries(k))data.set(x,y);}else data.set(k,v)},delete:async(k)=>data.delete(k)};
+  const env={...environment(),FORGE_ACCOUNT_JOBS:'1',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',REQUIRE_COORDINATOR:'1'};
+  const original=globalThis.fetch;
+  globalThis.fetch=async(url,init)=>{
+    if(new URL(url).hostname!=='josgrvtrlgkmxtnajqbh.supabase.co')return k.fetch(url,init);
+    if(init.headers.Authorization!=='Bearer '+jwt)return new Response('{}',{status:401});
+    if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id,role:'authenticated',is_anonymous:false}));
+    return new Response(JSON.stringify([{user_id:id,generation_enabled:true,daily_limit:1}]));
+  };
+  const object=new ForgeCoordinator({storage},env);
+  env.COORDINATOR={idFromName:n=>n,get:()=>object};
+  const req=(method,path,opts={})=>worker.fetch(new Request('https://worker.example'+path,{method,body:method==='POST'?PNG:undefined,headers:{Origin:'https://worker.example',...(method==='POST'?{'Content-Type':'image/png'}:{}),Cookie:'__Secure-forge-access='+jwt,...opts}}),env,{});
+  try{
+    assert.equal((await req('POST','/v1/session/jobs',{Cookie:''})).status,401);
+    assert.equal((await req('POST','/v1/session/jobs',{Origin:'https://evil.example'})).status,403);
+    assert.equal((await req('POST','/v1/session/jobs',{'Sec-Fetch-Site':'same-site'})).status,403);
+    assert.equal(k.uploads,0);
+    const accepted=await req('POST','/v1/session/jobs',{Authorization:'Bearer '+TOKEN});
+    assert.equal(accepted.status,202);
+    const job=await accepted.json();assert.equal(JSON.parse(data.get('job:'+job.id)).owner_id,id);
+    assert.equal((await req('GET','/v1/session/jobs/'+job.id)).status,200);
+    assert.equal((await req('GET','/v1/session/jobs/'+job.id,{Cookie:''})).status,401);
+    assert.equal((await req('GET','/v1/session/jobs/'+job.id+'/model',{'Sec-Fetch-Site':'cross-site'})).status,403);
+    assert.equal(k.uploads,1);
+  }finally{globalThis.fetch=original}
+});

@@ -198,7 +198,7 @@ def main():
                 {"name": "FORGE_ACCESS_TOKEN", "type": "secret_text", "text": access},
                 {"name": "COORDINATOR", "type": "durable_object_namespace", "class_name": "ForgeCoordinator"}]
     for key, value in {"KAGGLE_OWNER": "nurettindon", "ALLOWED_ORIGINS": origin, "MAX_ACTIVE": "1",
-                       "MAX_NEW_PER_DAY": per_day, "REQUIRE_COORDINATOR": "1",
+                       "MAX_NEW_PER_DAY": per_day, "REQUIRE_COORDINATOR": "1", "FORGE_ACCOUNT_JOBS": "1",
                        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_AnhfCXMeiLyEqFMa60caFw_zXY-_0fn"}.items():
         bindings.append({"name": key, "type": "plain_text", "text": value})
     metadata = {"main_module": "forge_worker.mjs", "compatibility_date": "2026-11-01", "bindings": bindings}
@@ -258,7 +258,7 @@ def main():
     for _ in range(30):
         version_status, version_body = http(url, "/v1/account-version?probe=" + uuid.uuid4().hex)
         try:
-            version_ready = version_status == 200 and json.loads(version_body).get("revision") == "account-session-v1"
+            version_ready = version_status == 200 and json.loads(version_body).get("revision") == "account-production-v1"
         except (ValueError, AttributeError):
             version_ready = False
         if version_ready:
@@ -277,6 +277,7 @@ def main():
         check("account_revision_ready", version_ready, True),
         check("account_page_200", http(url, "/hesap")[0], 200),
         check("account_cookie_status_200", worker_json(http(url, "/v1/session/status")), (200, True)),
+        check("session_job_without_cookie_401", http(url, "/v1/session/jobs", method="POST", data=png(96,96), headers={"Content-Type":"image/png","Origin":url})[0], 401),
         check("cross_origin_session_denied", http(url, "/v1/session/login", method="POST", data=b"{}", headers={"Content-Type":"application/json","Origin":"https://evil.example"})[0], 403),
         check("https_unauthenticated_health_401", worker_json(http(url, "/v1/health")), (401, True)),
         check("account_missing_jwt_401", worker_json(http(url, "/v1/account")), (401, True)),
