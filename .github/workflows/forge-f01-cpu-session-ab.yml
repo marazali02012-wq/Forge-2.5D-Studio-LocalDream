@@ -1,0 +1,128 @@
+name: Forge F01 persistent CPU session experiment
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-cpu-session-ab.yml']
+permissions:
+  contents: read
+jobs:
+  session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Pinned public fixture and runtime setup
+        run: |
+          python3 -m venv /tmp/forge-session
+          /tmp/forge-session/bin/pip install --disable-pip-version-check numpy==1.26.4 onnxruntime==1.20.1 Pillow==11.3.0 scikit-image==0.25.2 trimesh==4.7.4 networkx==3.4.2
+          npm install --prefix /tmp/forge-node --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+          mkdir -p evidence /tmp/forge-weights
+      - name: Prepare verified weights once and compare real fresh and reused sessions
+        run: |
+          /tmp/forge-session/bin/python - <<'PY'
+          import hashlib,json,sys,subprocess,time
+          from pathlib import Path
+          import numpy as np
+          import trimesh
+          sys.path[:0]=['verification/f01','studio/local-inference']
+          from modelscope_int8_benchmark import get_fixture
+          import probe_full_int8 as p
+          root=Path('evidence')
+          weights=Path('/tmp/forge-weights')
+          expected={'chair':'2503c12a74419d91a4c6c9f1affc48fee6e2b8b9091956ca6211e91ada57b5bf','flamingo':'962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274'}
+          for name,sha in expected.items():
+              image=root/(name+'.png')
+              get_fixture(name,image)
+              assert hashlib.sha256(image.read_bytes()).hexdigest()==sha
+          for name in p.NAMES:
+              p.download(p.REV,p.PINNED[name],weights)
+          # Separate worker processes for accurate per-mode peak RSS; same runner and input order.
+          worker=r'''
+          import hashlib,json,resource,sys,time
+          from pathlib import Path
+          sys.path.insert(0,'studio/local-inference')
+          import probe_full_int8 as p
+          mode=sys.argv[1]
+          assert mode in ('fresh','reuse')
+          original=p.ort.InferenceSession
+          cache={}
+          builds=[]
+          def session(path,*args,**kwargs):
+              key=str(Path(path).resolve())
+              assert Path(key).name in p.NAMES
+              assert kwargs['providers']==['CPUExecutionProvider']
+              assert kwargs['sess_options'].intra_op_num_threads==2
+              if mode=='reuse' and key in cache:
+                  return cache[key]
+              t=time.monotonic()
+              s=original(path,*args,**kwargs)
+              builds.append({'name':Path(key).name,'seconds':time.monotonic()-t})
+              if mode=='reuse':cache[key]=s
+              return s
+          p.ort.InferenceSession=session
+          rows=[]
+          try:
+              for rep in (1,2):
+                  for name in ('chair','flamingo'):
+                      dest=Path('evidence')/f'{mode}-{name}-{rep}'
+                      image=Path('evidence')/(name+'.png')
+                      sys.argv=['probe','--image',str(image),'--mask',str(image),'--out',str(dest),'--weights','/tmp/forge-weights','--resolution','128','--threads','2','--batch','8192','--offline']
+                      t=time.monotonic()
+                      before=len(builds)
+                      p.main()
+                      wall=time.monotonic()-t
+                      report=json.loads((dest/'full-report.json').read_text())
+                      assert report['actual_image_to_3d'] and report['offline']
+                      rows.append({'name':name,'repeat':rep,'wall_seconds':wall,'session_builds':builds[before:],'report':report,'sha256':hashlib.sha256((dest/'model.glb').read_bytes()).hexdigest()})
+              assert len(builds)==(8 if mode=='fresh' else 2)
+          finally:
+              p.ort.InferenceSession=original
+          Path('evidence',mode+'.json').write_text(json.dumps({'cases':rows,'peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,'session_builds':builds},indent=2))
+          '''
+          import textwrap
+          worker=textwrap.dedent(worker)
+          for mode in ('fresh','reuse'):
+              subprocess.run([sys.executable,'-c',worker,mode],check=True,timeout=420)
+          reports={m:json.loads((root/(m+'.json')).read_text()) for m in ('fresh','reuse')}
+          comparison=[]
+          for name in expected:
+              for rep in (1,2):
+                  a=trimesh.load(root/f'fresh-{name}-{rep}'/'model.glb',force='mesh',process=False)
+                  b=trimesh.load(root/f'reuse-{name}-{rep}'/'model.glb',force='mesh',process=False)
+                  assert a.is_watertight and b.is_watertight and np.isfinite(a.vertices).all() and np.isfinite(b.vertices).all()
+                  assert np.array_equal(a.faces,b.faces),'topology mismatch'
+                  assert np.array_equal(a.vertices,b.vertices),'vertex mismatch'
+                  assert np.array_equal(a.visual.vertex_colors,b.visual.vertex_colors),'color mismatch'
+                  ar=next(x for x in reports['fresh']['cases'] if x['name']==name and x['repeat']==rep)
+                  br=next(x for x in reports['reuse']['cases'] if x['name']==name and x['repeat']==rep)
+                  assert ar['report']['source_sha256']==br['report']['source_sha256']==expected[name]
+                  comparison.append({'name':name,'repeat':rep,'exact_geometry_color':True,'same_glb_sha':ar['sha256']==br['sha256'],'fresh_wall_s':ar['wall_seconds'],'reuse_wall_s':br['wall_seconds']})
+          result={'comparison':comparison,'fresh_peak_rss_mib':reports['fresh']['peak_rss_mib'],'reuse_peak_rss_mib':reports['reuse']['peak_rss_mib'],'fresh_session_builds':len(reports['fresh']['session_builds']),'reuse_session_builds':len(reports['reuse']['session_builds']),'physical_android':False,'quality_approved':False,'production_changed':False}
+          (root/'session-ab.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result),flush=True)
+          PY
+      - name: Khronos validate all eight actual GLBs
+        run: |
+          node - <<'JS'
+          const fs=require('fs'),path=require('path'),v=require('/tmp/forge-node/node_modules/gltf-validator');
+          (async()=>{
+            let out=[];
+            for(const dir of fs.readdirSync('evidence')) {
+              const file=path.join('evidence',dir,'model.glb');
+              if(!fs.existsSync(file))continue;
+              const r=await v.validateBytes(new Uint8Array(fs.readFileSync(file)),{uri:file,maxIssues:100});
+              out.push({file,issues:r.issues});
+            }
+            fs.writeFileSync('evidence/khronos.json',JSON.stringify(out,null,2));
+            if(out.length!==8||out.some(x=>x.issues.numErrors))process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-cpu-session-ab
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
