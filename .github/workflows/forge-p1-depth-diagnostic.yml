@@ -1,0 +1,71 @@
+name: Forge P1 independent Depth Anything CPU diagnostic
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-p1-depth-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  depth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m venv /tmp/forge-depth && /tmp/forge-depth/bin/pip install 'numpy==1.26.4' 'Pillow==11.3.0' 'onnxruntime==1.20.1' 'transformers==4.48.3'
+      - name: Run actual pinned INT8 depth on two independent public fixtures
+        run: |
+          mkdir -p depth-result
+          /tmp/forge-depth/bin/python - <<'PY'
+          import hashlib, json, pathlib, time, urllib.request, resource
+          import numpy as np
+          import onnxruntime as ort
+          from PIL import Image, ImageOps
+          from transformers import AutoImageProcessor
+          repo='onnx-community/depth-anything-v2-small'
+          rev='4472b7362082ad9968fee890ca0f1e5aca36b93d'
+          out=pathlib.Path('depth-result')
+          root=pathlib.Path('/tmp/forge-depth-weights');root.mkdir(exist_ok=True)
+          base=f'https://huggingface.co/{repo}/resolve/{rev}/'
+          expected='01aa7a23de3f4a0ee1a2bb9997e6918104c85a9f95dea46d27b9b3fb0c6b9001'
+          with urllib.request.urlopen(base+'onnx/model_int8.onnx',timeout=90) as f:
+              data=f.read(27258802)
+          assert len(data)==27258801 and hashlib.sha256(data).hexdigest()==expected
+          (root/'model.onnx').write_bytes(data)
+          for name in ('preprocessor_config.json','config.json'):
+              with urllib.request.urlopen(base+name,timeout=30) as f: data=f.read(100000)
+              json.loads(data);(root/name).write_bytes(data)
+          processor=AutoImageProcessor.from_pretrained(root,local_files_only=True,trust_remote_code=False)
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          t=time.monotonic();session=ort.InferenceSession(str(root/'model.onnx'),sess_options=opts,providers=['CPUExecutionProvider']);load=time.monotonic()-t
+          assert len(session.get_inputs())==1
+          assert len(session.get_outputs())==1
+          rows=[]
+          for case in ('degas_horse_met_cc0','saint_george_met_cc0'):
+              path=pathlib.Path('verification/f01/live')/(case+'.jpg')
+              im=ImageOps.exif_transpose(Image.open(path)).convert('RGB')
+              inputs=processor(images=im,return_tensors='np')['pixel_values'].astype(np.float32)
+              assert np.isfinite(inputs).all()
+              vals=[]
+              for i in range(2):
+                  t=time.monotonic();d=session.run(None,{session.get_inputs()[0].name:inputs})[0].squeeze();sec=time.monotonic()-t
+                  assert d.ndim==2 and np.isfinite(d).all() and np.ptp(d)>1e-6
+                  vals.append((d,sec))
+              err=float(np.max(np.abs(vals[0][0]-vals[1][0])))
+              assert err<1e-5
+              d=vals[0][0];np.save(out/(case+'-relative-depth.npy'),d)
+              lo,hi=np.percentile(d,[2,98]);preview=Image.fromarray(np.round(np.clip((d-lo)/max(hi-lo,1e-6),0,1)*255).astype(np.uint8))
+              preview=preview.resize(im.size,Image.Resampling.BILINEAR)
+              im.thumbnail((512,512));preview=preview.resize(im.size)
+              panel=Image.new('RGB',(im.width*2,im.height));panel.paste(im,(0,0));panel.paste(preview.convert('RGB'),(im.width,0));panel.save(out/(case+'-comparison.png'))
+              rows.append({'case':case,'source_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'shape':list(d.shape),'seconds':[x[1] for x in vals],'repeat_max_difference':err,'range':[float(d.min()),float(d.max())]})
+          report={'revision':rev,'weights_sha256':expected,'load_seconds':load,'cases':rows,'peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,'actual_relative_depth':True,'closed_3d_mesh':False,'geometry_quality_improvement_verified':False,'physical_android':False}
+          (out/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-p1-depth-diagnostic
+          path: depth-result/
+          retention-days: 14
