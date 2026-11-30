@@ -40,8 +40,11 @@ class Bake(unittest.TestCase):
     def test_geometry_kept_and_uv_texture_written(self):
         gltf, _ = forge_orient._split(self.glb)
         primitive = forge_orient._primitive(gltf)
-        for name in ("POSITION", "NORMAL", "COLOR_0", "TEXCOORD_0"):
+        for name in ("POSITION", "NORMAL", "_FORGE_COLOR", "TEXCOORD_0"):
             self.assertIn(name, primitive["attributes"])
+        # glTF multiplies COLOR_0 into the base colour texture; the texture already holds the colour, so the
+        # editor fallback travels as _FORGE_COLOR (Sol, texture_neutral.py) and viewers apply the colour once.
+        self.assertNotIn("COLOR_0", primitive["attributes"])
         self.assertEqual(gltf["images"][0]["mimeType"], "image/jpeg")
         self.assertEqual(len(forge_orient.read_indices(self.glb)), len(forge_orient.read_indices(self.source)))
         index = primitive["attributes"]["TEXCOORD_0"]

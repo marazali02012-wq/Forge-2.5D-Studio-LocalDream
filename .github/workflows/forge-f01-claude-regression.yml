@@ -1,7 +1,7 @@
 name: F01 continuation regression (security, providers, GLB evidence, editor)
 on:
   push:
-    branches: [claude/forge-f01-development-kmcz6y, forge-f01-sol-continuation]
+    branches: [claude/forge-f01-development-kmcz6y, forge-f01-sol-continuation, forge-f01-sol-pose-continuation]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install Pillow==10.4.0 numpy==1.26.4 scipy==1.13.1 trimesh==4.5.3
+      - run: pip install Pillow==10.4.0 numpy==1.26.4 scipy==1.13.1 trimesh==4.5.3 opencv-python-headless==4.10.0.84
       - name: F01.01 image intake (validation, normalisation, legacy TripoSR API, Kaggle CLI)
         run: python verification/f01/image_input_qa.py -v
       - name: Kaggle bridge (pay-to-scale fail-closed, CPU sessions, dataset API, retries)
@@ -27,6 +27,9 @@ jobs:
         run: python verification/f01/local_triposg_qa.py -v
       - name: Detail-preserving mask decisions
         run: python verification/f01/forge_mask_qa.py -v
+      - name: Sol pose/mask/texture-neutral units (pose lift, prompted and subject masks, support review, double-tint migration)
+        run: |
+          for t in pose_lift_qa prompt_mask_qa subject_mask_qa support_review_qa texture_neutral_qa; do python verification/f01/$t.py -v; done
       - name: Colour fallback when the TripoSR field is refused (photo side kept, hidden side nearest)
         run: python verification/f01/forge_color_qa.py -v
       - name: No secrets in tracked files
@@ -71,6 +74,11 @@ jobs:
           for m in bicycle cafe clock; do
             node verification/f01/kaggle_editor_qa.mjs verification/f01/evidence/models/$m-mobile.glb editor-qa/$m
           done
+      - name: Sol texture importer, UV bridge build and UV export regressions
+        run: |
+          node verification/f01/texture_fallback_import_qa.mjs
+          node verification/f01/uv_bridge_build_qa.mjs
+          node verification/f01/uv_export_qa.mjs
       - name: Item 11 textured GLBs (<= 30k vertices) open in the editor
         run: |
           for m in still-life degas-horse; do
@@ -132,10 +140,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: pip install Pillow==10.4.0 numpy==1.26.4 scipy==1.13.1 trimesh==4.5.3 vtk==9.3.1 openmesh==1.2.1 xatlas==0.0.10
+      - run: pip install Pillow==10.4.0 numpy==1.26.4 scipy==1.13.1 trimesh==4.5.3 vtk==9.3.1 openmesh==1.2.1 xatlas==0.0.10 shapely==2.1.1 opencv-python-headless==4.10.0.84
       - run: npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
       - name: Exact crossings, zero-area repair, full gate on a real TripoSG mesh
         run: python verification/f01/openmesh_lod_qa.py -v
+      - name: Sol support-cut experiments (Shapely constrained cap)
+        run: for t in support_cut_qa support_local_qa support_search_qa; do python verification/f01/$t.py -v; done
       - name: Item 11 UV texture within the 30k vertex limit (same LOD gates; real model)
         run: python verification/f01/forge_texture_qa.py -v
       - name: Server conversion (private_api_kaggle.mobile_model) without MeshLib or PyMeshFix
