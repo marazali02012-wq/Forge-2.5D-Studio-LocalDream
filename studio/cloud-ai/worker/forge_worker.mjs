@@ -595,18 +595,20 @@ async function accountView(request, env, fetcher) {
   const origin = 'https://josgrvtrlgkmxtnajqbh.supabase.co';
   const key = String(env.SUPABASE_PUBLISHABLE_KEY || '');
   if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) throw new HttpError(503,'Hesap bağlantısı hazır değil');
-  const headers = {apikey:key, Authorization:'Bearer '+token, Accept:'application/json'};
+  const headers = {apikey:key, Authorization:'Bearer '+token, Accept:'application/json', 'Cache-Control':'no-store'};
+  const requestUpstream = (...args) => fetcher === globalThis.fetch ? globalThis.fetch(...args) : fetcher(...args);
   async function get(path) {
     const controller = new AbortController();
     const timer = setTimeout(()=>controller.abort(),10000);
     try {
-      const response=await fetcher.call(globalThis,origin+path,{method:'GET',headers,redirect:'error',cache:'no-store',signal:controller.signal});
+      const response=await requestUpstream(origin+path,{method:'GET',headers,redirect:'manual',signal:controller.signal});
       if (response.status===401 || response.status===403) throw new HttpError(401,'Kullanıcı oturumu geçersiz');
-      if (!response.ok) throw new HttpError(503,'Hesap hizmetine erişilemiyor');
-      return await response.json();
+      if (!response.ok) throw new HttpError(503,'Hesap hizmetine erişilemiyor (HTTP '+response.status+')');
+      try { return await response.json(); } catch { throw new HttpError(503,'Hesap hizmetinin yanıtı okunamadı'); }
     } catch(error) {
       if (error instanceof HttpError) throw error;
-      throw new HttpError(503,'Hesap hizmetine erişilemiyor');
+      const stage=error?.name==='AbortError'?'timeout':error instanceof TypeError?'transport_type':'transport';
+      throw new HttpError(503,'Hesap hizmetine erişilemiyor ('+stage+')');
     } finally {clearTimeout(timer);}
   }
   const user=await get('/auth/v1/user');

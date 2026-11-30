@@ -253,10 +253,18 @@ def main():
         if deployed:
             break
         time.sleep(4)
+    account_invalid = http(url, "/v1/account", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJpbnZhbGlkIn0.aW52YWxpZA")
+    if account_invalid[0] != 401:
+        try:
+            reason = json.loads(account_invalid[1]).get("error", "")
+            if reason.startswith(("Hesap hizmetine erişilemiyor", "Hesap bağlantısı hazır değil", "Hesap hizmetinin yanıtı okunamadı")):
+                say("ACCOUNT_DIAGNOSTIC " + reason[:100])
+        except (ValueError, AttributeError, TypeError):
+            say("ACCOUNT_DIAGNOSTIC non_json")
     checks = [
         check("https_unauthenticated_health_401", worker_json(http(url, "/v1/health")), (401, True)),
         check("account_missing_jwt_401", worker_json(http(url, "/v1/account")), (401, True)),
-        check("account_invalid_jwt_401", worker_json(http(url, "/v1/account", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJpbnZhbGlkIn0.aW52YWxpZA")), (401, True)),
+        check("account_invalid_jwt_401", worker_json(account_invalid), (401, True)),
         check("plain_http_refused_by_worker_403", (lambda r: (r[0], b"HTTPS" in r[1]))(http(url.replace("https://", "http://"), missing)), (403, True)),
         check("no_key_job_401", worker_json(http(url, missing)), (401, True)),
         check("wrong_key_job_401", worker_json(http(url, missing, "x" * 48)), (401, True)),

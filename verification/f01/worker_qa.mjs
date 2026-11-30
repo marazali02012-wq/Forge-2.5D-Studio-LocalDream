@@ -503,7 +503,9 @@ await test('Supabase account check: read only, identity verified, no shared-key 
     calls.push(url);
     assert.equal(new URL(url).origin,'https://josgrvtrlgkmxtnajqbh.supabase.co');
     assert.equal(init.method,'GET');
-    assert.equal(init.redirect,'error');
+    assert.equal(init.redirect,'manual');
+    assert.equal(init.headers['Cache-Control'],'no-store');
+    assert.equal('cache' in init,false);
     assert.equal(init.headers.Authorization,'Bearer '+jwt);
     assert.equal(init.headers.apikey,'sb_publishable_fixture');
     if(opts.fail) throw Error('private transport');
@@ -580,4 +582,30 @@ await test('Account ownership and quota: atomic coordinator, no cross-user or le
     assert.equal((await post(owner,realPng(132,128))).status,404);
     assert.equal((await call({...env,FORGE_ACCOUNT_JOBS:'0'},caller,'GET','/v1/jobs/'+id,{token:owner})).status,401);
   } finally{globalThis.fetch=original;}
+});
+
+await test('Supabase native fetch receiver and safe diagnostic stages',async()=>{
+  const env={...environment(),SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture'};
+  const original=globalThis.fetch, token='aaa.bbb.ccc';
+  const req=()=>new Request('https://worker.example/v1/account',{headers:{Authorization:'Bearer '+token}});
+  let count=0;
+  try{
+    globalThis.fetch=function(url,init){
+      assert.equal(this,globalThis);count++;
+      assert.equal(init.redirect,'manual');
+      assert.equal(init.headers['Cache-Control'],'no-store');
+      assert.equal('cache' in init,false);
+      return Promise.resolve(new Response('{}',{status:403}));
+    };
+    assert.equal((await worker.fetch(req(),env,{})).status,401);
+    assert.equal(count,1);
+    globalThis.fetch=async()=>{throw new TypeError('SECRET_DETAIL')};
+    const r=await worker.fetch(req(),env,{});
+    assert.equal(r.status,503);
+    assert.equal((await r.json()).error,'Hesap hizmetine erişilemiyor (transport_type)');
+    globalThis.fetch=async()=>new Response('',{status:302,headers:{Location:'https://elsewhere.example'}});
+    const red=await worker.fetch(req(),env,{});
+    assert.equal(red.status,503);
+    assert.equal((await red.json()).error,'Hesap hizmetine erişilemiyor (HTTP 302)');
+  }finally{globalThis.fetch=original}
 });
