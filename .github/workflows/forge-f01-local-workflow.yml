@@ -1,0 +1,64 @@
+name: Forge F01 integrated local workflow
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/forge_local.py','.github/workflows/forge-f01-local-workflow.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned runtime
+        run: |
+          python3 -m venv /tmp/forge-workflow
+          /tmp/forge-workflow/bin/python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
+          npm install --no-save --no-package-lock @huggingface/transformers@4.3.2 sharp@0.34.5 playwright@1.56.1 three@0.170.0 gltf-validator@2.0.0-dev.3.10
+          npx playwright install --with-deps chromium
+      - name: Two distinct objects and two actual cutout-to-GLB routes each
+        run: |
+          mkdir -p /tmp/forge-examples local-workflow
+          p=/tmp/forge-workflow/bin/python
+          for obj in chair flamingo horse robot police_woman; do
+            curl --fail --location --max-time 60 -o "/tmp/forge-examples/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+          done
+          "$p" studio/local-inference/compare_portable_cutout.py prepare local-workflow --sources /tmp/forge-examples/*.png
+          rows=()
+          for obj in chair flamingo; do
+            dir="local-workflow/$obj-gradient"
+            for engine in fast quality; do
+              "$p" studio/local-inference/forge_local.py cutout "$dir/input.png" "$dir/$engine.png" --engine "$engine" --weights /tmp/forge-weights
+              # CI explicitly accepts a mask for test execution, not visual quality.
+              "$p" studio/local-inference/forge_local.py generate "$dir/input.png" "$dir/$engine.png" "$dir/$engine-model" --reviewed --weights /tmp/forge-weights
+              rows+=("$obj-$engine|$dir/$engine-model/source.png|$dir/$engine-model/model.glb")
+            done
+          done
+          FORGE_VIEW_TOP=1 FORGE_VIEW_BOTTOM=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three local-workflow/views.png "${rows[@]}"
+          "$p" - <<'PY'
+          import sys
+          from pathlib import Path
+          from PIL import Image
+          sys.path.insert(0,'studio/local-inference')
+          from forge_local import reviewed_mask
+          for obj in ('chair','flamingo'):
+              d=Path('local-workflow')/(obj+'-gradient')
+              for engine in ('fast','quality'):
+                  reviewed_mask(d/'input.png',d/(engine+'.png'))
+              im=Image.open(d/'fast.png').convert('RGBA')
+              im.putpixel((0,0),(255-im.getpixel((0,0))[0],0,0,255))
+              bad=d/'bad.png';im.save(bad)
+              try: reviewed_mask(d/'input.png',bad)
+              except ValueError: pass
+              else: raise AssertionError('altered source accepted')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-local-workflow
+          path: local-workflow/
+          if-no-files-found: error

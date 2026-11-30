@@ -32,3 +32,5 @@
 30 Kasım: U2NetP 4.57 MB, 12 vaka gerçek sonuçla hızlı alternatif olarak lab'a alındı (53.1x bu Linux CPU kıyası; IoU ortalaması %90.04). İnce detay farkı nedeniyle BiRefNet varsayılan. Kod portable_cutout.py; gerçek maskelerle 12/12 export, CLI tam çıkarım ve telefon açık. CI 46356331380.
 
 30 Kasım: U2NetP CLI 8/8, hızlı lab seçeneği; alfa eşik remap 24 deneme, kalite varsayılanına alınmadı. BiRefNet korunuyor. ISNet general-use kaynak https://github.com/xuebinqin/DIS ve rembg ONNX dağıtımı incelendi; daha ağır aday, gerçek test/weight lisans doğrulaması henüz yapılmadı.
+
+30 Kasım kesin ürün kararı: EfficientSAM, GrabCut, close1, erode1, clicked components, alfa remap, PyMatting, guided alpha otomatik üretimden ELENDİ; test kaynakları korunur. U2NetP hızlı alternatif KABUL (yerel yol), BiRefNet kalite ve SAM2 mevcut kullanım korunur. Birleşik gerçek üretim CI ayrıca gerekli.
