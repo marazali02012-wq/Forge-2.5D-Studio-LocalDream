@@ -1,0 +1,82 @@
+name: Forge F01 Android evidence verifier regression
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/verify_android_encoder_report.py','.github/workflows/forge-f01-android-report-verifier.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-browser-encoder-evidence
+          run-id: 46470854717
+          github-token: ${{ github.token }}
+          path: prior-encoder
+      - name: Test verifier with real prior tensors in explicit synthetic envelopes
+        run: |
+          python3 -m venv /tmp/forge-report
+          /tmp/forge-report/bin/pip install numpy==1.26.4
+          /tmp/forge-report/bin/python - <<'PY'
+          import sys,json,zipfile,tempfile,copy
+          from pathlib import Path
+          import numpy as np
+          sys.path.insert(0,'studio/local-inference')
+          import verify_android_encoder_report as v
+          source=Path('prior-encoder'); evidence=Path('evidence');evidence.mkdir()
+          with tempfile.TemporaryDirectory() as t:
+              p=Path(t);ref=p/'reference.zip';report=p/'report.zip'
+              with zipfile.ZipFile(ref,'w') as z:
+                  for n in v.NAMES:z.write(source/(n+'-native.bin'),n+'-native.bin')
+              native={n:(source/(n+'-native.bin')).read_bytes() for n in v.NAMES}
+              wasm={n:(source/(n+'-wasm.bin')).read_bytes() for n in v.NAMES}
+              def write(data,edit=lambda r:None,extra=False):
+                  rows=[]
+                  for n in v.NAMES:
+                      a=np.frombuffer(native[n],dtype='<f4').astype(float);b=np.frombuffer(data[n],dtype='<f4').astype(float)
+                      rows.append({'object':n,'ms':1,'pssKiB':1,'relativeL2':float(np.linalg.norm(a-b)/np.linalg.norm(a))})
+                  r={'completed':True,'runtime':'onnxruntime-android 1.22.0 CPU','abi':'arm64-v8a','sdk':35,'actualFull3D':False,'productionApproved':False,'weightSha256':v.MODEL,'sessionLoadMs':1,'cases':rows}
+                  edit(r)
+                  with zipfile.ZipFile(report,'w') as z:
+                      z.writestr('report.json',json.dumps(r))
+                      for n,b in data.items():z.writestr(n+'-android.bin',b)
+                      if extra:z.writestr('../unexpected','bad')
+              checks=[]
+              write(native);r=v.verify(report,ref);assert r['tensor_screen_pass'] and not r['physical_device_independently_verified'];checks.append('exact_native_reference_pass')
+              write(wasm);r=v.verify(report,ref);assert not r['tensor_screen_pass'];checks.append('real_wasm_drift_rejected')
+              (evidence/'wasm-negative-control.json').write_text(json.dumps(r,indent=2))
+              def reject(label,edit=lambda r:None,extra=False):
+                  write(native,edit,extra)
+                  try:v.verify(report,ref)
+                  except (ValueError,TypeError,KeyError):checks.append(label)
+                  else:raise AssertionError(label)
+              reject('wrong_weight_rejected',lambda r:r.update(weightSha256='0'*64))
+              reject('forged_error_rejected',lambda r:r['cases'][0].update(relativeL2=.2))
+              reject('false_full3d_rejected',lambda r:r.update(actualFull3D=True))
+              reject('duplicate_case_rejected',lambda r:r['cases'][1].update(object='chair'))
+              reject('unexpected_zip_path_rejected',extra=True)
+              reject('invalid_timing_rejected',lambda r:r['cases'][0].update(ms=-1))
+              write(native)
+              with zipfile.ZipFile(report,'w') as z:
+                  z.writestr('report.json','{"completed":true,"completed":false}')
+                  for n,b in native.items():z.writestr(n+'-android.bin',b)
+              try:v.verify(report,ref)
+              except ValueError:checks.append('duplicate_json_key_rejected')
+              else:raise AssertionError('duplicate JSON accepted')
+              assert len(checks)==9
+              (evidence/'regression.json').write_text(json.dumps({'checks':checks,'pass':True,'synthetic_report_envelopes':True,'physical_android_test':False,'quality_approved':False},indent=2))
+              print('PASS',len(checks),checks)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-android-report-verifier
+          path: evidence/
+          retention-days: 7
