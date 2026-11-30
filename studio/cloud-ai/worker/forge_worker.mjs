@@ -621,6 +621,116 @@ async function accountView(request, env, fetcher) {
   return {user_id:user.id,generation_enabled:row?.generation_enabled===true,daily_limit:row?.daily_limit??null,generation_api_ready:env.FORGE_ACCOUNT_JOBS === '1' && (env.COORDINATED === true || !!env.COORDINATOR)};
 }
 
+
+// Isolated account preview: cookies cannot be read by browser JS and are not
+// sent to the generation API. Account admission stays disabled until live QA.
+const ACCESS_COOKIE='__Secure-forge-access', REFRESH_COOKIE='__Secure-forge-refresh';
+const SESSION_PATH='/v1/session';
+const COOKIE_TOKEN=/^[A-Za-z0-9._~-]+$/;
+function sessionCookies(request){
+  const result={};
+  for(const pair of (request.headers.get('Cookie')||'').split(';')){
+    const i=pair.indexOf('=');
+    if(i<0)continue;
+    const name=pair.slice(0,i).trim(),value=pair.slice(i+1).trim();
+    if(name!==ACCESS_COOKIE&&name!==REFRESH_COOKIE)continue;
+    if(Object.hasOwn(result,name))throw new HttpError(400,'Oturum çerezi geçersiz');
+    if(value.length<=3500&&COOKIE_TOKEN.test(value))result[name]=value;
+  }
+  return result;
+}
+function sessionReply(status,body,headers,cookies=[]){
+  const response=json(status,body,headers);
+  for(const [name,value,age] of cookies)response.headers.append('Set-Cookie',name+'='+value+'; Path='+SESSION_PATH+'; Secure; HttpOnly; SameSite=Strict; Max-Age='+age);
+  return response;
+}
+const clearSession=()=>[[ACCESS_COOKIE,'',0],[REFRESH_COOKIE,'',0]];
+async function supabaseSession(env,fetcher,path,body,token){
+  const key=String(env.SUPABASE_PUBLISHABLE_KEY||'');
+  if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))throw new HttpError(503,'Hesap bağlantısı hazır değil');
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),12000);
+  try{
+    const send=(...args)=>fetcher===globalThis.fetch?globalThis.fetch(...args):fetcher(...args);
+    const response=await send('https://josgrvtrlgkmxtnajqbh.supabase.co/auth/v1/'+path,{
+      method:'POST',redirect:'manual',signal:controller.signal,
+      headers:{apikey:key,Accept:'application/json','Content-Type':'application/json','Cache-Control':'no-store',...(token?{Authorization:'Bearer '+token}:{})},
+      ...(body?{body:JSON.stringify(body)}:{})
+    });
+    if(response.status===429)throw new HttpError(429,'Çok fazla giriş denemesi; daha sonra tekrar dene.');
+    if([400,401,403,422].includes(response.status))throw new HttpError(401,'Giriş veya oturum geçersiz.');
+    if(!response.ok)throw new HttpError(503,'Hesap hizmetine erişilemiyor.');
+    if(path.startsWith('logout'))return null;
+    const data=await response.json();
+    if(!data||typeof data.access_token!=='string'||data.access_token.length>3500||!/^[-\w]+\.[-\w]+\.[-\w]+$/.test(data.access_token)||
+       typeof data.refresh_token!=='string'||data.refresh_token.length>3500||!COOKIE_TOKEN.test(data.refresh_token)||
+       !Number.isFinite(data.expires_in)||data.expires_in<=0)throw new HttpError(503,'Oturum yanıtı doğrulanamadı.');
+    return data;
+  }catch(error){if(error instanceof HttpError)throw error;throw new HttpError(503,'Hesap hizmetine erişilemiyor.');}
+  finally{clearTimeout(timer);}
+}
+async function sessionAccount(request,env,fetcher,access){
+  const checked=new Request(request.url,{headers:{Authorization:'Bearer '+access}});
+  return await accountView(checked,env,fetcher);
+}
+async function accountSession(request,env,fetcher,headers){
+  const url=new URL(request.url), action=url.pathname.slice(SESSION_PATH.length+1);
+  if(request.method==='GET'&&action==='status'){
+    const cookies=sessionCookies(request), access=cookies[ACCESS_COOKIE];
+    if(!access)return sessionReply(200,{signed_in:false,can_refresh:!!cookies[REFRESH_COOKIE]},headers);
+    try{return sessionReply(200,{signed_in:true,account:await sessionAccount(request,env,fetcher,access)},headers);}
+    catch(error){if(error instanceof HttpError&&error.status===401)return sessionReply(200,{signed_in:false,can_refresh:!!cookies[REFRESH_COOKIE]},headers);throw error;}
+  }
+  if(request.method!=='POST'||!['login','refresh','logout'].includes(action))throw new HttpError(404,'Bulunamadı');
+  // A same-origin POST is mandatory, even if another site is allowed to call
+  // the old Bearer API. No GET mutation, no cross-site cookie session changes.
+  if(request.headers.get('Origin')!==url.origin||!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type')||''))throw new HttpError(403,'Oturum isteğine izin yok');
+  const cookies=sessionCookies(request);
+  if(action==='logout'){
+    let access=cookies[ACCESS_COOKIE];
+    try{
+      if(cookies[REFRESH_COOKIE]){
+        const refreshed=await supabaseSession(env,fetcher,'token?grant_type=refresh_token',{refresh_token:cookies[REFRESH_COOKIE]});
+        access=refreshed.access_token;
+      }
+      if(access)await supabaseSession(env,fetcher,'logout?scope=local',null,access);
+      return sessionReply(200,{signed_in:false,revoked:true},headers,clearSession());
+    }catch{return sessionReply(200,{signed_in:false,revoked:false},headers,clearSession());}
+  }
+  let body, path;
+  if(action==='login'){
+    // Limit the body before decoding; passwords never appear in responses or logs.
+    const reader=request.body?.getReader();
+    if(!reader)throw new HttpError(400,'Giriş bilgisi gerekli');
+    const chunks=[];let bytes=0;
+    while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>4096){await reader.cancel();throw new HttpError(413,'Giriş bilgisi çok uzun');}chunks.push(value);}
+    const all=new Uint8Array(bytes);let offset=0;for(const chunk of chunks){all.set(chunk,offset);offset+=chunk.length;}
+    try{body=JSON.parse(new TextDecoder().decode(all));}catch{throw new HttpError(400,'Giriş bilgisi geçersiz');}
+    if(typeof body?.email!=='string'||body.email.length>254||!body.email.includes('@')||typeof body.password!=='string'||!body.password||body.password.length>1024)throw new HttpError(400,'E-posta ve parola gerekli');
+    body={email:body.email.trim(),password:body.password};
+    path='token?grant_type=password';
+  }else{
+    if(!cookies[REFRESH_COOKIE])return sessionReply(200,{signed_in:false,can_refresh:false},headers,clearSession());
+    body={refresh_token:cookies[REFRESH_COOKIE]};path='token?grant_type=refresh_token';
+  }
+  try{
+    const tokens=await supabaseSession(env,fetcher,path,body);
+    const account=await sessionAccount(request,env,fetcher,tokens.access_token);
+    return sessionReply(200,{signed_in:true,account},headers,[[ACCESS_COOKIE,tokens.access_token,Math.max(1,Math.min(3600,Math.floor(tokens.expires_in)))],[REFRESH_COOKIE,tokens.refresh_token,604800]]);
+  }catch(error){
+    if(action==='refresh'&&error instanceof HttpError&&error.status===401)return sessionReply(200,{signed_in:false,can_refresh:false},headers,clearSession());
+    throw error;
+  }
+}
+function accountPage(){
+  const nonce=crypto.randomUUID().replaceAll('-','');
+  const page='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Forge Studio · Hesap</title><style nonce="'+nonce+'">'+
+    'html{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#16191e;color:#eef0f2;font:15px system-ui;display:grid;place-items:center;min-height:100dvh;padding:16px}main{width:min(100%,420px);border:1px solid #505864;background:#222832;border-radius:12px;padding:20px}h1{font-size:21px;margin:0 0 8px}p{color:#bfc8d4;line-height:1.5}label{display:block;margin:12px 0 5px}input,button{width:100%;min-height:44px;padding:10px;border:1px solid #657080;border-radius:7px;background:#171b22;color:inherit;font:inherit}button{margin-top:12px;color:#f1d4a5;border-color:#8d7859}button:disabled{opacity:.5}a{color:#f1d4a5}#status{overflow-wrap:anywhere}small{color:#bfc8d4}[hidden]{display:none!important}'+
+    '</style></head><body><main><h1>Forge Studio</h1><p>Hesabınla giriş yap. Sunucu anahtarı burada istenmez.</p><p id="status" role="status" aria-live="polite">Oturum kontrol ediliyor…</p><form id="login"><label for="email">E-posta</label><input id="email" type="email" autocomplete="username" required maxlength="254"><label for="password">Parola</label><input id="password" type="password" autocomplete="current-password" required maxlength="1024"><button id="submit" type="submit">Giriş yap</button></form><button id="logout" hidden>Çıkış yap</button><p><small>Hesap önizlemesi. Google girişi ve hesapla üretim henüz açık değil.</small></p><a href="/">Editöre dön</a></main><script nonce="'+nonce+'">'+
+    "const el=id=>document.getElementById(id);let busy=false;async function call(action,body){const post=body!==undefined;const r=await fetch('/v1/session/'+action,{method:post?'POST':'GET',credentials:'same-origin',cache:'no-store',redirect:'error',...(post?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw Error(d.error||'Bağlantı hatası');return d;}function render(d){el('login').hidden=d.signed_in;el('logout').hidden=!d.signed_in;el('status').textContent=d.signed_in?'Oturum açık. '+(d.account.generation_api_ready&&d.account.generation_enabled?'Üretim izni var.':'Hesapla üretim henüz kapalı.'):'Giriş yapabilirsin.';}async function run(fn){if(busy)return;busy=true;el('submit').disabled=true;el('logout').disabled=true;try{await fn();}catch(e){el('status').textContent=e.message||'İşlem başarısız.';}finally{busy=false;el('submit').disabled=false;el('logout').disabled=false;}}async function restore(){let d=await call('status');if(!d.signed_in&&d.can_refresh){const refresh=async()=>{const latest=await call('status');return latest.signed_in?latest:await call('refresh',{});};d=navigator.locks?await navigator.locks.request('forge-session-refresh',refresh):await refresh();}render(d);}el('login').addEventListener('submit',e=>{e.preventDefault();run(async()=>{const password=el('password').value;el('password').value='';render(await call('login',{email:el('email').value,password}));});});el('logout').onclick=()=>run(async()=>{const d=await call('logout',{});render(d);if(!d.revoked)el('status').textContent='Bu tarayıcıdan çıkıldı. Sunucu oturumu iptal edilemedi.';});run(restore);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')run(restore);});"+
+    '</script></body></html>';
+  return new Response(page,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"}});
+}
+
 const worker = {
   async fetch(request, env, ctx, fetcher = fetch) {
     let headers = {};
@@ -631,10 +741,12 @@ const worker = {
       if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers});
       if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) return await editorPage(env);
       if (request.method === 'GET' && url.pathname === '/v1/account') {
-        headers['X-Forge-Account-Revision']='account-auth-v3';
+        headers['X-Forge-Account-Revision']='account-session-v1';
         return json(200, await accountView(request, env, fetcher), headers);
       }
-      if (request.method === 'GET' && url.pathname === '/v1/account-version') return json(200,{revision:'account-auth-v3'},headers);
+      if (request.method === 'GET' && url.pathname === '/hesap') return accountPage();
+      if (url.pathname.startsWith(SESSION_PATH+'/')) return await accountSession(request,env,fetcher,headers);
+      if (request.method === 'GET' && url.pathname === '/v1/account-version') return json(200,{revision:'account-session-v1'},headers);
       if (!KEY_FORMAT.test(String(env.FORGE_ACCESS_TOKEN || ''))) {
         throw new HttpError(503, 'Sunucu erişim anahtarı geçersiz biçimde (32-256 ASCII harf/rakam gerekli); yönetici yenilemeli');
       }

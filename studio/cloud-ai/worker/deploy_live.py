@@ -258,7 +258,7 @@ def main():
     for _ in range(30):
         version_status, version_body = http(url, "/v1/account-version?probe=" + uuid.uuid4().hex)
         try:
-            version_ready = version_status == 200 and json.loads(version_body).get("revision") == "account-auth-v3"
+            version_ready = version_status == 200 and json.loads(version_body).get("revision") == "account-session-v1"
         except (ValueError, AttributeError):
             version_ready = False
         if version_ready:
@@ -275,6 +275,9 @@ def main():
             say("ACCOUNT_DIAGNOSTIC non_json")
     checks = [
         check("account_revision_ready", version_ready, True),
+        check("account_page_200", http(url, "/hesap")[0], 200),
+        check("account_cookie_status_200", worker_json(http(url, "/v1/session/status")), (200, True)),
+        check("cross_origin_session_denied", http(url, "/v1/session/login", method="POST", data=b"{}", headers={"Content-Type":"application/json","Origin":"https://evil.example"})[0], 403),
         check("https_unauthenticated_health_401", worker_json(http(url, "/v1/health")), (401, True)),
         check("account_missing_jwt_401", worker_json(http(url, "/v1/account")), (401, True)),
         check("account_invalid_jwt_401", worker_json(account_invalid), (401, True)),

@@ -609,3 +609,40 @@ await test('Supabase native fetch receiver and safe diagnostic stages',async()=>
     assert.equal((await red.json()).error,'Hesap hizmetine erişilemiyor (HTTP 302)');
   }finally{globalThis.fetch=original}
 });
+
+await test('Account preview: HttpOnly session, refresh, logout, CSRF and no generation access',async()=>{
+  const id='12345678-1234-1234-1234-123456789abc',jwt='aaa.bbb.ccc',refresh='opaque-refresh';
+  const env={...environment(),SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture'};
+  let n=0;
+  const fake={fetch:async(url,init)=>{
+    n++;assert.equal(new URL(url).hostname,'josgrvtrlgkmxtnajqbh.supabase.co');assert.equal(init.redirect,'manual');
+    if(url.includes('/token?grant_type=')){
+      const body=JSON.parse(init.body);
+      if(url.endsWith('password')){assert.equal(body.email,'test@example.invalid');assert.equal(body.password,'test-password');}
+      else assert.equal(body.refresh_token,refresh);
+      return new Response(JSON.stringify({access_token:jwt,refresh_token:refresh,expires_in:3600}));
+    }
+    if(url.includes('/logout?scope=local')){assert.equal(init.headers.Authorization,'Bearer '+jwt);return new Response(null,{status:204});}
+    if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id,role:'authenticated',is_anonymous:false}));
+    return new Response(JSON.stringify([{user_id:id,generation_enabled:true,daily_limit:1}]));
+  }};
+  const cookie='__Secure-forge-access='+jwt+'; __Secure-forge-refresh='+refresh;
+  const req=(method,action,body,extra={})=>worker.fetch(new Request('https://worker.example'+action,{method,body:body===undefined?undefined:JSON.stringify(body),headers:{...(method==='POST'?{Origin:'https://worker.example','Content-Type':'application/json'}:{}),...extra}}),env,{},fake.fetch);
+  const page=await req('GET','/hesap');assert.equal(page.status,200);assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.match(await page.text(),/E-posta/);
+  assert.deepEqual(await (await req('GET','/v1/session/status')).json(),{signed_in:false,can_refresh:false});
+  assert.equal((await req('POST','/v1/session/login',{},{Origin:'https://evil.example'})).status,403);
+  assert.equal((await req('POST','/v1/session/login',{},{Origin:''})).status,403);
+  assert.equal(n,0);
+  const login=await req('POST','/v1/session/login',{email:'test@example.invalid',password:'test-password'});
+  assert.equal(login.status,200);
+  const result=await login.text();assert.ok(!result.includes(jwt)&&!result.includes(refresh)&&!result.includes('test-password'));
+  assert.equal(JSON.parse(result).account.generation_api_ready,false);
+  const set=login.headers.getSetCookie();assert.equal(set.length,2);assert.ok(set.every(s=>s.includes('HttpOnly')&&s.includes('Secure')&&s.includes('SameSite=Strict')&&s.includes('Path=/v1/session')));
+  assert.equal((await req('GET','/v1/session/status',undefined,{Cookie:cookie})).status,200);
+  assert.deepEqual(await (await req('GET','/v1/session/status',undefined,{Cookie:'__Secure-forge-refresh='+refresh})).json(),{signed_in:false,can_refresh:true});
+  assert.equal((await req('POST','/v1/session/refresh',{},{Cookie:'__Secure-forge-refresh='+refresh})).headers.getSetCookie().length,2);
+  assert.equal((await req('GET','/v1/jobs/'+'0'.repeat(64),undefined,{Cookie:cookie})).status,401);
+  const logout=await req('POST','/v1/session/logout',{},{Cookie:cookie});assert.equal(logout.status,200);assert.equal((await logout.json()).revoked,true);
+  assert.ok(logout.headers.getSetCookie().every(s=>s.includes('Max-Age=0')));
+  assert.equal(env.JOBS.map.size,0);
+});
