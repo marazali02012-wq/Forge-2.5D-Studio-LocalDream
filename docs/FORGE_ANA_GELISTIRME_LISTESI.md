@@ -370,3 +370,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: kalite teşhis CI 6/6 başarılı; Taubin/Laplacian 48 filtre çalıştırması, görsel inceleme, genel üretime ALINMADI. 512 giriş doluluk hatası adayı için legacy/fit85 gerçek 8 GLB CI eklendi, varsayılan korunuyor.
 
 30 Kasım: 24 gerçek maske/96 bbox ölçümü, mevcut alfa crop 13 korundu, 26/64/128 elendi. ISNet vs U2NetP 6 nesne/2 fon/2 tekrar, 48 gerçek çıkarım CI eklendi; kabul bekliyor.
+
+30 Kasım: fit85 framing 8/8 gerçek GLB, 7 açı, chair mask IoU .7883→.8191/flamingo .4063→.6627; flamingo bileşen6→8. Detay profilinde ALINDI, standart legacy korunur. Genel kalite ve entegrasyon regresyonu açık.

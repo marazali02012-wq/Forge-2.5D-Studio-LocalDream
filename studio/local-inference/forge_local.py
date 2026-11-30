@@ -54,7 +54,7 @@ def generate(source,mask,out,weights,detail,offline=False):
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         work=Path(tmp)/'result'
-        cmd=[sys.executable,HERE/'probe_full_int8.py','--image',source,'--mask',mask,'--out',work,'--weights',weights,'--threads',2,'--batch',8192,'--resolution',128 if detail else 96,'--threshold',20 if detail else 25]
+        cmd=[sys.executable,HERE/'probe_full_int8.py','--image',source,'--mask',mask,'--out',work,'--weights',weights,'--threads',2,'--batch',8192,'--resolution',128 if detail else 96,'--threshold',20 if detail else 25,'--fill-mode','fit85' if detail else 'legacy']
         if offline:cmd.append('--offline')
         run(cmd)
         raw=work/'raw.glb';(work/'model.glb').rename(raw)
