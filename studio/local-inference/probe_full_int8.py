@@ -50,12 +50,13 @@ def main():
     p.add_argument("--mask",type=Path,help="Real predicted RGBA, same source; must retain meaningful transparency")
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--weights",type=Path,required=True)
-    p.add_argument("--resolution",type=int,default=96,choices=[64,96,128])
+    p.add_argument("--resolution",type=int,default=96,choices=[64,96,128,192])
     p.add_argument("--threads",type=int,default=2,choices=[1,2,4])
     p.add_argument("--batch",type=int,default=4096,choices=[2048,4096,8192,16384])
     p.add_argument("--threshold",type=float,default=25.0,choices=[15.0,20.0,25.0])
     p.add_argument("--offline",action="store_true",help="Do not contact network; require verified cached weights")
     p.add_argument("--fill-mode",choices=["legacy","fit85"],default="legacy")
+    p.add_argument("--field-close",type=int,choices=[0,1],default=0,help="Experimental 3x3x3 density closing; default disabled")
     a=p.parse_args()
     a.out.mkdir(parents=True,exist_ok=True);a.weights.mkdir(parents=True,exist_ok=True)
     started=time.monotonic()
@@ -110,6 +111,17 @@ def main():
         points=np.stack([axis[k//(n*n)],axis[(k//n)%n],axis[k%n]],axis=1)
         field[offset:offset+len(k)]=query(points)[:,0]-a.threshold
     density_seconds=time.monotonic()-t
+    field_changed=0;field_close_seconds=0.0
+    if a.field_close:
+        from scipy.ndimage import grey_closing
+        tclose=time.monotonic()
+        grid=field.reshape(n,n,n)
+        closed=grey_closing(grid,size=(3,3,3),mode="nearest")
+        if not np.isfinite(closed).all():raise ValueError("invalid closed density")
+        field_changed=int(np.count_nonzero((closed>=0)!=(grid>=0)))
+        # Do not let a filter create a surface touching the extraction boundary.
+        if any(np.any(np.take(closed,i,axis=ax)>=0) for ax in range(3) for i in (0,-1)):raise ValueError("closing crosses extraction boundary")
+        field=closed.ravel();field_close_seconds=time.monotonic()-tclose
     if not (field.min()<0<field.max()):raise ValueError("no real iso surface")
     spacing=1.74/(n-1)
     t=time.monotonic()
@@ -126,7 +138,7 @@ def main():
     mesh.export(a.out/"model.glb")
     model=trimesh.load(a.out/"model.glb",force="mesh",process=False)
     if len(model.faces)==0 or len(model.vertices)==0 or not np.isfinite(model.vertices).all():raise ValueError("GLB reimport failed")
-    report={"revision":rev,"offline":a.offline,"weights":records,"source_sha256":hashlib.sha256(a.image.read_bytes()).hexdigest(),"mask_sha256":hashlib.sha256(a.mask.read_bytes()).hexdigest() if a.mask else None,"resolution":n,"fill_mode":a.fill_mode,"cropped_size":cropped_size,"framed_size":framed_size,"density_threshold":a.threshold,"threads":a.threads,"batch":batch,"encoder_seconds":encode_seconds,"density_seconds":density_seconds,"mesh_and_color_seconds":time.monotonic()-t,"end_to_end_seconds_excluding_download":time.monotonic()-downloaded,"peak_rss_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,"vertices":len(model.vertices),"triangles":len(model.faces),"watertight":bool(model.is_watertight),"glb_bytes":(a.out/"model.glb").stat().st_size,"actual_image_to_3d":True,"physical_android":False,"quality_approved":False}
+    report={"revision":rev,"offline":a.offline,"weights":records,"source_sha256":hashlib.sha256(a.image.read_bytes()).hexdigest(),"mask_sha256":hashlib.sha256(a.mask.read_bytes()).hexdigest() if a.mask else None,"resolution":n,"field_close":a.field_close,"field_changed_voxels":field_changed,"field_close_seconds":field_close_seconds,"fill_mode":a.fill_mode,"cropped_size":cropped_size,"framed_size":framed_size,"density_threshold":a.threshold,"threads":a.threads,"batch":batch,"encoder_seconds":encode_seconds,"density_seconds":density_seconds,"mesh_and_color_seconds":time.monotonic()-t,"end_to_end_seconds_excluding_download":time.monotonic()-downloaded,"peak_rss_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,"vertices":len(model.vertices),"triangles":len(model.faces),"watertight":bool(model.is_watertight),"glb_bytes":(a.out/"model.glb").stat().st_size,"actual_image_to_3d":True,"physical_android":False,"quality_approved":False}
     (a.out/"full-report.json").write_text(json.dumps(report,indent=2))
     print(json.dumps(report),flush=True)
 if __name__=="__main__":main()

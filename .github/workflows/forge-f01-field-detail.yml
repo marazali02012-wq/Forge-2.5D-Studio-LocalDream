@@ -1,0 +1,57 @@
+name: Forge F01 density resolution and conservative field closing A-B
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-field-detail.yml','studio/local-inference/compare_field_detail.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  detail:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Pinned CPU runtime
+        run: |
+          mkdir -p field-ab /tmp/forge-examples
+          lscpu > field-ab/cpu.txt
+          python3 -m venv /tmp/forge-field
+          /tmp/forge-field/bin/pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
+          /tmp/forge-field/bin/pip freeze > field-ab/runtime.txt
+          npm install --no-save --ignore-scripts @huggingface/transformers@4.3.2 sharp@0.34.5 playwright@1.56.1 three@0.170.0 gltf-validator@2.0.0-dev.3.10
+          npx playwright install --with-deps chromium
+      - name: Actual quality masks and repeated real 3D field extraction
+        run: |
+          p=/tmp/forge-field/bin/python
+          for obj in chair flamingo horse robot police_woman; do
+            curl --fail --location --max-time 60 -o "/tmp/forge-examples/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+          done
+          "$p" studio/local-inference/compare_portable_cutout.py prepare field-ab/fixtures --sources /tmp/forge-examples/*.png
+          for obj in chair flamingo; do
+            dir="field-ab/fixtures/$obj-gradient"
+            "$p" studio/local-inference/forge_local.py cutout "$dir/input.png" "$dir/quality.png" --engine quality --weights /tmp/forge-weights
+            rows=()
+            for rep in 1 2; do
+              for config in 128-0 192-0 192-1; do
+                res="${config%-*}"
+                close="${config#*-}"
+                out="field-ab/$obj/$config-r$rep"
+                "$p" studio/local-inference/probe_full_int8.py --image "$dir/input.png" --mask "$dir/quality.png" --out "$out" --weights /tmp/forge-weights --threads 2 --batch 8192 --resolution "$res" --threshold 20 --fill-mode fit85 --field-close "$close"
+                mv "$out/model.glb" "$out/raw.glb"
+                "$p" studio/cloud-ai/forge_orient.py "$out/raw.glb" "$dir/quality.png" "$out/model.glb" > "$out/orientation.json"
+                node -e "const fs=require('fs');const p=process.argv[1];require('gltf-validator').validateBytes(new Uint8Array(fs.readFileSync(p+'/model.glb'))).then(r=>{fs.writeFileSync(p+'/validator.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1}).catch(e=>{console.error(e);process.exitCode=1})" "$out"
+                rows+=("$config-r$rep|$out/source.png|$out/model.glb")
+              done
+            done
+            FORGE_VIEW_TOP=1 FORGE_VIEW_BOTTOM=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three "field-ab/$obj/views.png" "${rows[@]}"
+          done
+          "$p" studio/local-inference/compare_field_detail.py field-ab
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-field-detail
+          path: field-ab/
+          retention-days: 14
