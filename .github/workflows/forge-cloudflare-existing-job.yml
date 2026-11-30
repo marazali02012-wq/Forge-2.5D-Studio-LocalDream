@@ -1,0 +1,107 @@
+name: Forge existing Saint George job (GET only)
+on:
+  push:
+    branches: [forge-cloudflare-connection-lab]
+    paths: ['.github/workflows/forge-cloudflare-existing-job.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-cloudflare-live-job
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    environment: forge-kaggle
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read existing job and download only if ready (no POST)
+        env:
+          ACCESS: ${{ secrets.FORGE_ACCESS_TOKEN }}
+          URL: https://forge-f01-proxy.forge-8ebdafe353b8.workers.dev
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, struct
+          from pathlib import Path
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          access = os.environ['ACCESS'].strip()
+          assert access, 'Missing access credential'
+          url = os.environ['URL']
+          job_id = '67c00bbc60d29075b5bca645aed9b7cbeef157a977f23a84062c9a3369068fd6'
+          source = Path('verification/f01/live/saint_george_met_cc0.jpg')
+          assert hashlib.sha256(source.read_bytes()).hexdigest() == job_id
+          out = Path('existing-job')
+          out.mkdir(exist_ok=True)
+          opener = build_opener(NoRedirect())
+          headers = {'Authorization': 'Bearer ' + access, 'User-Agent': 'ForgeLiveJob/1.0'}
+          def get(path, limit):
+              with opener.open(Request(url + path, headers=headers, method='GET'), timeout=90) as r:
+                  data = r.read(limit+1)
+                  assert r.status == 200 and len(data) <= limit, 'Invalid response'
+                  return data, r.headers.get('Content-Type', '').split(';')[0]
+          raw, _ = get('/v1/jobs/' + job_id, 262144)
+          job = json.loads(raw)
+          assert job.get('id') == job_id, 'Wrong job'
+          state = job.get('state')
+          report = {'id': job_id, 'state': state, 'method': 'GET', 'new_submission': False}
+          (out/'report.json').write_text(json.dumps(report, indent=2))
+          print(json.dumps(report))
+          if state == 'ready':
+              data, mime = get('/v1/jobs/' + job_id + '/model', 8000000)
+              sha = hashlib.sha256(data).hexdigest()
+              assert mime == 'model/gltf-binary' and len(data) >= 28
+              assert struct.unpack_from('<4sII', data) == (b'glTF', 2, len(data))
+              assert sha == (job.get('model') or {}).get('sha256'), 'Worker SHA mismatch'
+              (out/'original.glb').write_bytes(data)
+              report.update(model_sha256=sha, model_bytes=len(data))
+              (out/'report.json').write_text(json.dumps(report, indent=2))
+          elif state in ('error', 'rejected'):
+              raise SystemExit('Existing job ended without model')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: hashFiles('existing-job/original.glb') != ''
+        with:
+          ref: 9e243a959e702ea7afd9bdc06f9f02101e804833
+          path: qa-src
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: hashFiles('existing-job/original.glb') != ''
+        with:
+          node-version: '22'
+      - name: Validate migration, views and editor round-trip
+        if: hashFiles('existing-job/original.glb') != ''
+        working-directory: qa-src
+        run: |
+          python3 -m venv /tmp/forge-qa && . /tmp/forge-qa/bin/activate
+          pip install -q Pillow==11.3.0 numpy==2.2.6 scipy==1.15.3
+          python - <<'PY'
+          import sys, hashlib, json
+          from pathlib import Path
+          sys.path.insert(0,'studio/cloud-ai')
+          from texture_neutral import neutralize
+          out = Path('../existing-job')
+          original = (out/'original.glb').read_bytes()
+          corrected = neutralize(original)
+          assert len(corrected) <= 8000000
+          (out/'model.glb').write_bytes(corrected)
+          (out/'texture_migration.json').write_text(json.dumps({'changed': original != corrected, 'sha256': hashlib.sha256(corrected).hexdigest()}))
+          PY
+          npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10 three@0.170.0
+          npx playwright install --with-deps chromium
+          node verification/f01/khronos_check.mjs ../existing-job/model.glb | tee ../existing-job/khronos.json
+          FORGE_VIEW_TOP=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three ../existing-job/views.png "Saint George|../verification/f01/live/saint_george_met_cc0.jpg|../existing-job/model.glb"
+          node studio/cloud-ai/ai_import_patch.mjs && node studio/cloud-ai/connected_patch.mjs
+          FORGE_QA_PYTHON=python node verification/f01/kaggle_editor_qa.mjs ../existing-job/model.glb ../existing-job/editor | tail -1 > ../existing-job/editor_import.json
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-existing-saint-george
+          path: existing-job/
+          retention-days: 30
