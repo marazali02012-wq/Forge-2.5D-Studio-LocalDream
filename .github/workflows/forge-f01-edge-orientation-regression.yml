@@ -1,0 +1,72 @@
+name: Forge F01 persistent edge orientation regression
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-edge-orientation-regression.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-six-object-quality-ceiling
+          run-id: 46487879664
+          github-token: ${{ github.token }}
+          path: fixtures
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-local-full-int8
+          run-id: 46353714004
+          github-token: ${{ github.token }}
+          path: holdout1
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-local-full-int8
+          run-id: 46353047162
+          github-token: ${{ github.token }}
+          path: holdout2
+      - name: Check actual model decisions, nonmutation and visual evidence
+        run: |
+          python3 -m venv /tmp/forge-edge
+          /tmp/forge-edge/bin/pip install numpy==1.26.4 scipy==1.15.3 trimesh==4.7.4 Pillow==11.3.0 numba==0.61.2
+          mkdir -p evidence
+          /tmp/forge-edge/bin/python - <<'PY'
+          import sys,json,hashlib
+          from pathlib import Path
+          from PIL import Image
+          sys.path.insert(0,'studio/local-inference')
+          from orientation_edge_review import compare
+          rows=[]
+          cases=[(d.name,d/'model.glb',d/'input-rgba.png') for d in sorted(Path('fixtures').iterdir()) if d.is_dir()]
+          assert len(cases)==12
+          cases.extend([('saint-george-1',Path('holdout1/model.glb'),Path('holdout1/cutout.png')),('saint-george-2',Path('holdout2/model.glb'),Path('holdout2/refined.png'))])
+          expected={'chair-predicted','chair-reference','police_woman-predicted','police_woman-reference'}
+          for name,model,image in cases:
+              old=hashlib.sha256(model.read_bytes()).hexdigest()
+              r,im=compare(model,image)
+              assert hashlib.sha256(model.read_bytes()).hexdigest()==old
+              assert r['geometry_changed'] is False and r['quality_approved'] is False
+              assert r['candidate_flip']==(name in expected),(name,r)
+              im.save(Path('evidence')/(name+'.png'))
+              rows.append({'case':name,'unchanged_model_sha256':old,**r})
+          for name,alpha in [('empty',0),('opaque',255)]:
+              p=Path('/tmp/forge-edge')/(name+'.png');Image.new('RGBA',(192,192),(30,30,30,alpha)).save(p)
+              try:compare(cases[0][1],p)
+              except ValueError:pass
+              else:raise AssertionError('invalid alpha accepted')
+          Path('evidence/report.json').write_text(json.dumps({'cases':rows,'invalid_alpha_rejected':2,'quality_approved':False},indent=2))
+          print(json.dumps({'cases':len(rows),'flips':sum(r['candidate_flip'] for r in rows),'invalid_alpha_rejected':2}),flush=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-edge-orientation-regression
+          path: evidence/
+          retention-days: 7
