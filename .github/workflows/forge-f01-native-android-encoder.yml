@@ -1,0 +1,203 @@
+name: Forge F01 isolated native Android encoder build
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-native-android-encoder.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-browser-encoder-evidence
+          run-id: 46470854717
+          github-token: ${{ github.token }}
+          path: prior-encoder
+      - name: Create isolated native Android lab
+        run: |
+          mkdir -p /tmp/forge-native/app/src/main/java/forge/f01/nativeqa /tmp/forge-native/app/src/main/assets evidence
+          cat > /tmp/forge-native/settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'ForgeNativeEncoderQA'
+          include ':app'
+          EOF
+          cat > /tmp/forge-native/app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+            namespace 'forge.f01.nativeqa'
+            compileSdk 35
+            defaultConfig {
+              applicationId 'forge.f01.nativeqa'
+              minSdk 26
+              targetSdk 35
+              versionCode 1
+              versionName '0.1-lab'
+              ndk { abiFilters 'arm64-v8a' }
+            }
+          }
+          dependencies { implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0' }
+          EOF
+          cat > /tmp/forge-native/app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="Forge Native QA" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > /tmp/forge-native/app/src/main/java/forge/f01/nativeqa/MainActivity.java <<'EOF'
+          package forge.f01.nativeqa;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.widget.*;
+          import android.view.View;
+          import ai.onnxruntime.*;
+          import java.io.*;
+          import java.nio.*;
+          import java.security.MessageDigest;
+          import java.util.*;
+          import java.util.zip.*;
+          import org.json.*;
+          
+          public class MainActivity extends Activity {
+            static final String SHA="0439dd35121fde195e73f93b0d81113be67ef9c1caa1db6498ae6c16e12fe089";
+            static final long SIZE=436065556L;
+            TextView status;
+            Button select,save;
+            File result;
+            boolean busy=false;
+            @Override public void onCreate(Bundle b){
+              super.onCreate(b);
+              ScrollView scroll=new ScrollView(this);
+              LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);layout.setPadding(24,24,24,24);
+              status=new TextView(this);status.setTextSize(16);
+              status.setText("Forge F01 • Android yerel encoder testi\n436 MB doğrulanmış ONNX modeli seç. Yalnız iki açık örnek çalıştırılır. İnternet kullanılmaz. Tam 3D üretim değildir.");
+              select=new Button(this);select.setText("ONNX modelini seç ve test et");
+              save=new Button(this);save.setText("Test raporunu kaydet");save.setEnabled(false);
+              layout.addView(status);layout.addView(select);layout.addView(save);scroll.addView(layout);setContentView(scroll);
+              select.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,1);});
+              save.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/zip");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"forge-native-encoder-report.zip");startActivityForResult(i,2);});
+            }
+            void msg(String s){runOnUiThread(()->status.setText(s));}
+            @Override protected void onActivityResult(int request,int code,Intent data){
+              super.onActivityResult(request,code,data);
+              if(code!=RESULT_OK||data==null||data.getData()==null)return;
+              Uri uri=data.getData();
+              if(request==1&&!busy){busy=true;select.setEnabled(false);save.setEnabled(false);new Thread(()->test(uri)).start();}
+              if(request==2&&result!=null){try(InputStream in=new FileInputStream(result);OutputStream out=getContentResolver().openOutputStream(uri)){byte[] buf=new byte[65536];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);Toast.makeText(this,"Rapor kaydedildi",Toast.LENGTH_SHORT).show();}catch(Exception e){msg("Rapor kayıt hatası: "+e.getMessage());}}
+            }
+            byte[] asset(String name,int count)throws Exception{
+              byte[] b=new byte[count];try(DataInputStream in=new DataInputStream(getAssets().open(name))){in.readFully(b);if(in.read()!=-1)throw new IOException("Fixture size");}return b;
+            }
+            static String hex(byte[] b){StringBuilder s=new StringBuilder();for(byte x:b)s.append(String.format(Locale.ROOT,"%02x",x&255));return s.toString();}
+            static void put(ZipOutputStream z,String name,byte[] b)throws Exception{z.putNextEntry(new ZipEntry(name));z.write(b);z.closeEntry();}
+            void test(Uri uri){
+              File weight=new File(getCacheDir(),"encoder.onnx");
+              File partial=new File(getCacheDir(),"report.part");
+              try{
+                if(getCacheDir().getUsableSpace()<SIZE+128000000L)throw new IOException("Yetersiz boş depolama");
+                msg("Model bütünlüğü kontrol ediliyor...");
+                MessageDigest md=MessageDigest.getInstance("SHA-256");long count=0;
+                try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(weight)){byte[] buf=new byte[1048576];int n;while((n=in.read(buf))!=-1){count+=n;if(count>SIZE)throw new IOException("Yanlış model boyutu");md.update(buf,0,n);out.write(buf,0,n);}}
+                if(count!=SIZE||!hex(md.digest()).equals(SHA))throw new IOException("Model SHA-256 eşleşmiyor");
+                JSONObject report=new JSONObject();report.put("runtime","onnxruntime-android 1.22.0 CPU");report.put("abi",android.os.Build.SUPPORTED_ABIS[0]);report.put("sdk",android.os.Build.VERSION.SDK_INT);report.put("actualFull3D",false);report.put("productionApproved",false);report.put("weightSha256",SHA);
+                JSONArray cases=new JSONArray();
+                OrtEnvironment env=OrtEnvironment.getEnvironment();
+                long start=System.nanoTime();
+                try(OrtSession.SessionOptions opts=new OrtSession.SessionOptions()){
+                  opts.setIntraOpNumThreads(2);opts.setInterOpNumThreads(1);
+                  try(OrtSession session=env.createSession(weight.getAbsolutePath(),opts);ZipOutputStream zip=new ZipOutputStream(new FileOutputStream(partial))){
+                    report.put("sessionLoadMs",(System.nanoTime()-start)/1e6);
+                    String key=session.getInputNames().iterator().next();
+                    for(String name:new String[]{"chair","flamingo"}){
+                      msg("Yerel CPU: "+name+" çalışıyor...");
+                      byte[] xb=asset(name+"-input.bin",3*512*512*4);
+                      FloatBuffer x=ByteBuffer.wrap(xb).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
+                      FloatBuffer ref=ByteBuffer.wrap(asset(name+"-native.bin",491520*4)).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
+                      long t=System.nanoTime();
+                      try(OnnxTensor input=OnnxTensor.createTensor(env,x,new long[]{1,3,512,512});OrtSession.Result out=session.run(Collections.singletonMap(key,input))){
+                        double ms=(System.nanoTime()-t)/1e6;
+                        OnnxTensor y=(OnnxTensor)out.get(0);
+                        if(!Arrays.equals(y.getInfo().getShape(),new long[]{1,3,40,64,64}))throw new IOException("Encoder shape mismatch");
+                        FloatBuffer v=y.getFloatBuffer();if(v.remaining()!=491520)throw new IOException("Encoder size mismatch");
+                        ByteBuffer raw=ByteBuffer.allocate(491520*4).order(ByteOrder.LITTLE_ENDIAN);
+                        double err=0,norm=0;
+                        while(v.hasRemaining()){float a=v.get(),b=ref.get();if(!Float.isFinite(a)||!Float.isFinite(b))throw new IOException("Nonfinite tensor");double d=(double)a-b;err+=d*d;norm+=(double)b*b;raw.putFloat(a);}
+                        JSONObject row=new JSONObject();row.put("object",name);row.put("ms",ms);row.put("relativeL2",Math.sqrt(err/norm));row.put("pssKiB",android.os.Debug.getPss());cases.put(row);put(zip,name+"-android.bin",raw.array());
+                      }
+                    }
+                    report.put("cases",cases);report.put("completed",true);put(zip,"report.json",report.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                  }
+                }
+                result=new File(getCacheDir(),"forge-native-encoder-report.zip");if(result.exists())result.delete();if(!partial.renameTo(result))throw new IOException("Report rename failed");
+                msg(report.toString(2));runOnUiThread(()->save.setEnabled(true));
+              }catch(Throwable e){partial.delete();msg("TEST BAŞARISIZ: "+e.getClass().getSimpleName()+": "+e.getMessage());}
+              finally{weight.delete();busy=false;runOnUiThread(()->select.setEnabled(true));}
+            }
+          }
+          EOF
+          python3 -m venv /tmp/forge-assets
+          /tmp/forge-assets/bin/pip install numpy==1.26.4 Pillow==11.3.0
+          /tmp/forge-assets/bin/python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          import numpy as np
+          from PIL import Image
+          source=Path('prior-encoder')
+          out=Path('/tmp/forge-native/app/src/main/assets')
+          for name,sha in {'chair':'2503c12a74419d91a4c6c9f1affc48fee6e2b8b9091956ca6211e91ada57b5bf','flamingo':'962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274'}.items():
+              assert hashlib.sha256((source/(name+'.png')).read_bytes()).hexdigest()==sha
+              im=Image.open(source/(name+'-input.png')).convert('RGB');assert im.size==(512,512)
+              x=np.ascontiguousarray(np.asarray(im,dtype=np.float32).transpose(2,0,1)[None]/255.0)
+              x.astype('<f4').tofile(out/(name+'-input.bin'))
+              y=np.fromfile(source/(name+'-native.bin'),dtype='<f4');assert len(y)==491520 and np.isfinite(y).all()
+              y.tofile(out/(name+'-native.bin'))
+          PY
+      - name: Build debug test APK using pinned Gradle
+        run: |
+          mkdir -p /tmp/forge-wrapper
+          cd /tmp/forge-wrapper
+          printf "rootProject.name = 'wrapper'\n" > settings.gradle
+          gradle wrapper --gradle-version 8.9
+          cp -a gradlew gradle /tmp/forge-native/
+          cd /tmp/forge-native
+          ./gradlew --no-daemon assembleDebug
+      - name: Verify APK packaging and absence of network permissions
+        run: |
+          cp /tmp/forge-native/app/build/outputs/apk/debug/app-debug.apk evidence/forge-native-encoder-qa.apk
+          python3 - <<'PY'
+          import zipfile,hashlib,json
+          from pathlib import Path
+          p=Path('evidence/forge-native-encoder-qa.apk')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              names=z.namelist()
+              assert 'lib/arm64-v8a/libonnxruntime.so' in names
+              assert 'lib/arm64-v8a/libonnxruntime4j_jni.so' in names
+              assert all('assets/'+n+'-'+k+'.bin' in names for n in ('chair','flamingo') for k in ('input','native'))
+              assert not any(n.endswith('.onnx') for n in names)
+          assert p.stat().st_size<=30*1024*1024
+          print(json.dumps({'apk_bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'physical_test':False,'full3d':False}))
+          PY
+          AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          "$AAPT" dump permissions evidence/forge-native-encoder-qa.apk | tee evidence/permissions.txt
+          if grep -q 'android.permission.INTERNET' evidence/permissions.txt; then exit 1; fi
+          cp /tmp/forge-native/app/src/main/java/forge/f01/nativeqa/MainActivity.java evidence/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-native-encoder-qa
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
