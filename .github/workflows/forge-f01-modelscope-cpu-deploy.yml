@@ -76,10 +76,12 @@ jobs:
           if normalized in {'running','deploying','building','starting','pending','queued'}:
               print('EXISTING_RUNTIME_NOT_RESTARTED')
               sys.exit(0)
-          if normalized not in {'not_deployed','undeployed','stopped','failed','error','uninitialized','inactive','created','notdeploy','notdeploying','notdeployed'}:
+          if normalized != 'initialized' or info.get('status') != 'Initialized' or (runtime or {}).get('status') != 'Initialized':
               sys.exit('BLOCKED: unknown initial runtime status')
-          print('READ_ONLY_DIAGNOSTIC_COMPLETE_NO_DEPLOY', flush=True)
-          sys.exit(0)
+          active_before = (runtime or {}).get('active_config') or {}
+          if not isinstance(active_before, dict) or active_before.get('hardware') not in (None, '', hw):
+              sys.exit('BLOCKED: existing runtime hardware differs')
+          print('INITIALIZED_FREE_CPU_PRECHECK_PASSED', flush=True)
           # Recheck exact configuration immediately before the one authorized request.
           latest = request(repo)
           if any(latest.get(k)!=info.get(k) for k in ('id','visibility','sdk_type','hardware','status','runtime')):
