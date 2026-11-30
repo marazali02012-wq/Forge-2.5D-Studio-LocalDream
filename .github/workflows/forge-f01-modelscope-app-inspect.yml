@@ -59,6 +59,21 @@ jobs:
           if not isinstance(host,str): sys.exit('BLOCKED: no app host metadata')
           url=host if '://' in host else 'https://'+host
           parsed=urlsplit(url)
+          # Diagnostic: report only a safe DNS suffix and whether the owner/repo
+          # appears in the hostname. Never print URLs, userinfo, query or token.
+          import re
+          hostname=parsed.hostname or ''
+          labels=hostname.split('.')
+          if len(labels)>=2 and re.fullmatch(r'[a-z0-9.-]{1,100}',hostname) and token not in hostname:
+              suffix='.'.join(labels[-2:])
+              known={'ms.show','modelscope.ai','modelscope.cn','modelscope.net','aliyun.com','hf.space'}
+              print('APP_HOST_SUFFIX:',suffix if suffix in known else 'other',flush=True)
+              print('APP_HOST_LABEL_COUNT:',len(labels),flush=True)
+              print('APP_HOST_OWNER_MATCH:', 'forgestudio2026' in hostname,flush=True)
+              print('APP_HOST_REPO_MATCH:', 'forge-f01-gpu' in hostname,flush=True)
+              print('APP_HOST_HAS_PATH:',parsed.path not in ('','/'),flush=True)
+              print('APP_HOST_HAS_USERINFO:',bool(parsed.username or parsed.password),flush=True)
+              print('APP_HOST_HAS_QUERY:',bool(parsed.query or parsed.fragment),flush=True)
           # Exact owner/project host only; never transmit account token to application host.
           allowed={'forgestudio2026-forge-f01-gpu.ms.show','forgestudio2026-forge-f01-gpu.modelscope.ai','forgestudio2026-forge-f01-gpu.modelscope.net'}
           if parsed.scheme!='https' or parsed.hostname not in allowed or parsed.username or parsed.password or parsed.port not in (None,443) or parsed.path not in ('','/') or parsed.query or parsed.fragment:
