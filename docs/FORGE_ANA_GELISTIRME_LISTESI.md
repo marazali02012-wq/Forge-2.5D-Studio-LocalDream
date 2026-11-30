@@ -354,3 +354,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: gerçek standart ARM64 CPU ve XNNPACK profilli U2NetP A/B testi eklendi. XNNPACK CPU fallback kabul edilmez; 4 vaka/2 tekrar, görsel ve performans sonucu bekleniyor. Fiziksel Android açık.
 
 30 Kasım: MNN/ncnn yerel hızlı kesim entegrasyonu CI 46359378043 24/24 gerçek çıkarım, görsel eşdeğerlik ve cache bütünlüğü geçti; kabul edildi. 6/6 birleşik GLB regresyonu CI 46359377868 geçti, görsel kalite kusurları devam. Fiziksel Android açık.
+
+30 Kasım: ARM64 gerçek U2NetP 16 ölçülen çıkarım, CPU2 ~%49 daha kısa süre, dört ikili maske aynı; mevcut iki thread korunur. XNNPACK mevcut wheel'de yok ve upstream git erişimi exit128, gerçek çıkarım yok; mevcut yola alınmadı. CI 46359690057.
