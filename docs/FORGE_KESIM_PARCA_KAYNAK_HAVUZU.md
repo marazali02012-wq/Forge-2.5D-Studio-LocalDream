@@ -28,3 +28,5 @@
 30 Kasım: U2NetP kaynağı ve hash sabitlendi; 12 kontrollü vaka, iki tekrar A/B başlatıldı. ISNet genel kullanım (https://github.com/xuebinqin/DIS) ince kenar adayı, daha ağır; henüz entegrasyon yok. Sonuç olmadan kabul yok.
 
 30 Kasım: Cel Android MIT kenar daraltma fikri bağımsız gerçek testle 12/12 geriledi. OpenCV close1 12/12 küçük iyileşme, deneysel; kopuk parça silme 9/12 geriledi. Bütün nesneler için otomatik kabul yok. Kaynak: edge_component_ab.py ve CI 46354292711.
+
+30 Kasım: U2NetP 4.57 MB, 12 vaka gerçek sonuçla hızlı alternatif olarak lab'a alındı (53.1x bu Linux CPU kıyası; IoU ortalaması %90.04). İnce detay farkı nedeniyle BiRefNet varsayılan. Kod portable_cutout.py; gerçek maskelerle 12/12 export, CLI tam çıkarım ve telefon açık. CI 46356331380.
