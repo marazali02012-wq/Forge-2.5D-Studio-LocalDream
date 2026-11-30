@@ -52,3 +52,5 @@
 30 Kasım: Trimesh Laplacian/Taubin 4 ayar gerçek 6 model × 2 tekrar denendi; ince detay kaybı veya düşük katkı nedeniyle otomatik yoldan elendi. Test kayıtları korunuyor.
 
 30 Kasım: 24 gerçek maske/96 bbox ölçümü, mevcut alfa crop 13 korundu, 26/64/128 elendi. ISNet vs U2NetP 6 nesne/2 fon/2 tekrar, 48 gerçek çıkarım CI eklendi; kabul bekliyor.
+
+30 Kasım: IS-Net 48 gerçek çıkarım ve 12 görsel, BiRefNet karşısında 1/12 IoU kazancı ve model ağırlık lisansı belirsiz; ürün yolundan elendi. Max/min/average maske fusion 36 gerçek işlem, kenar kalitesi geriledi; üçü elendi. Mevcut 9 iyileştirme ve varsayılanlar korunur.
