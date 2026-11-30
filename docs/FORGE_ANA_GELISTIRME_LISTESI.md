@@ -356,3 +356,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: MNN/ncnn yerel hızlı kesim entegrasyonu CI 46359378043 24/24 gerçek çıkarım, görsel eşdeğerlik ve cache bütünlüğü geçti; kabul edildi. 6/6 birleşik GLB regresyonu CI 46359377868 geçti, görsel kalite kusurları devam. Fiziksel Android açık.
 
 30 Kasım: ARM64 gerçek U2NetP 16 ölçülen çıkarım, CPU2 ~%49 daha kısa süre, dört ikili maske aynı; mevcut iki thread korunur. XNNPACK mevcut wheel'de yok ve upstream git erişimi exit128, gerçek çıkarım yok; mevcut yola alınmadı. CI 46359690057.
+
+30 Kasım: Vulkan/OpenCL donanım erişim kapısı, gerçek ARM64 3D zinciri (4 GLB) ve MNN/ncnn ARM A/B eklendi; gerçek GPU erişimi yok, GPU motorları kabul edilmedi. Fiziksel telefon testi açık.

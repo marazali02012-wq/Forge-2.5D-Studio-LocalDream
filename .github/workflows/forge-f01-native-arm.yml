@@ -1,0 +1,134 @@
+name: Forge F01 native ARM full 3D and GPU access gate
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/gpu_access_gate.py','.github/workflows/forge-f01-native-arm.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gpu-access:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Detect actual devices, do not install a software GPU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends vulkan-tools ocl-icd-libopencl1
+          python3 studio/local-inference/gpu_access_gate.py gpu-result/access.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-gpu-access
+          path: gpu-result/
+  arm-full:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned ARM64 runtime
+        run: |
+          test "$(uname -m)" = aarch64
+          mkdir -p arm-full
+          lscpu > arm-full/cpu.txt
+          python3 -m venv /tmp/forge-arm
+          /tmp/forge-arm/bin/pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
+          /tmp/forge-arm/bin/pip freeze > arm-full/runtime.txt
+          npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+      - name: Real ARM CPU cutout and 3D inference on two objects twice
+        run: |
+          p=/tmp/forge-arm/bin/python
+          mkdir -p /tmp/forge-examples
+          for obj in chair flamingo horse robot police_woman; do
+            curl --fail --location --max-time 60 -o "/tmp/forge-examples/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+          done
+          "$p" studio/local-inference/compare_portable_cutout.py prepare arm-full/fixtures --sources /tmp/forge-examples/*.png
+          for obj in chair flamingo; do
+            dir="arm-full/fixtures/$obj-gradient"
+            "$p" studio/local-inference/forge_local.py cutout "$dir/input.png" "$dir/fast.png" --engine fast --weights /tmp/forge-arm-weights
+            for rep in 1 2; do
+              "$p" studio/local-inference/forge_local.py generate "$dir/input.png" "$dir/fast.png" "arm-full/$obj-r$rep" --reviewed --weights /tmp/forge-arm-weights
+            done
+          done
+          "$p" studio/local-inference/audit_connected_surfaces.py arm-full
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-arm-real-3d
+          path: arm-full/
+          retention-days: 14
+  arm-render:
+    needs: arm-full
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-arm-real-3d
+          path: arm-full
+      - name: Render actual ARM-produced GLBs from seven views
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1 three@0.170.0
+          npx playwright install --with-deps chromium
+          rows=()
+          for obj in chair flamingo; do
+            for rep in 1 2; do
+              dir="arm-full/$obj-r$rep"
+              rows+=("$obj-r$rep|$dir/source.png|$dir/model.glb")
+            done
+          done
+          FORGE_VIEW_TOP=1 FORGE_VIEW_BOTTOM=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three arm-full/views.png "${rows[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-arm-3d-views
+          path: arm-full/views.png
+          retention-days: 14
+  arm-runtimes:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [mnn, ncnn]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install ARM64 model runtime
+        run: |
+          test "$(uname -m)" = aarch64
+          mkdir -p runtime-result
+          lscpu > runtime-result/cpu.txt
+          python3 -m venv /tmp/forge-runtime
+          source /tmp/forge-runtime/bin/activate
+          pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'onnx==1.17.0' 'Pillow==11.3.0'
+          if [ "${{ matrix.engine }}" = mnn ]; then pip install 'MNN==3.6.2'; else pip install 'ncnn==1.0.20261020' 'pnnx==20261020'; fi
+          pip freeze > runtime-result/versions.txt
+      - name: Actual ARM conversion and two repeat mask comparisons
+        run: |
+          source /tmp/forge-runtime/bin/activate
+          mkdir -p /tmp/forge-examples
+          for obj in chair flamingo horse robot police_woman; do
+            curl --fail --location --max-time 60 -o "/tmp/forge-examples/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+          done
+          python studio/local-inference/compare_portable_cutout.py prepare runtime-result/fixtures --sources /tmp/forge-examples/*.png
+          python studio/local-inference/compare_mobile_runtime.py runtime-result "${{ matrix.engine }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-arm-runtime-${{ matrix.engine }}
+          path: |
+            runtime-result/report.json
+            runtime-result/cpu.txt
+            runtime-result/versions.txt
+            runtime-result/fixtures/**/runtime-views.png
+          retention-days: 14
