@@ -1,0 +1,72 @@
+{
+  "scope": "F01 isolated local inference feasibility; never deployed to live Forge",
+  "sources": [
+    {
+      "key": "triposr",
+      "repo": "VAST-AI-Research/TripoSR",
+      "ref": "107cefdc244c39106fa830359024f6a2f1c78871",
+      "path": "LICENSE",
+      "license": "MIT",
+      "role": "General image-to-3D model and reference pipeline"
+    },
+    {
+      "key": "mnn",
+      "repo": "alibaba/MNN",
+      "ref": "73d5297bc3cfa9ad274488aec25e6cb1acc7d474",
+      "path": "LICENSE.txt",
+      "license": "Apache-2.0",
+      "role": "Android OpenCL/Vulkan/CPU runtime candidate"
+    },
+    {
+      "key": "ncnn",
+      "repo": "Tencent/ncnn",
+      "ref": "e8a008917ed6e477b14abf48ccb3a95fe6a778f6",
+      "path": "LICENSE.txt",
+      "license": "BSD-3-Clause; third-party exceptions",
+      "role": "Android Vulkan/ARM CPU runtime candidate"
+    },
+    {
+      "key": "meshoptimizer",
+      "repo": "zeux/meshoptimizer",
+      "ref": "2111560a8f647c51d0707b5e677019753e6ea080",
+      "path": "LICENSE.md",
+      "license": "MIT",
+      "role": "Existing mobile mesh optimization; avoid duplicate integration"
+    }
+  ],
+  "reference_only": [
+    {
+      "repo": "xororz/local-dream",
+      "ref": "29cb75e7f1144fdcf3eca0a6f544f1c5750fd33c",
+      "license": "CC-BY-NC-4.0",
+      "decision": "No code copied or redistributed. Architecture reference only; use independent permissive libraries."
+    },
+    {
+      "url": "https://play.google.com/store/apps/details?id=com.basitce.mobai_assist",
+      "decision": "Product listing and public model card only; no APK extraction or proprietary code."
+    }
+  ],
+  "model_candidates": [
+    {
+      "repo": "yapaymizeka/image-to-3d",
+      "files": [
+        "image_to_triplanes.onnx",
+        "mlp.onnx",
+        "mlp_quantized.onnx"
+      ],
+      "license": "Original TripoSR MIT; derivative provenance must be verified before distribution",
+      "first_test": "Small decoder graph and FP32/INT8 numerical comparison; encoder metadata only"
+    },
+    {
+      "repo": "dcharlot65-aurasense/triposr-onnx-web",
+      "files": [
+        "encoder_fp16.onnx",
+        "backbone_fp16.onnx",
+        "decoder_fp16.onnx"
+      ],
+      "license": "Model card Apache-2.0; original TripoSR MIT notices must be retained",
+      "first_test": "later WebGPU feasibility after reference baseline"
+    }
+  ],
+  "runtime": "ONNX Runtime 1.20.1 CPU baseline; Android NNAPI/XNNPACK and MNN/ncnn not yet tested"
+}

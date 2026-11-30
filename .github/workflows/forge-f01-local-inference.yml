@@ -1,0 +1,29 @@
+name: Forge F01 local inference component probe
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/**', '.github/workflows/forge-f01-local-inference.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  decoder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned CPU runtime
+        run: |
+          python3 -m venv /tmp/forge-local
+          /tmp/forge-local/bin/python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1'
+      - name: Fetch verified small ONNX components and execute real decoder
+        run: /tmp/forge-local/bin/python studio/local-inference/probe_decoder.py --out local-inference-result
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-local-decoder-report
+          path: local-inference-result/decoder-report.json
+          if-no-files-found: ignore
+          retention-days: 14
