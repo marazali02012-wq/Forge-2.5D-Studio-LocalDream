@@ -314,3 +314,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 Ayrı `forge-f01-local-inference-lab` dalında [bileşen ve lisans kaydı](F01_LOCAL_INFERENCE_LAB.md) ve gerçek ONNX decoder testi hazırlandı. Sonuç bekleniyor; mevcut canlı üretim ve F01 kabul durumları değiştirilmedi.
 
 30 Kasım yerel F01: decoder bileşen testi CI 46351609007 başarılı, INT8 tam model deneyi eklendi; sonuç ve fiziksel Android kabulü açık. [Rapor](F01_LOCAL_INFERENCE_LAB.md).
+
+F01 yerel: 16,77 sn gerçek CPU üretimi geçti; görselde arka plan kutusu nedeniyle RED. Mevcut BiRefNet-lite ile tekrar deney başlatıldı. Fiziksel kabul açık.

@@ -1,0 +1,21 @@
+{
+  "run": 46352005225,
+  "artifact": 15346239857,
+  "revision": "01b2f1add36601f964a89fd8a3159919ced4aa40",
+  "encoder_bytes": 436065556,
+  "decoder_bytes": 180692,
+  "encoder_seconds": 13.407377614,
+  "density_seconds": 1.982713968,
+  "total_seconds_excluding_download": 16.771180876,
+  "peak_rss_mib": 1754.796875,
+  "triangles": 28874,
+  "vertices": 14449,
+  "glb_bytes": 578672,
+  "watertight": true,
+  "validator_errors": 0,
+  "validator_warnings": 0,
+  "validator_hints": 3,
+  "visual_review": "REJECT: the photographic background becomes a solid box with top and side walls around the statue; weak texture and fine details.",
+  "physical_android": false,
+  "quality_approved": false
+}

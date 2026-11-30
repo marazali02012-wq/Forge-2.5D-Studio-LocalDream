@@ -21,6 +21,11 @@ def download(rev,item,folder):
         raise ValueError("model not within pinned LFS limits")
     p=folder/name
     digest=hashlib.sha256(); n=0
+    if p.exists() and p.stat().st_size==size:
+        with p.open("rb") as f:
+            if hashlib.file_digest(f,"sha256").hexdigest()==expected:
+                print("verified cached",name,size,flush=True)
+                return p,{"name":name,"bytes":size,"sha256":expected}
     with urllib.request.urlopen(f"{BASE}/{REPO}/resolve/{rev}/{name}",timeout=90) as response,p.open("wb") as f:
         while True:
             chunk=response.read(1024*1024)
@@ -34,6 +39,7 @@ def download(rev,item,folder):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--image",type=Path,required=True)
+    p.add_argument("--mask",type=Path,help="Real predicted RGBA, same source; must retain meaningful transparency")
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--weights",type=Path,required=True)
     p.add_argument("--resolution",type=int,default=96,choices=[64,96,128])
@@ -42,16 +48,23 @@ def main():
     started=time.monotonic()
     with urllib.request.urlopen(f"{BASE}/api/models/{REPO}?blobs=true",timeout=60) as response:
         meta=json.loads(response.read(2_000_000))
-    rev=meta["sha"]
+    rev="01b2f1add36601f964a89fd8a3159919ced4aa40"
+    if meta["sha"]!=rev:raise ValueError("upstream model revision changed; review before updating")
     if not re.fullmatch(r"[0-9a-f]{40}",rev):raise ValueError("invalid revision")
     items={x["rfilename"]:x for x in meta["siblings"]}
     files=[]; records=[]
     for n in NAMES:
         f,info=download(rev,items[n],a.weights);files.append(f);records.append(info)
     downloaded=time.monotonic()
-    im=ImageOps.exif_transpose(Image.open(a.image)).convert("RGBA")
+    original=ImageOps.exif_transpose(Image.open(a.image)).convert("RGBA")
+    im=Image.open(a.mask).convert("RGBA") if a.mask else original
+    if im.size!=original.size:raise ValueError("mask source dimensions mismatch")
+    if a.mask:
+        a8=np.asarray(im.getchannel("A"))
+        coverage=float((a8>=128).mean())
+        if not .01<coverage<.85 or float((a8<13).mean())<.03:raise ValueError("invalid or whole-page mask")
     alpha=im.getchannel("A")
-    bbox=alpha.getbbox()
+    bbox=alpha.point(lambda x:255 if x>=13 else 0).getbbox()
     if bbox is None:raise ValueError("empty input")
     im=im.crop(bbox)
     im.thumbnail((435,435),Image.Resampling.LANCZOS)
@@ -100,7 +113,7 @@ def main():
     mesh.export(a.out/"model.glb")
     model=trimesh.load(a.out/"model.glb",force="mesh",process=False)
     if len(model.faces)==0 or len(model.vertices)==0 or not np.isfinite(model.vertices).all():raise ValueError("GLB reimport failed")
-    report={"revision":rev,"weights":records,"source_sha256":hashlib.sha256(a.image.read_bytes()).hexdigest(),"resolution":n,"encoder_seconds":encode_seconds,"density_seconds":density_seconds,"mesh_and_color_seconds":time.monotonic()-t,"end_to_end_seconds_excluding_download":time.monotonic()-downloaded,"peak_rss_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,"vertices":len(model.vertices),"triangles":len(model.faces),"watertight":bool(model.is_watertight),"glb_bytes":(a.out/"model.glb").stat().st_size,"actual_image_to_3d":True,"physical_android":False,"quality_approved":False}
+    report={"revision":rev,"weights":records,"source_sha256":hashlib.sha256(a.image.read_bytes()).hexdigest(),"mask_sha256":hashlib.sha256(a.mask.read_bytes()).hexdigest() if a.mask else None,"resolution":n,"encoder_seconds":encode_seconds,"density_seconds":density_seconds,"mesh_and_color_seconds":time.monotonic()-t,"end_to_end_seconds_excluding_download":time.monotonic()-downloaded,"peak_rss_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,"vertices":len(model.vertices),"triangles":len(model.faces),"watertight":bool(model.is_watertight),"glb_bytes":(a.out/"model.glb").stat().st_size,"actual_image_to_3d":True,"physical_android":False,"quality_approved":False}
     (a.out/"full-report.json").write_text(json.dumps(report,indent=2))
     print(json.dumps(report),flush=True)
 if __name__=="__main__":main()
