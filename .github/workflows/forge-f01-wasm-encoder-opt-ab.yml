@@ -1,0 +1,189 @@
+name: Forge F01 WASM encoder optimization isolation
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-wasm-encoder-opt-ab.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  encoder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-browser-encoder-evidence
+          run-id: 46470854717
+          github-token: ${{ github.token }}
+          path: prior-encoder
+      - name: Prepare native reference and verified public model
+        run: |
+          python3 -m venv /tmp/forge-enc
+          /tmp/forge-enc/bin/pip install --disable-pip-version-check numpy==1.26.4 onnxruntime==1.20.1 Pillow==11.3.0 scikit-image==0.25.2 trimesh==4.7.4
+          mkdir -p /tmp/forge-encoder-site evidence
+          /tmp/forge-enc/bin/python - <<'PY'
+          import sys,hashlib,json,time
+          from pathlib import Path
+          import numpy as np
+          import onnxruntime as ort
+          from PIL import Image
+          sys.path[:0]=['verification/f01','studio/local-inference']
+          import probe_full_int8 as p
+          from modelscope_int8_benchmark import get_fixture
+          root=Path('/tmp/forge-encoder-site')
+          expected={'chair':'2503c12a74419d91a4c6c9f1affc48fee6e2b8b9091956ca6211e91ada57b5bf','flamingo':'962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274'}
+          paths=[p.download(p.REV,p.PINNED[n],root)[0] for n in p.NAMES]
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          enc=ort.InferenceSession(str(paths[0]),sess_options=opts,providers=['CPUExecutionProvider'])
+          for name,sha in expected.items():
+              image=Path('evidence')/(name+'.png')
+              get_fixture(name,image)
+              assert hashlib.sha256(image.read_bytes()).hexdigest()==sha
+              im=Image.open(image).convert('RGBA')
+              bbox=im.getchannel('A').point(lambda x:255 if x>=13 else 0).getbbox()
+              assert bbox
+              im=im.crop(bbox);im.thumbnail((435,435),Image.Resampling.LANCZOS)
+              canvas=Image.new('RGB',(512,512),(128,128,128))
+              canvas.paste(im,((512-im.width)//2,(512-im.height)//2),im)
+              x=np.ascontiguousarray(np.asarray(canvas,dtype=np.float32).transpose(2,0,1)[None]/255.0)
+              x.tofile(root/(name+'-input.bin'))
+              canvas.save(Path('evidence')/(name+'-input.png'))
+              t=time.monotonic();out=enc.run(None,{enc.get_inputs()[0].name:x})[0]
+              assert out.shape==(1,3,40,64,64) and np.isfinite(out).all()
+              out.astype('<f4').tofile(Path('evidence')/(name+'-native.bin'))
+              print('NATIVE_REFERENCE',name,time.monotonic()-t,flush=True)
+          PY
+      - name: Install pinned browser runtime for local CI only
+        run: |
+          npm install --no-save --ignore-scripts onnxruntime-web@1.22.0 playwright@1.56.1
+          npx playwright install --with-deps chromium
+          cp -a node_modules/onnxruntime-web/dist /tmp/forge-encoder-site/ort
+          printf '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><h1>Forge encoder feasibility</h1><pre id="status">Starting</pre>' > /tmp/forge-encoder-site/index.html
+      - name: Run full encoder on real input in isolated WASM browser
+        run: |
+          cat > forge-encoder-qa.mjs <<'JS'
+          import {chromium} from 'playwright';
+          import {createServer} from 'node:http';
+          import {createReadStream,statSync,writeFileSync} from 'node:fs';
+          import {resolve,extname} from 'node:path';
+          import assert from 'node:assert/strict';
+          const root='/tmp/forge-encoder-site';
+          const server=createServer((req,res)=>{
+            try {
+              const name=new URL(req.url,'http://localhost').pathname;
+              const p=resolve(root,'.'+(name==='/'?'/index.html':name));
+              assert(p.startsWith(root+'/'));
+              const stat=statSync(p);assert(stat.isFile());
+              res.setHeader('Cross-Origin-Opener-Policy','same-origin');
+              res.setHeader('Cross-Origin-Embedder-Policy','require-corp');
+              res.setHeader('Content-Length',stat.size);
+              res.setHeader('Content-Type',({'.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.html':'text/html'})[extname(p)]||'application/octet-stream');
+              createReadStream(p).pipe(res);
+            } catch {res.writeHead(404);res.end();}
+          });
+          await new Promise(r=>server.listen(0,'127.0.0.1',r));
+          let browser;
+          try {
+            browser=await chromium.launch({headless:true});
+            const page=await browser.newPage({viewport:{width:390,height:844}});
+            page.on('console',m=>console.log('browser:',m.text().slice(0,500)));
+            page.on('pageerror',e=>console.log('pageerror:',String(e).slice(0,500)));
+            await page.goto('http://127.0.0.1:'+server.address().port);
+            const result=await page.evaluate(async()=>{
+              const status=document.querySelector('#status');
+              const report={backend:'wasm',graphOptimizationLevel:'disabled',physicalAndroid:false,actualFull3D:false,qualityApproved:false,isolated:crossOriginIsolated,cases:[]};
+              let session;
+              try {
+                if(!crossOriginIsolated)throw Error('isolation missing');
+                const ort=await import('/ort/ort.min.mjs');
+                ort.env.wasm.wasmPaths=location.origin+'/ort/';
+                ort.env.wasm.numThreads=2;
+                status.textContent='Loading full encoder';
+                let t=performance.now();
+                session=await ort.InferenceSession.create('/triposr_encoder_int8.onnx',{executionProviders:['wasm'],graphOptimizationLevel:'disabled'});
+                report.loadMs=performance.now()-t;
+                for(const name of ['chair','flamingo']){
+                  const x=new Float32Array(await(await fetch('/'+name+'-input.bin')).arrayBuffer());
+                  if(x.length!==3*512*512)throw Error('input shape');
+                  status.textContent='Encoding '+name;
+                  const input=new ort.Tensor('float32',x,[1,3,512,512]);
+                  t=performance.now();
+                  const output=await session.run({[session.inputNames[0]]:input});
+                  const ms=performance.now()-t;
+                  const value=output[session.outputNames[0]];
+                  if(value.dims.join(',')!=='1,3,40,64,64'||value.data.length!==491520||!value.data.every(Number.isFinite))throw Error('output shape or finite failure');
+                  report.cases.push({name,ms,shape:value.dims,values:Array.from(value.data)});
+                  value.dispose();input.dispose();
+                }
+                report.pass=true;
+              }catch(e){report.pass=false;report.error=String(e).slice(0,1000);}
+              finally{if(session)await session.release();}
+              status.textContent=JSON.stringify({...report,cases:report.cases.map(({values,...r})=>r)},null,2);
+              return report;
+            });
+            for(const c of result.cases){
+              writeFileSync('evidence/'+c.name+'-wasm.bin',Buffer.from(new Float32Array(c.values).buffer));
+              delete c.values;
+            }
+            writeFileSync('evidence/browser-report.json',JSON.stringify(result,null,2));
+            await page.screenshot({path:'evidence/browser.png',fullPage:true});
+            assert.equal(result.pass,true,result.error);
+            assert.equal(result.cases.length,2);
+          }finally{if(browser)await browser.close();server.close();}
+          JS
+          node forge-encoder-qa.mjs
+      - name: Compare real encoder and downstream density field
+        run: |
+          /tmp/forge-enc/bin/python - <<'PY'
+          import json
+          from pathlib import Path
+          import numpy as np
+          import onnxruntime as ort
+          root=Path('evidence')
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          dec=ort.InferenceSession('/tmp/forge-encoder-site/triposr_decoder.onnx',sess_options=opts,providers=['CPUExecutionProvider'])
+          axis=np.linspace(-.87,.87,32,dtype=np.float32)
+          points=np.stack(np.meshgrid(axis,axis,axis,indexing='ij'),axis=-1).reshape(-1,3)
+          def density(x):
+              return np.concatenate([dec.run(['density'],{'scene_codes':x,'points':points[i:i+4096][None]})[0].ravel() for i in range(0,len(points),4096)])
+          rows=[]
+          for name in ('chair','flamingo'):
+              a=np.fromfile(root/(name+'-native.bin'),dtype='<f4').reshape(1,3,40,64,64)
+              b=np.fromfile(root/(name+'-wasm.bin'),dtype='<f4').reshape(a.shape)
+              assert np.isfinite(b).all()
+              da,db=density(a),density(b)
+              assert np.isfinite(da).all() and np.isfinite(db).all()
+              agreement=float(np.mean((da>=25)==(db>=25)))
+              rows.append({'name':name,'encoder_mae':float(np.mean(abs(a-b))),'encoder_max':float(np.max(abs(a-b))),'density_mae':float(np.mean(abs(da-db))),'density_threshold_agreement':agreement,'pass':agreement>=.999,'native_decoder_only':True})
+          (root/'parity.json').write_text(json.dumps(rows,indent=2))
+          print(json.dumps(rows),flush=True)
+          comparison=[]
+          for name in ('chair','flamingo'):
+              native=np.fromfile(root/(name+'-native.bin'),dtype='<f4').reshape(1,3,40,64,64)
+              old_native=np.fromfile(Path('prior-encoder')/(name+'-native.bin'),dtype='<f4').reshape(native.shape)
+              old=np.fromfile(Path('prior-encoder')/(name+'-wasm.bin'),dtype='<f4').reshape(native.shape)
+              new=np.fromfile(root/(name+'-wasm.bin'),dtype='<f4').reshape(native.shape)
+              # Report runner drift separately; compare to the immutable prior native reference.
+              dr=density(old_native)
+              do=density(old)
+              dn=density(new)
+              def metrics(x,d):
+                  ref=dr>=25; pred=d>=25
+                  return {'relative_tensor_l2':float(np.linalg.norm(x-old_native)/np.linalg.norm(old_native)),'occupied_voxel_iou':float(np.count_nonzero(ref&pred)/max(1,np.count_nonzero(ref|pred))),'density_mae':float(np.mean(abs(d-dr)))}
+              comparison.append({'name':name,'prior_default':metrics(old,do),'new_disabled':metrics(new,dn),'new_native_runner_drift':metrics(native,density(native)),'resolution':32,'quality_approved':False})
+          (root/'optimization-ab.json').write_text(json.dumps(comparison,indent=2))
+          print(json.dumps(comparison),flush=True)
+          # Negative parity is a valid experiment result; no production acceptance.
+          assert all(np.isfinite(r['density_mae']) for r in rows)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-wasm-encoder-opt-ab
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
