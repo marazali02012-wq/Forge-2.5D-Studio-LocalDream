@@ -1,0 +1,52 @@
+name: F01 phone test package (offline build, no generation)
+on:
+  push:
+    branches: [forge-f01-sol-pose-continuation]
+    paths: ['.github/workflows/forge-f01-phone-test-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 06f903783e4fe207e8397ce0338f9b2b67475fdb
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build actual editor and package existing verified models
+        run: |
+          node studio/cloud-ai/ai_import_patch.mjs
+          node studio/cloud-ai/connected_patch.mjs
+          mkdir -p phone-test/Modeller
+          cp Forge_R70_34_Studio.html phone-test/
+          cp verification/f01/evidence/models-rigged/child-rigged.glb phone-test/Modeller/
+          cp verification/f01/evidence/models/hamburger-color-mobile.glb phone-test/Modeller/
+          cp verification/f01/evidence/f01-15-rig-in-editor.json phone-test/onceki-animasyon-raporu.json
+          git rev-parse HEAD > phone-test/SURUM.txt
+          python verification/f01/walk_contact_audit.py phone-test/Modeller/child-rigged.glb phone-test/Ayak-Kaymasi
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, zipfile
+          p=Path('phone-test')
+          files=[f for f in p.rglob('*') if f.is_file()]
+          assert len(files) >= 7
+          for f in files:
+              assert f.stat().st_size > 0
+          assert hashlib.sha256((p/'Modeller/child-rigged.glb').read_bytes()).hexdigest()=='65a8c9662688a694785887a39b2db5f03af27e693ce3c93562c2f08a2225b950'
+          h=(p/'Forge_R70_34_Studio.html').read_text()
+          assert 'id="animatedModel"' in h and 'id="rigClip"' in h
+          with zipfile.ZipFile('Forge-F01-Telefon-Testi.zip','w',zipfile.ZIP_DEFLATED) as z:
+              for f in files: z.write(f,f.relative_to(p))
+          assert Path('Forge-F01-Telefon-Testi.zip').stat().st_size < 30_000_000
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-f01-phone-test-package
+          path: Forge-F01-Telefon-Testi.zip
+          if-no-files-found: error
+          retention-days: 30
