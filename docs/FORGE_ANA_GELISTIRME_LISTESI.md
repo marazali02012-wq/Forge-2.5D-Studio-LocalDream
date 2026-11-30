@@ -362,3 +362,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: ARM MNN 8/8 gerçek çıkarım, 5.3–5.5x hız; GPU ortamında gerçek Vulkan/OpenCL aygıtı yok, mevcut kurulumdan elendi. Yerel offline cache SHA doğrulaması ve iki nesne/iki tekrar ağ bloke gerçek 3D CI eklendi. Sonuç bekleniyor, canlı değişmedi.
 
 30 Kasım: ncnn gerçek ARM64 8/8, 3.22–3.34x kendi ORT referansına göre, görsel eşdeğer; kabul. Tam ARM64 gerçek 3D 4/4 GLB, 19.07–19.15 sn, validator 0, aynı nesne tekrarları byte-identical, 7 açı kalite RED; fiziksel telefon değil. CI 46360239187. Offline regresyon ayrı sürüyor.
+
+30 Kasım: offline GLB CI 46360567026 4/4 gerçek üretim, Python ağ engelli, 0 validator hata, hash tekrarları aynı, bozuk cache ret; 7 açı incelendi, yerel offline özellik kabul. Fiziksel Android ve genel kalite açık.
