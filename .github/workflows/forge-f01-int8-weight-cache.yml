@@ -1,0 +1,61 @@
+name: Forge F01 pinned INT8 weight cache
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-int8-weight-cache.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-int8-weight-cache
+  cancel-in-progress: false
+jobs:
+  provision:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v4
+        id: weights
+        with:
+          path: .forge-cache/int8
+          key: forge-int8-01b2f1add36601f964a89fd8a3159919ced4aa40-0439dd35121f-v1
+      - name: Provision pinned bytes and verify SHA256
+        env:
+          CACHE_HIT: ${{ steps.weights.outputs.cache-hit }}
+        run: |
+          python3 - <<'PY'
+          import ast, pathlib, hashlib, urllib.request, time, os, json
+          source=pathlib.Path('studio/local-inference/probe_full_int8.py')
+          # Use the existing pinned downloader, without importing the inference runtime.
+          tree=ast.parse(source.read_text())
+          keys={'REPO','BASE','NAMES','REV','PINNED'}
+          selected=[n for n in tree.body if (isinstance(n,ast.Assign) and all(isinstance(t,ast.Name) and t.id in keys for t in n.targets)) or (isinstance(n,ast.FunctionDef) and n.name=='download')]
+          import re
+          ns={'hashlib':hashlib,'urllib':urllib,'re':re}
+          exec(compile(ast.Module(body=selected,type_ignores=[]),str(source),'exec'),ns)
+          assert ns['REV']=='01b2f1add36601f964a89fd8a3159919ced4aa40'
+          assert ns['PINNED'][ns['NAMES'][0]]['lfs']['sha256']=='0439dd35121fde195e73f93b0d81113be67ef9c1caa1db6498ae6c16e12fe089'
+          root=pathlib.Path('.forge-cache/int8')
+          root.mkdir(parents=True,exist_ok=True)
+          start=time.monotonic()
+          records=[ns['download'](ns['REV'],ns['PINNED'][name],root,offline=os.environ.get('CACHE_HIT')=='true')[1] for name in ns['NAMES']]
+          # Explicit offline validation; no remote fallback allowed.
+          for name in ns['NAMES']:
+              ns['download'](ns['REV'],ns['PINNED'][name],root,offline=True)
+          report={'cache_hit':os.environ.get('CACHE_HIT')=='true','weights':records,'offline_integrity_passed':True,'provision_seconds':round(time.monotonic()-start,3),'inference_run':False,'permanent_storage':False}
+          pathlib.Path('weight-cache-report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report))
+          PY
+      - uses: actions/cache/save@v4
+        if: steps.weights.outputs.cache-hit != 'true'
+        with:
+          path: .forge-cache/int8
+          key: forge-int8-01b2f1add36601f964a89fd8a3159919ced4aa40-0439dd35121f-v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-int8-weight-cache-report
+          path: weight-cache-report.json
+          retention-days: 14
