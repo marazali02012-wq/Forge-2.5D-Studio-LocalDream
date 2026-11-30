@@ -36,3 +36,5 @@
 30 Kasım kesin ürün kararı: EfficientSAM, GrabCut, close1, erode1, clicked components, alfa remap, PyMatting, guided alpha otomatik üretimden ELENDİ; test kaynakları korunur. U2NetP hızlı alternatif KABUL (yerel yol), BiRefNet kalite ve SAM2 mevcut kullanım korunur. Birleşik gerçek üretim CI ayrıca gerekli.
 
 30 Kasım: MNN/ncnn U2NetP hızlı kesim CPU adayları gerçek A/B ile ALINDI; isteğe bağlı runtime, ORT varsayılan; Android GPU ve 3D encoder için kabul değil. Entegrasyon regresyonu açık.
+
+30 Kasım: MNN/ncnn yerel hızlı kesim entegrasyonu CI 46359378043 24/24 gerçek çıkarım, görsel eşdeğerlik ve cache bütünlüğü geçti; kabul edildi. 6/6 birleşik GLB regresyonu CI 46359377868 geçti, görsel kalite kusurları devam. Fiziksel Android açık.
