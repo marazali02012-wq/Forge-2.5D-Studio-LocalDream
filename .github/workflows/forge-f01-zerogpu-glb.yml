@@ -1,0 +1,43 @@
+name: Forge F01 public ZeroGPU actual GLB probe
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-zerogpu-glb.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-public-gpu-single-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Public test only, no secrets or paid endpoint
+        run: |
+          python3 -m venv /tmp/forge-gpu
+          /tmp/forge-gpu/bin/pip install 'requests==2.32.5' 'numpy==1.26.4' 'Pillow==11.3.0' 'trimesh==4.7.4'
+          /tmp/forge-gpu/bin/python studio/local-inference/probe_public_triposg.py zerogpu-result
+      - name: Independently validate and render returned real GLBs, if any
+        run: |
+          if ! find zerogpu-result -name model.glb -print -quit | grep -q .; then echo 'No GLB; no visual claim'; exit 0; fi
+          npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10 three@0.170.0 playwright@1.56.1
+          npx playwright install --with-deps chromium
+          rows=()
+          for obj in chair flamingo; do
+            dir="zerogpu-result/$obj"
+            if [ ! -f "$dir/model.glb" ]; then continue; fi
+            node -e "const fs=require('fs');const p=process.argv[1];require('gltf-validator').validateBytes(new Uint8Array(fs.readFileSync(p+'/model.glb'))).then(r=>{fs.writeFileSync(p+'/validator.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1})" "$dir"
+            rows+=("$obj|$dir/source.png|$dir/model.glb")
+          done
+          FORGE_VIEW_TOP=1 FORGE_VIEW_BOTTOM=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three zerogpu-result/views.png "${rows[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-zerogpu-glb
+          path: zerogpu-result/
+          retention-days: 14

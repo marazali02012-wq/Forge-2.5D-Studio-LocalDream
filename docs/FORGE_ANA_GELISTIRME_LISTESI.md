@@ -380,3 +380,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: INT8/FP32 aynı girdi/decoder gerçek 8 GLB karşılaştırma CI eklendi. Sıkıştırma kalite kaybı hipotezi, FP32 yalnız deney, varsayılan ve canlı korunuyor.
 
 30 Kasım: GPU kaynak havuzu, 5 resmi demo read-only erişim kontrolü ve WebGPU capability 2 giriş/2 tekrar CI eklendi. Yeni gerçek GPU bağlanmadı; ücretli kullanım, canlı sistem ve fiziksel Android değişmedi.
+
+30 Kasım: 5 GPU kaynak read-only testi: TripoSG/TRELLIS.2 API 200, diğerleri 404/503; WebGPU software 4/4 ve negatif test geçti. Gerçek anonymous TripoSG 2 açık fixture GLB probe başlatıldı; üretim kabulü yok.
