@@ -8,7 +8,8 @@ photo_nearest fallback). ~30k vertices cannot hold the photo's detail. This step
    (the texel's pixel in the front view's triangle-ID buffer belongs to the same triangle), it takes
    the photo's colour at that pixel, otherwise the interpolated vertex colour,
 3. pads chart borders (no seams from bilinear filtering) and writes a glTF with TEXCOORD_0 and a
-   baseColorTexture (JPEG), keeping COLOR_0 so viewers without textures still show colour.
+   baseColorTexture (JPEG); the vertex colours stay as _FORGE_COLOR (the editor's fallback), never as
+   COLOR_0, which viewers would multiply into the texture a second time.
 
 Nothing is invented beyond what the vertex colours already hold; the photo is only used where it
 sees the surface. CLI:
@@ -107,7 +108,7 @@ bake.pending = []
 
 
 def write_glb(vertices, normals, colours, uvs, faces, image, quality=88):
-    """glTF 2.0 binary: POSITION, NORMAL, COLOR_0, TEXCOORD_0, indices, JPEG baseColorTexture."""
+    """glTF 2.0 binary: POSITION, NORMAL, _FORGE_COLOR, TEXCOORD_0, indices, JPEG baseColorTexture."""
     jpeg = io.BytesIO()
     image.save(jpeg, "JPEG", quality=quality, optimize=True)
     parts, views, accessors = [], [], []
@@ -134,7 +135,9 @@ def write_glb(vertices, normals, colours, uvs, faces, image, quality=88):
     attributes = {
         "POSITION": add(vertices.astype("<f4"), 5126, "VEC3", 34962, True),
         "NORMAL": add(normals.astype("<f4"), 5126, "VEC3", 34962),
-        "COLOR_0": add(np.rint(rgba * 65535).astype("<u2"), 5123, "VEC4", 34962),
+        # Not COLOR_0: glTF multiplies COLOR_0 into the base colour, and the baked texture already holds the
+        # colour (double tint found by Sol). The editor's fallback colour travels as _FORGE_COLOR.
+        "_FORGE_COLOR": add(np.rint(rgba * 65535).astype("<u2"), 5123, "VEC4", 34962),
         "TEXCOORD_0": add(np.column_stack([uvs[:, 0], 1 - uvs[:, 1]]).astype("<f4"), 5126, "VEC2", 34962),
     }
     indices = add(faces.astype("<u4").ravel(), 5125, "SCALAR", 34963)
