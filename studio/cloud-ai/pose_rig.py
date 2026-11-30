@@ -24,6 +24,7 @@ import json
 from pathlib import Path
 import struct
 import sys
+import tempfile
 
 import numpy as np
 from scipy.sparse import coo_matrix, diags
@@ -431,28 +432,48 @@ def write_glb(path, v, faces, colours, P, ids, wt, clips):
 
 
 def rig(model, mask, keypoints, out_dir, pitch=0.):
+    # Never leave a previous successful delivery behind when a new input fails to load.
+    (Path(out_dir) / 'rigged.glb').unlink(missing_ok=True)
     v, faces, colours = read_model(model)
     return rig_arrays(v, faces, colours, mask, keypoints, out_dir, pitch)
 
 
 def rig_arrays(v, faces, colours, mask, keypoints, out_dir, pitch=0.):
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    delivery = out / 'rigged.glb'
+    delivery.unlink(missing_ok=True)
     lifted = lift(v, faces, mask, keypoints, pitch)
     P = joints_from_pose(v, lifted)
     ids, wt = weights(v, faces, P)
     rest_error = float(np.max(np.abs(skin(v, P, ids, wt, np.tile([0., 0, 0, 1], (26, 1))) - v)))
     clips = animate(v, faces, P, ids, wt)
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    write_glb(out / 'rigged.glb', v, faces, colours, P, ids, wt, clips)
     report = {'joints': 26, 'vertices': len(v), 'triangles': len(faces), 'rest_error': rest_error,
               'keypoints': [{k: r[k] for k in ('status', 'score') if k in r} for r in lifted],
               'joint_positions': dict(zip(NAMES, P.round(5).tolist())),
               'clips': {name: c['report'] for name, c in clips.items()},
-              'accepted': rest_error < 1e-5 and all(c['report']['accepted'] for c in clips.values())}
+              'accepted': bool(np.isfinite(rest_error) and rest_error < 1e-5
+                               and set(clips) == {name for name, _ in CLIPS}
+                               and all(c['report']['accepted'] for c in clips.values()))}
+    # Keep diagnostics for rejected clips but do not publish any animation bytes.
     (out / 'report.json').write_text(json.dumps(report, indent=1))
     np.savez_compressed(out / 'poses.npz', vertices=v, faces=faces, joints=P, ids=ids, weights=wt,
                         colours=np.zeros((0, 4)) if colours is None else colours,
                         **{f'{name}_{k}': f for name, c in clips.items() for k, f in c['frames'].items()})
+    if report['accepted']:
+        # Publish atomically only after the complete quality report passes.
+        with tempfile.NamedTemporaryFile(dir=out, prefix='.rigged-', suffix='.glb', delete=False) as f:
+            pending = Path(f.name)
+        try:
+            write_glb(pending, v, faces, colours, P, ids, wt, clips)
+            pending.replace(delivery)
+        except Exception:
+            report['accepted'] = False
+            report['delivery_error'] = 'GLB write failed'
+            (out / 'report.json').write_text(json.dumps(report, indent=1))
+            raise
+        finally:
+            pending.unlink(missing_ok=True)
     return report
 
 
@@ -474,6 +495,8 @@ def main(argv=None):
         print(json.dumps({'accepted': False, 'reason': str(error)}))
         raise SystemExit(3)
     print(json.dumps({k: report[k] for k in ('accepted', 'rest_error', 'clips')}, indent=1))
+    if not report['accepted']:
+        raise SystemExit(3)
 
 
 if __name__ == '__main__':

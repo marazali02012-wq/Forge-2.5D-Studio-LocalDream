@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -92,6 +93,52 @@ class PoseRig(unittest.TestCase):
                 self.assertTrue(clip['accepted'])
                 self.assertLess(clip['p99_edge_ratio_max'], pose_rig.MAX_STRAIN)
             self.assertTrue((Path(out) / 'rigged.glb').stat().st_size > 1000)
+
+    def test_rejected_or_missing_clip_never_publishes_a_glb(self):
+        kp, mask = keypoints(self.v)
+        # Deliberately inject a failed quality result; these are negative tests,
+        # not claimed real model/animation evidence.
+        clips = {name: {'report': {'accepted': True}, 'frames': {}} for name, _ in pose_rig.CLIPS}
+        for case in ('rejected', 'missing'):
+            candidate = {name: {'report': dict(c['report']), 'frames': {}}
+                         for name, c in clips.items()}
+            if case == 'rejected':
+                candidate['death']['report']['accepted'] = False
+            else:
+                del candidate['walk']
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as out:
+                delivery = Path(out) / 'rigged.glb'
+                delivery.write_bytes(b'previous successful delivery')
+                with patch.object(pose_rig, 'animate', return_value=candidate), \
+                     patch.object(pose_rig, 'write_glb') as writer:
+                    report = pose_rig.rig_arrays(self.v, self.f, None, mask, kp, out)
+                self.assertFalse(report['accepted'])
+                self.assertFalse(delivery.exists())
+                self.assertTrue((Path(out) / 'report.json').exists())
+                writer.assert_not_called()
+
+    def test_failed_new_input_invalidates_previous_delivery(self):
+        with tempfile.TemporaryDirectory() as out:
+            delivery = Path(out) / 'rigged.glb'
+            delivery.write_bytes(b'previous successful delivery')
+            with patch.object(pose_rig, 'read_model', side_effect=ValueError('invalid input')):
+                with self.assertRaisesRegex(ValueError, 'invalid input'):
+                    pose_rig.rig('bad.glb', None, None, out)
+            self.assertFalse(delivery.exists())
+
+    def test_cli_returns_failure_for_rejected_quality_report(self):
+        from PIL import Image
+        import json
+        with tempfile.TemporaryDirectory() as out:
+            mask = Path(out) / 'mask.png'
+            Image.new('L', (4, 4), 255).save(mask)
+            points = Path(out) / 'points.json'
+            points.write_text(json.dumps({'keypoints': []}))
+            with patch.object(pose_rig, 'rig', return_value={
+                    'accepted': False, 'rest_error': 0.0, 'clips': {}}):
+                with self.assertRaises(SystemExit) as error:
+                    pose_rig.main(['bad.glb', str(mask), str(points), out])
+            self.assertEqual(error.exception.code, 3)
 
     def test_left_leg_weights_stay_on_the_left_leg(self):
         kp, mask = keypoints(self.v)
