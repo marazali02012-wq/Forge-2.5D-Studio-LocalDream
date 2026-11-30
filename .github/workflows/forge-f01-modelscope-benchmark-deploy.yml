@@ -1,0 +1,98 @@
+name: Forge F01 deploy verified benchmark revision
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-modelscope-benchmark-deploy.yml']
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-modelscope-transfer
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/forge-f01-local-inference-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact transferred code and private free CPU before one redeploy
+        env:
+          MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
+        run: |
+          set -eu
+          test -n "$MODELSCOPE_API_TOKEN"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cat > "$work/askpass" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' oauth2 ;;
+            *Password*) printf '%s\n' "$MODELSCOPE_API_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          chmod 700 "$work/askpass"
+          export GIT_ASKPASS="$work/askpass" GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          git init -q "$work/repo"
+          cd "$work/repo"
+          url='https://www.modelscope.ai/studios/ForgeStudio2026/forge-f01-gpu.git'
+          g() { git -c credential.helper= -c http.followRedirects=false -c core.hooksPath=/dev/null "$@"; }
+          if ! g fetch -q --depth=1 --no-tags "$url" refs/heads/master >"$work/log" 2>&1; then echo 'BLOCKED: remote read'; exit 1; fi
+          test "$(g rev-parse FETCH_HEAD:modelscope_benchmark_ui.py)" = 5956568566f70507c2c4fe2bcb28a8d56ace38a9
+          test "$(g rev-parse FETCH_HEAD:modelscope_int8_benchmark.py)" = f5b25d3bfaf0a280cebb7a9e1c27088d496ddb0d
+          test "$(g rev-parse FETCH_HEAD:probe_full_int8.py)" = 0ef65d35590d1f927b35a1e66b3fe8356b73f6a4
+          g show FETCH_HEAD:app.py > "$work/app.py"
+          WORK="$work" python3 - <<'PY'
+          import os
+          from pathlib import Path
+          source=Path(os.environ['GITHUB_WORKSPACE'],'verification/f01/modelscope_compute_probe.py').read_text()
+          addition='        from modelscope_benchmark_ui import add_benchmark_ui\n        add_benchmark_ui(gr)\n'
+          assert source.count('    return demo\n')==1
+          expected=source.replace('    return demo\n',addition+'    return demo\n')
+          actual=Path(os.environ['WORK'],'app.py').read_text()
+          assert actual==expected
+          compile(actual,'app.py','exec')
+          print('EXACT_BENCHMARK_REVISION_VERIFIED',flush=True)
+          PY
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+          from urllib.parse import urlencode
+          token=os.environ['MODELSCOPE_API_TOKEN']
+          base='https://www.modelscope.ai/openapi/v1'
+          repo='/studios/ForgeStudio2026/forge-f01-gpu'
+          hw='platform/2v-cpu-16g-mem'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args): return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def request(path,method='GET'):
+              try:
+                  req=urllib.request.Request(base+path,headers={'Authorization':'Bearer '+token,'Accept':'application/json'},method=method)
+                  with opener.open(req,timeout=25) as r:
+                      return json.loads(r.read(2000000))['data']
+              except urllib.error.HTTPError as e:
+                  sys.exit('BLOCKED: HTTP '+str(e.code)+' '+method)
+              except Exception as e:
+                  sys.exit('BLOCKED: '+type(e).__name__)
+          info=request(repo)
+          expected={'id':'ForgeStudio2026/forge-f01-gpu','visibility':'private','sdk_type':'gradio','hardware':hw}
+          if any(info.get(k)!=v for k,v in expected.items()): sys.exit('BLOCKED: configuration changed')
+          rt=info.get('runtime') or {}
+          if rt.get('status')!='Running' or (rt.get('active_config') or {}).get('hardware')!=hw: sys.exit('BLOCKED: existing CPU runtime not Running')
+          options=request('/studios/hardware?'+urlencode({'sdk_type':'gradio','studio':'ForgeStudio2026/forge-f01-gpu'}))
+          if isinstance(options,dict): options=options.get('hardware') or options.get('items') or options.get('hardwares')
+          if not isinstance(options,list) or not any(isinstance(x,dict) and x.get('name')==hw and x.get('resource_type')=='free' for x in options): sys.exit('BLOCKED: free resource not confirmed')
+          latest=request(repo)
+          if any(latest.get(k)!=v for k,v in expected.items()) or latest.get('runtime')!=rt: sys.exit('BLOCKED: configuration changed during check')
+          print('PRIVATE_FREE_CPU_REDEPLOY_PRECHECK_PASSED',flush=True)
+          # One explicit deploy after new verified code and user visual evidence of old UI.
+          result=request(repo+'/deploy','POST')
+          print('REDEPLOY_POST_RESPONSE_RECEIVED',flush=True)
+          # Do not retry POST even when active_config has not populated.
+          observed=request(repo)
+          state=(observed.get('runtime') or {}).get('status')
+          print('POST_RUNTIME_STATUS:',state if state in ('Building','Running','Deploying','Initialized','Failed','Error','Stopped','Pending','Starting') else 'other',flush=True)
+          print('PRIVATE_CONFIG_UNCHANGED:',all(observed.get(k)==v for k,v in expected.items()),flush=True)
+          print('NO_PAID_HARDWARE_REQUESTED',flush=True)
+          PY
