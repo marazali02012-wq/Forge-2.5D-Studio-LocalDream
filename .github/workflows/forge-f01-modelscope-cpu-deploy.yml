@@ -1,0 +1,85 @@
+name: Forge F01 ModelScope free CPU deployment
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-modelscope-cpu-deploy.yml']
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-modelscope-transfer
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/forge-f01-local-inference-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Verify free private CPU and deploy once only
+        env:
+          MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+          from urllib.parse import urlencode
+          token = os.environ.get('MODELSCOPE_API_TOKEN')
+          if not token:
+              sys.exit('BLOCKED: missing token')
+          base = 'https://www.modelscope.ai/openapi/v1'
+          repo = '/studios/ForgeStudio2026/forge-f01-gpu'
+          hw = 'platform/2v-cpu-16g-mem'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          def request(path, method='GET'):
+              try:
+                  req = urllib.request.Request(base+path, headers={'Authorization':'Bearer '+token,'Accept':'application/json'}, method=method)
+                  with opener.open(req, timeout=25) as response:
+                      obj = json.loads(response.read(2000000))
+                      if not isinstance(obj, dict) or 'data' not in obj:
+                          sys.exit('BLOCKED: unknown API schema')
+                      return obj['data']
+              except urllib.error.HTTPError as e:
+                  sys.exit('BLOCKED: HTTP '+str(e.code)+' at '+method)
+              except Exception as e:
+                  sys.exit('BLOCKED: '+type(e).__name__)
+          info = request(repo)
+          if not isinstance(info, dict):
+              sys.exit('BLOCKED: metadata schema')
+          # Only known expected values are printed; never dump remote response.
+          for k, v in {'id':'ForgeStudio2026/forge-f01-gpu','visibility':'private','sdk_type':'gradio','hardware':hw}.items():
+              if info.get(k) != v:
+                  sys.exit('BLOCKED: expected metadata not confirmed: '+k)
+          print('PRIVATE_FREE_CPU_CONFIG_CONFIRMED', flush=True)
+          options = request('/studios/hardware?'+urlencode({'sdk_type':'gradio','studio':'ForgeStudio2026/forge-f01-gpu'}))
+          if isinstance(options, dict):
+              options = options.get('hardware') or options.get('items') or options.get('hardwares')
+          if not isinstance(options,list) or not any(isinstance(x,dict) and x.get('name')==hw and x.get('resource_type')=='free' for x in options):
+              sys.exit('BLOCKED: free quota/config not confirmed')
+          print('FREE_CPU_OFFER_CONFIRMED', flush=True)
+          runtime = info.get('runtime')
+          if runtime is not None and not isinstance(runtime,dict):
+              sys.exit('BLOCKED: unknown runtime schema')
+          status = (runtime or {}).get('status') or info.get('status')
+          normalized = str(status).lower().replace('-','_').replace(' ','_')
+          if normalized in {'running','deploying','building','starting','pending','queued'}:
+              print('EXISTING_RUNTIME_NOT_RESTARTED')
+              sys.exit(0)
+          if normalized not in {'not_deployed','undeployed','stopped','failed','error','uninitialized','inactive','created','notdeploy','notdeploying','notdeployed'}:
+              sys.exit('BLOCKED: unknown initial runtime status')
+          # Recheck exact configuration immediately before the one authorized request.
+          latest = request(repo)
+          if any(latest.get(k)!=info.get(k) for k in ('id','visibility','sdk_type','hardware','status','runtime')):
+              sys.exit('BLOCKED: metadata changed')
+          result = request(repo+'/deploy','POST')
+          if not isinstance(result,dict):
+              sys.exit('BLOCKED: unknown deployment response')
+          active = result.get('active_config') or {}
+          if active.get('hardware') != hw:
+              sys.exit('BLOCKED: deployment hardware not confirmed')
+          state = str(result.get('status')).lower()
+          if state in {'running','deploying','building','starting','pending','queued'}:
+              print('FREE_CPU_DEPLOY_ACCEPTED: '+state)
+          else:
+              sys.exit('BLOCKED: deploy did not enter expected state')
+          PY
