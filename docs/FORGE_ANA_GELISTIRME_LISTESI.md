@@ -59,6 +59,35 @@ Kurallar: aynı anda tek alt görev; önceki işler yeniden geliştirilmez, kan�
 
 Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01.14) → %57. Sıradaki tek iş: F01.09. Hesap: yalnız "TAMAMLANDI" satırları sayılır; F01.06 satırı eskiden "Masaüstünde doğrulandı" yazıyordu ama sayıma girmişti — 2026-11-29'da yeniden doğrulanıp satır düzeltildi (tutarsızlık giderildi).
 
+
+#### F01 — Güncel zayıf nokta önceliği ve test karar defteri (30 Kasım 2026, kullanıcı talimatı)
+
+Test yönü değiştirildi: başarılı işlevlerin kanıtlarını koru; tamamlanmış ve değişmemiş işlevi sırf yeni bir tur için tekrar test etme. Yalnız yeni değişikliğin etkilediği alanda gerekli regresyonu çalıştır. Aşağıdaki sıra F01 içindeki kalite iyileştirme sırasıdır; F01.09–14 resmi kabul kapıları ve F02'ye geçiş yasağı aynen geçerlidir. Önceden kapatılmış sunucu görevleri, yeni yerel motorun görsel/cihaz kabulü sayılmaz.
+
+| Öncelik | Zayıf nokta | Somut hedef / kabul |
+| --- | --- | --- |
+| P1 AKTİF | Kopuk ince uzuv ve hatalı birleşme | Yeni yöntem önce tek nesneli ince uzuvlarda, sonra iki nesneli zor örneklerde; 7 açı, gerçek GLB, bağlantı semantik olarak doğru, siluet/renk korunur, Khronos 0 hata; yalnız bileşen sayısı azalması başarı değildir. |
+| P2 | Hacim/şekil bozukluğu | Kaynak görsele uyum ve farklı açılarda doğal hacim; bağımsız yeni nesneler; mevcut 128³ yoluna A/B. |
+| P3 | Renk ve doku | Yerel F01 köşe rengi kalitesini güçlendir; doğru yön ve görünür yüz eşleşmesi, arka yüz tahminini belirt; UV/PBR F05 kapsamı, burada başlatılmaz. |
+| P4 | Ön-arka yön hataları | Robot örneği dahil; yeni bağımsız nesneler, yanlış dönüş olmaması, tam çeyrek dönüşte geometri/renk korunması, Khronos. Mevcut ayrı teşhis aracı korunur. |
+| P5 | Telefon üzerinde tam üretim ve performans | Realme C55 fiziksel encoder + decoder + GLB, gerçek RAM/süre/ısınma, mobil düzenleme/indirme ve F01.09/.14 kapıları. Kullanıcı cihaz raporu gereklidir; fiziksel cihaz olmadan başarı iddia edilmez. |
+| P6 | İnce detay kaybeden maske | Hamburger tabağı, seyrek uzuvlar; mevcut maskenin doğru olduğu vakalarda gerileme yok; genel otomatik maske değişikliği için bağımsız gerçek test. |
+
+**Kanıtlanmış / korunan (aynı testleri gerekçesiz tekrarlama):**
+- CPU INT8 gerçek GLB, Linux ARM64 19.071–19.155 s (96³), x64 altı nesne/12 GLB 19.657–21.311 s (128³); cihaz ölçümü değil. Offline cache, 8192 batch, isteğe bağlı fit85 detail korunur. [12 GLB](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46487879664), [ARM64](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46360239187).
+- BiRefNet kalite varsayılanı, U2NetP hızlı isteğe bağlı, ncnn ARM64 kesimde doğrulandı. Alfa/RGB denetimi ve kullanıcı maskesi incelemesi korunur.
+- 4 GLB yönü teknik ve görsel doğrulandı (0 hata/uyarı); 14 model nonmutating teşhis aracı kabul, otomatik dönüş değil. [Khronos](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46492981865), [regresyon](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46493347028).
+- Fiziksel telefonda yalnız decoder 32³ parity doğrulandı; CPU .691 s/GPU 1.703 s, full 3D değil; CPU varsayılan. Native encoder cihaz raporu açık.
+- Linux CI GLB teknik başarısı görsel kalite veya tam cihaz kabulü yerine geçmez.
+
+**Elenen / tekrar edilmeyecek (yeni kanıt veya farklı hipotez olmadıkça):**
+- WASM encoder parity, ARM64/native parity, ORT sürüm/tek thread/prepack/opt ayarı ve ilk 4 tokenizer bloğu hibrit: kaliteye yeterli fayda yok; hibrit yavaşladı.
+- Tüm FP32 encoder, 192³ grid ve kör closing, agresif smoothing, Lux3D düşük detay CPU Q4/Q8 profilleri: kalite/RAM/süre açısından kabul edilmedi.
+- İki maske motoru anlaşmasını kalite garantisi sayma; ortak foreground kaybı görüldü. Kör alfa remap/erode/maske fusion ve otomatik photo projection reddedildi.
+- Son bounded density bridge: CI [46493860717](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46493860717), artifact 15413756031 SHA256 2daa8552e06f81c4a6370046e9248cb089c4f1b37c6f146bdc7438450fd95927 CRC sağlam. 12/12 gerçek kapalı GLB, Khronos 0 hata/uyarı, dört nesne × üç yöntem × 7 açı gerçek render incelendi. Bounded 4/4 sıfır ek voxel ve değişmeyen bileşen; ELENDİ. Global threshold15 flamingo bileşen 14→8, siluet .62649→.61168 ve bacaklar hâlâ kusurlu; at 4→3, robot 4→1 ama şekil/renk kusuru sürüyor, genel varsayılan olarak ELENDİ. Görsel dosyaları forge_bridge_1.png–4.png. Üretim değiştirilmedi.
+
+**Sıradaki tek deney P1:** aynı field üzerinde eşik/closing/bridge tekrarına girme; önce tek nesneli ince uzuv ile çok nesneli kaynakları ayır, kaynak görüntüdeki eksik bölgelerin density alanında gerçekten temsil edilip edilmediğini ölç. Yeni motor veya hedefli yöntem yalnız önceki eksikliği giderme hipotezi varsa seçilir. Bağımsız gerçek örnek ve görsel kazanım olmadan kabul yok. GPU tahsis edilmedi, ücretli kaynak yok; F01 8/14 (%57), mevcut çalışan sistemler korunur.
+
 ### F02 — Akıllı ayrıştırma
 - Görüntüdeki nesneleri ve 3D modeldeki anlamlı parçaları otomatik tanı; kullanıcı seçimi, fırça/maskeyle sınır düzeltme, ayrıştırma detay seviyesi ve parça etiketleri.
 - Adaylar: GeoSAM2, SAM 3D Objects, genel görüntü segmentasyonu + TripoSR, PartCrafter. 2D maske yalnız ara çıktı.
