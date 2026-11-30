@@ -1,0 +1,37 @@
+name: Forge F01 public GPU normal session diagnostic
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-zerogpu-ui.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-public-gpu-single-probe
+  cancel-in-progress: false
+jobs:
+  ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Normal public session, one generation only
+        run: |
+          mkdir -p gpu-ui-result
+          curl --fail --location --max-time 45 -o gpu-ui-result/source.png https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/chair.png
+          npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10 three@0.170.0
+          npx playwright install --with-deps chromium
+          node verification/f01/probe_public_gpu_ui.mjs
+      - name: Actual GLB validation if received
+        run: |
+          if [ ! -f gpu-ui-result/model.glb ]; then echo 'No returned GLB; GPU unverified'; exit 0; fi
+          node -e "const fs=require('fs');require('gltf-validator').validateBytes(new Uint8Array(fs.readFileSync('gpu-ui-result/model.glb'))).then(r=>{fs.writeFileSync('gpu-ui-result/validator.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1})"
+          FORGE_VIEW_TOP=1 FORGE_VIEW_BOTTOM=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three gpu-ui-result/views.png 'chair|gpu-ui-result/source.png|gpu-ui-result/model.glb'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-gpu-ui-probe
+          path: gpu-ui-result/
+          retention-days: 14
