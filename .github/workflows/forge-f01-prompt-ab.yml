@@ -1,0 +1,38 @@
+name: Forge F01 promptable cutout candidate A-B
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/compare_promptable.py','studio/local-inference/compare_prompt_sam2.mjs','.github/workflows/forge-f01-prompt-ab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prompt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Pinned runtime
+        run: |
+          python3 -m venv /tmp/forge-prompt
+          /tmp/forge-prompt/bin/python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scipy==1.15.3'
+          npm install --no-save --no-package-lock @huggingface/transformers@4.3.2 sharp@0.34.5
+      - name: Compare same clicks and real alpha references
+        run: |
+          mkdir -p prompt-ab
+          for name in chair flamingo hamburger; do
+            curl --fail --location --max-time 60 -o "/tmp/$name.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$name.png"
+            /tmp/forge-prompt/bin/python studio/local-inference/compare_promptable.py prepare --source "/tmp/$name.png" --folders "prompt-ab/$name"
+          done
+          /tmp/forge-prompt/bin/python studio/local-inference/compare_promptable.py run --model /tmp/efficient.onnx --folders prompt-ab/chair prompt-ab/flamingo prompt-ab/hamburger
+          node studio/local-inference/compare_prompt_sam2.mjs prompt-ab/chair prompt-ab/flamingo prompt-ab/hamburger
+          /tmp/forge-prompt/bin/python studio/local-inference/compare_promptable.py score --folders prompt-ab/chair prompt-ab/flamingo prompt-ab/hamburger
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-prompt-ab
+          path: prompt-ab/
+          if-no-files-found: ignore
+          retention-days: 14
