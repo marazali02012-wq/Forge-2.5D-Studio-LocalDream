@@ -326,3 +326,5 @@ F01 yerel: OpenCV otomatik filtre gerçek görselde katkı kanıtlamadı, zorunl
 F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim testi hazırlandı; gerçek ölçümler bekleniyor, fiziksel kabul açık.
 
 30 Kasım F01: varsayılan hafif üretim regresyonu geçti; PyMatting/OpenCV otomatik filtreler reddedildi, EfficientSAM varsayılan seçilmedi; nokta seçimi karşılaştırma hatası düzeltildi ve çok nokta testi eklendi.
+
+30 Kasım 07:45 oturumu: CI 46354292711 başarılı; gerçek maskeler indirildi ve incelendi. EfficientSAM üç nokta ortalama IoU %85.5, SAM2 %62.4; geniş kabul yok. Gerçek GrabCut A/B 12 denemede 7 iyileşme, 5 gerileme (tek hamburger maskesi çöküyor); otomatik varsayılan RED. [Ayrıntılar ve tekrar üretim](F01_LOCAL_INFERENCE_LAB.md). F01 açık, canlı değişmedi.

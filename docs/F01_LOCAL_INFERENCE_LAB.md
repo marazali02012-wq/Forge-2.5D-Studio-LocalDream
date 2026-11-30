@@ -30,3 +30,22 @@ Mevcut tap_select.js zaten SAM2.1 tiny FP16 (~77 MB) ile yerel nokta ve negatif 
 
 ## 30 Kasım — gerçek karşılaştırma ve eleme
 CI 46353714097: OpenCV ve PyMatting iki referansın birinde kabul eşiğini geçti (chair), izci çizimindeki eksik bacağı ikisi de geri getirmedi; ikisi de varsayılan değil. CI 46353890035: gerçek SAM2 ve EfficientSAM maskeleri üç örnekte başarıyla üretildi, puanlayıcı RGB SAM2 PNG ile tek kanal maskeyi karşılaştırdığı için hata verdi. İndirilen gerçek artefaktlar (15347328655) yerel Python ile gri tonlu okunup yeniden puanlandı ve overlay görselleri incelendi. IoU SAM2/EfficientSAM: chair 0.1719/0.2195, flamingo 0.8638/0.6417, hamburger 0.0702/0.0173. EfficientSAM hamburger negatif dokunuşu ihlal etti; daha hızlı ve düşük RAM olsa da kalitesi üstün değil, varsayılan SAM2 değiştirilmedi. Tek pozitif tıklama sandalye sırtı/hamburger iç parçasını seçiyor. Puanlama kanal hatası giderildi, aynı gerçek kaynaklarda 1 ve 3 pozitif nokta + negatif nokta A/B eklendi; tekrar CI sonucu bekleniyor. CI 46353714004 varsayılan BiRefNet + yön + INT8: 7.858 s, 10648 üçgen, kapalı mesh, 213832 bayt, 180 derece yön düzeltmesi, validator geçti. Fiziksel Android, yüksek detay ve F02 kabulü açık.
+
+## 30 Kasım 07:45 TSİ oturumu — gerçek çok nokta ve GrabCut A/B
+
+Kaynak: [CI 46354292711](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46354292711), [54 dosyalı gerçek artifact 15347965752](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46354292711/artifacts/15347965752). Artifact indirildi, altı karşılaştırma görseli incelendi. CI 46354292735 de başarılı. Üç nesne, kontrollü arka plan kompoziti; referans alfa test tıklamalarını oluşturmak ve puanlamak için kullanıldı, model girdisi değil.
+
+| Vaka | SAM2 IoU | EfficientSAM IoU | SAM2 + GrabCut | EfficientSAM + GrabCut |
+|---|---:|---:|---:|---:|
+| chair 1 | .17189 | .21948 | .54985 | .59698 |
+| chair 3 | .82233 | .97380 | .98429 | .96888 |
+| flamingo 1 | .86384 | .64169 | .81430 | .85968 |
+| flamingo 3 | .86003 | .80525 | .85617 | .80058 |
+| hamburger 1 | .07025 | .01729 | .67586 | .00000438 |
+| hamburger 3 | .19017 | .78545 | .99052 | .95070 |
+
+EfficientSAM üç nokta ortalama IoU .85483, SAM2 .62418; üç nokta CPU süreleri EfficientSAM 1.63 s, SAM2 2.51–3.52 s. EfficientSAM tek hamburger negatif noktayı ihlal etti. Peak RSS süreç kümülatif (ayrı runtime; doğrudan tek vaka RAM karşılaştırması değil). SAM2 kaldırılmadı; EfficientSAM çok nokta adayı, geniş test gerekiyor.
+
+Yeni gerçek çevrimdışı test: indirilen 6 vaka × 2 mevcut model maskesi, OpenCV 4.13.0 CPU, 2 thread, sabit RNG 42, 3 GrabCut iterasyonu. Girdi RGB, mevcut tahmin maskesi ve aynı tıklamalar; truth sadece skor. Süre 0.196–0.319 s, tüm test süreci tepe RSS 166.3 MiB (model çıkarımı hariç). 12 denemenin 7'sinde IoU arttı, 5'inde azaldı. Görsel denetim: üç nokta SAM2 sandalye ayakları ve hamburger tabağı büyük ölçüde düzeldi; flamingoda arka plan saçakları görüldü, tek EfficientSAM hamburger maskesi yok denecek kadar küçüldü. Bu nedenle otomatik varsayılan entegrasyon RED; yalnız deneysel, kullanıcı kontrollü aday. Yeni GLB üretilmedi; 2D maske testi 3D kabul değildir.
+
+Tekrar üretim: artifact ZIP'i boş bir klasöre aç; Python ortamına OpenCV 4.13.0, NumPy ve Pillow kur; `python studio/local-inference/grabcut_prompt_ab.py <artifact-klasoru>`. Her vaka için 2 yeni maske, altı sütunlu gerçek görsel ve grabcut-report.json üretilir. Canlı M2, Kaggle oturumu, F02, diğer oyunlar değiştirilmedi. Fiziksel Android ve genel 3D kalite kapıları açık.

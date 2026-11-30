@@ -22,3 +22,5 @@
 30 Kasım karar: OpenCV otomatik filtre varsayılan değil; GrabCut isteğe bağlı deney. PyMatting kontrollü A/B bekliyor. Yalnız yön düzeltmesi ve BiRefNet mevcut hafif zincirde tutulur.
 
 30 Kasım A/B: PyMatting ve OpenCV otomatik varsayılan dışı; EfficientSAM üç örnekte SAM2 yerine kabul edilmedi. Çok noktalı deneme açık.
+
+30 Kasım 07:45: çok noktalı EfficientSAM aday olarak tutuldu, SAM2 korunuyor. GrabCut gerçek 12 maskede test edildi; 7 iyileşme/5 gerileme, otomatik uygulama reddedildi. [Ölçümler ve görsel değerlendirme](F01_LOCAL_INFERENCE_LAB.md). rembg/U2NetP hafif aday; araç lisansı ağırlık lisansının yerine geçmez (https://github.com/danielgatis/rembg). Henüz test/entegrasyon yok.
