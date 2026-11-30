@@ -1,0 +1,87 @@
+name: Forge F01 ModelScope quality parity
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-modelscope-quality-parity.yml']
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Isolated public fixture and validator dependencies
+        run: |
+          python3 -m venv /tmp/forge-parity
+          /tmp/forge-parity/bin/pip install --disable-pip-version-check numpy==1.26.4 onnxruntime==1.20.1 Pillow==11.3.0 scikit-image==0.25.2 trimesh==4.7.4 networkx==3.4.2
+          mkdir -p /tmp/forge-node evidence
+          npm install --prefix /tmp/forge-node --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+      - name: Reproduce uploaded public fixture baseline and compare existing detail profile
+        run: |
+          /tmp/forge-parity/bin/python - <<'PY'
+          import hashlib, json, subprocess, sys, time
+          from pathlib import Path
+          import trimesh
+          import numpy as np
+          sys.path.insert(0,'verification/f01')
+          from modelscope_int8_benchmark import get_fixture
+          sys.path.insert(0,'studio/cloud-ai')
+          import forge_orient
+          expected = {
+            'chair': ('2503c12a74419d91a4c6c9f1affc48fee6e2b8b9091956ca6211e91ada57b5bf','5083f670834164586eb989063d0b5600f281ba7b65bbdcf9ea666e9af3c3ed4c'),
+            'flamingo': ('962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274','1d4a95abe960daa571ffaabe5a4f101c1c277bae296674cdff3bdab4b9561147')
+          }
+          root=Path('evidence')
+          results=[]
+          for name,(source_sha,model_sha) in expected.items():
+              image=root/(name+'.png')
+              get_fixture(name,image)
+              assert hashlib.sha256(image.read_bytes()).hexdigest()==source_sha
+              for profile,flags in [('baseline',[]),('detail',['--threshold','20','--fill-mode','fit85'])]:
+                  dest=root/(name+'-'+profile)
+                  cmd=[sys.executable,'studio/local-inference/probe_full_int8.py','--image',str(image),'--mask',str(image),'--out',str(dest),'--weights','/tmp/forge-weights','--resolution','128','--threads','2','--batch','8192']+flags
+                  if results:cmd+=['--offline']
+                  start=time.monotonic()
+                  subprocess.run(cmd,check=True,timeout=240)
+                  report=json.loads((dest/'full-report.json').read_text())
+                  glb=(dest/'model.glb').read_bytes()
+                  assert report['actual_image_to_3d'] and report['source_sha256']==source_sha
+                  decision=forge_orient.decide(glb,forge_orient.mask_of(image))
+                  corrected=forge_orient.turn_glb(glb,decision['quarter_turns'])
+                  (dest/'oriented.glb').write_bytes(corrected)
+                  mesh=trimesh.load(dest/'oriented.glb',force='mesh',process=False)
+                  assert np.isfinite(mesh.vertices).all() and mesh.is_watertight
+                  row={'name':name,'profile':profile,'wall_seconds':round(time.monotonic()-start,3),'inference':report,'sha256':hashlib.sha256(glb).hexdigest(),'matches_uploaded_baseline':hashlib.sha256(glb).hexdigest()==model_sha,'orientation':decision,'components':len(mesh.split(only_watertight=False)),'quality_approved':False}
+                  results.append(row)
+                  print(json.dumps(row),flush=True)
+                  (root/'parity.json').write_text(json.dumps(results,indent=2))
+          PY
+      - name: Khronos validation of reproduced and oriented files
+        run: |
+          node - <<'JS'
+          const fs=require('fs'),path=require('path'),v=require('/tmp/forge-node/node_modules/gltf-validator');
+          (async()=>{
+            let out=[];
+            for(const dir of fs.readdirSync('evidence')) {
+              for(const f of ['model.glb','oriented.glb']) {
+                const file=path.join('evidence',dir,f);
+                if(!fs.existsSync(file))continue;
+                const r=await v.validateBytes(new Uint8Array(fs.readFileSync(file)),{uri:file,maxIssues:100});
+                out.push({file,issues:r.issues});
+                console.log(file,JSON.stringify(r.issues));
+              }
+            }
+            fs.writeFileSync('evidence/khronos.json',JSON.stringify(out,null,2));
+            if(out.length!==8||out.some(x=>x.issues.numErrors))process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: modelscope-quality-parity
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
