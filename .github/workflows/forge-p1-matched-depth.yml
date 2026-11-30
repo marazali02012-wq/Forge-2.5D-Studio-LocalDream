@@ -1,0 +1,33 @@
+name: Forge P1 matched mesh depth audit
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-p1-matched-depth.yml','studio/local-inference/matched_depth_audit.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-six-object-quality-ceiling
+          run-id: 46487879664
+          github-token: ${{ github.token }}
+          path: prior
+      - run: |
+          python3 -m venv /tmp/forge-matched
+          /tmp/forge-matched/bin/pip install numpy==1.26.4 scipy==1.14.1 Pillow==11.3.0 onnxruntime==1.20.1 trimesh==4.7.4 networkx==3.4.2 numba==0.61.2 transformers==4.48.3
+          /tmp/forge-matched/bin/python -m py_compile studio/local-inference/matched_depth_audit.py
+          /tmp/forge-matched/bin/python studio/local-inference/matched_depth_audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-p1-matched-depth
+          path: matched-depth/
+          retention-days: 14
