@@ -40,8 +40,11 @@ jobs:
           model=pathlib.Path('/tmp/forge-moge/model.onnx');model.write_bytes(data);del data
           opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
           t=time.monotonic();s=ort.InferenceSession(str(model),sess_options=opts,providers=['CPUExecutionProvider']);load=time.monotonic()-t
-          assert {x.name for x in s.get_inputs()}=={'image','num_tokens'}
-          assert {x.name for x in s.get_outputs()}=={'points','normal','mask','metric_scale'}
+          contract={'inputs':[{'name':x.name,'type':x.type,'shape':x.shape} for x in s.get_inputs()],'outputs':[{'name':x.name,'type':x.type,'shape':x.shape} for x in s.get_outputs()]}
+          (out/'contract.json').write_text(json.dumps(contract,indent=2));print(json.dumps(contract),flush=True)
+          assert {x.name for x in s.get_inputs()}=={'image','num_tokens'},contract
+          # Raw forward sometimes omits metric scale. Only explicit named geometric outputs are accepted.
+          assert {'points','normal','mask'}.issubset({x.name for x in s.get_outputs()}),contract
           base=json.loads(pathlib.Path('baseline/report.json').read_text());rows=[]
           def gray(a,mask=None):
               valid=np.isfinite(a) if mask is None else mask & np.isfinite(a)
@@ -70,9 +73,9 @@ jobs:
               panel=Image.new('RGB',(4*min(w,512),int(h*min(w,512)/w)));pw=panel.width//4
               for i,img in enumerate([im,gray(d),gray(-z,good),Image.fromarray(normals)]):panel.paste(img.resize((pw,panel.height)),(i*pw,0))
               panel.save(out/(case+'-ab.png'))
-              np.savez_compressed(out/(case+'-raw.npz'),points=points,normal=norm,mask=mask,metric_scale=vals[0]['metric_scale'])
+              np.savez_compressed(out/(case+'-raw.npz'),points=points,normal=norm,mask=mask,**({'metric_scale':vals[0]['metric_scale']} if 'metric_scale' in vals[0] else {}))
               rows.append({'case':case,'depth_anything_seconds':b['seconds'],'moge_seconds':times,'valid_fraction':float(good.mean()),'repeat_point_max_error':err,'relative_inverse_depth_spearman':rho})
-          report={'model':repo,'revision':meta['sha'],'sha256':sha,'bytes':size,'load_seconds':load,'peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,'cases':rows,'actual_raw_points_normals':True,'calibrated_metric_depth':False,'closed_mesh':False,'quality_approved':False,'physical_android':False}
+          report={'model':repo,'revision':meta['sha'],'sha256':sha,'bytes':size,'load_seconds':load,'peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,'cases':rows,'contract':contract,'actual_raw_points_normals':True,'calibrated_metric_depth':False,'closed_mesh':False,'quality_approved':False,'physical_android':False}
           (out/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report))
           PY
       - uses: actions/upload-artifact@v4
