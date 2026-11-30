@@ -1,0 +1,83 @@
+name: Forge P1 MoGe vs Depth Anything comparison
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-p1-moge-ab.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-p1-depth-diagnostic
+          run-id: 46519616549
+          github-token: ${{ github.token }}
+          path: baseline
+      - run: python3 -m venv /tmp/forge-moge && /tmp/forge-moge/bin/pip install numpy==1.26.4 scipy==1.14.1 Pillow==11.3.0 onnxruntime==1.20.1
+      - name: Real CPU MoGe raw point normal and mask comparison
+        run: |
+          mkdir -p moge-ab
+          /tmp/forge-moge/bin/python - <<'PY'
+          import json, pathlib, time, hashlib, urllib.request, resource
+          import numpy as np
+          import onnxruntime as ort
+          from PIL import Image,ImageOps
+          from scipy.stats import spearmanr
+          repo='Ruicheng/moge-2-vits-normal-onnx'; out=pathlib.Path('moge-ab')
+          with urllib.request.urlopen('https://huggingface.co/api/models/'+repo+'?blobs=true',timeout=30) as f: meta=json.load(f)
+          assert meta['sha'].startswith('e50ffda') and meta.get('gated') is False and not meta.get('private')
+          entry=next(x for x in meta['siblings'] if x['rfilename']=='model.onnx')
+          size=entry['size']; sha=entry['lfs']['sha256']; assert 0<size<200000000
+          with urllib.request.urlopen('https://huggingface.co/'+repo+'/resolve/'+meta['sha']+'/model.onnx',timeout=120) as f: data=f.read(size+1)
+          assert len(data)==size and hashlib.sha256(data).hexdigest()==sha
+          model=pathlib.Path('/tmp/forge-moge/model.onnx');model.write_bytes(data);del data
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          t=time.monotonic();s=ort.InferenceSession(str(model),sess_options=opts,providers=['CPUExecutionProvider']);load=time.monotonic()-t
+          assert {x.name for x in s.get_inputs()}=={'image','num_tokens'}
+          assert {x.name for x in s.get_outputs()}=={'points','normal','mask','metric_scale'}
+          base=json.loads(pathlib.Path('baseline/report.json').read_text());rows=[]
+          def gray(a,mask=None):
+              valid=np.isfinite(a) if mask is None else mask & np.isfinite(a)
+              assert valid.any()
+              lo,hi=np.percentile(a[valid],[2,98]); b=np.zeros(a.shape,np.uint8)
+              b[valid]=np.round(np.clip((a[valid]-lo)/max(hi-lo,1e-8),0,1)*255).astype(np.uint8)
+              return Image.fromarray(b).convert('RGB')
+          for b in base['cases']:
+              case=b['case'];p=pathlib.Path('verification/f01/live')/(case+'.jpg')
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==b['source_sha256']
+              im=ImageOps.exif_transpose(Image.open(p)).convert('RGB')
+              h,w=b['shape'];rgb=np.asarray(im.resize((w,h),Image.Resampling.BILINEAR),np.float32)/255
+              inp={'image':rgb.transpose(2,0,1)[None],'num_tokens':np.asarray(1800,dtype=np.int64)}
+              vals=[];times=[]
+              for _ in range(2):
+                  t=time.monotonic();r=dict(zip([x.name for x in s.get_outputs()],s.run(None,inp)));times.append(time.monotonic()-t);vals.append(r)
+              points=np.asarray(vals[0]['points']).squeeze();norm=np.asarray(vals[0]['normal']).squeeze();mask=np.asarray(vals[0]['mask']).squeeze()
+              assert points.shape==(h,w,3) and norm.shape==points.shape and mask.shape==(h,w)
+              good=(mask>0.5)&np.isfinite(points).all(-1)&np.isfinite(norm).all(-1); assert good.sum()>100
+              assert np.isfinite(mask).all()
+              err=float(np.max(np.abs(points[good]-np.asarray(vals[1]['points']).squeeze()[good])));assert err<1e-4
+              z=points[...,2];d=np.load('baseline/'+case+'-relative-depth.npy')
+              assert d.shape==z.shape
+              rho=float(spearmanr(d[good],-z[good]).statistic);assert np.isfinite(rho)
+              normals=np.zeros((h,w,3),np.uint8);normals[good]=np.round(np.clip(norm[good]*.5+.5,0,1)*255).astype(np.uint8)
+              panel=Image.new('RGB',(4*min(w,512),int(h*min(w,512)/w)));pw=panel.width//4
+              for i,img in enumerate([im,gray(d),gray(-z,good),Image.fromarray(normals)]):panel.paste(img.resize((pw,panel.height)),(i*pw,0))
+              panel.save(out/(case+'-ab.png'))
+              np.savez_compressed(out/(case+'-raw.npz'),points=points,normal=norm,mask=mask,metric_scale=vals[0]['metric_scale'])
+              rows.append({'case':case,'depth_anything_seconds':b['seconds'],'moge_seconds':times,'valid_fraction':float(good.mean()),'repeat_point_max_error':err,'relative_inverse_depth_spearman':rho})
+          report={'model':repo,'revision':meta['sha'],'sha256':sha,'bytes':size,'load_seconds':load,'peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,'cases':rows,'actual_raw_points_normals':True,'calibrated_metric_depth':False,'closed_mesh':False,'quality_approved':False,'physical_android':False}
+          (out/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-p1-moge-ab
+          path: moge-ab/
+          retention-days: 14
