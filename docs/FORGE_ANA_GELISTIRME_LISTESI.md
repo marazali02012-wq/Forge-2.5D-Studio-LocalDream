@@ -332,3 +332,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: kullanıcı en az iki farklı görsel şartı koydu. U2NetP/BiRefNet-lite 6 nesne × 2 arka plan × 2 tekrar deneyi eklendi. Sonuç ve görsel onay bekleniyor; mevcut varsayılan değişmedi. Önceki commit CI 46355576879 başarılı.
 
 30 Kasım: GrabCut 36 tekrar ve görsel kontrol yapıldı; arka plan seçimi için manuel denetim bayrağı eklendi. U2NetP ilk CI geçersiz referans alfa nedeniyle durdu; fixture seçimi düzeltildi, sonuç açık.
+
+30 Kasım: gerçek INT8 CPU tuning (2 nesne × 3 konfigürasyon × 2 tekrar), 7 açı ve GLB sayısal eşdeğerlik kapısı eklendi. Sonuç bekleniyor; varsayılan değişmedi.

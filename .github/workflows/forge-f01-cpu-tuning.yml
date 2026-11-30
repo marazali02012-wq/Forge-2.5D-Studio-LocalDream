@@ -1,0 +1,52 @@
+name: Forge F01 INT8 CPU tuning A-B
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/compare_cpu_tuning.py','.github/workflows/forge-f01-cpu-tuning.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tuning:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Isolated pinned CPU runtime
+        run: |
+          python3 -m venv /tmp/forge-tuning
+          /tmp/forge-tuning/bin/python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
+          npm install --no-save --ignore-scripts playwright@1.56.1 three@0.170.0 gltf-validator@2.0.0-dev.3.10
+          npx playwright install --with-deps chromium
+      - name: Real GLB generation on two distinct source objects and two repeats
+        run: |
+          mkdir -p cpu-tuning
+          for obj in chair flamingo; do
+            curl --fail --location --max-time 60 -o "/tmp/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+            for rep in 1 2; do
+              for pair in '2 4096' '2 8192' '4 8192'; do
+                read -r threads batch <<< "$pair"
+                out="cpu-tuning/$obj/t$threads-b$batch-r$rep"
+                /tmp/forge-tuning/bin/python studio/local-inference/probe_full_int8.py --image "/tmp/$obj.png" --mask "/tmp/$obj.png" --out "$out" --weights /tmp/forge-int8-weights --threads "$threads" --batch "$batch"
+                node -e "const fs=require('fs');const p=process.argv[1];require('gltf-validator').validateBytes(new Uint8Array(fs.readFileSync(p+'/model.glb'))).then(r=>{fs.writeFileSync(p+'/validator.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1})" "$out"
+              done
+            done
+            rows=()
+            for cfg in t2-b4096 t2-b8192 t4-b8192; do
+              for rep in 1 2; do
+                out="cpu-tuning/$obj/$cfg-r$rep"
+                rows+=("$cfg-r$rep|$out/source.png|$out/model.glb")
+              done
+            done
+            FORGE_VIEW_TOP=1 FORGE_VIEW_BOTTOM=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three "cpu-tuning/$obj/views.png" "${rows[@]}"
+          done
+          /tmp/forge-tuning/bin/python studio/local-inference/compare_cpu_tuning.py cpu-tuning
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-int8-cpu-tuning
+          path: cpu-tuning/
+          if-no-files-found: error
+          retention-days: 14

@@ -39,6 +39,7 @@ const S = ${Number(process.env.FORGE_VIEW_SIZE) || 260}, cases = ${JSON.stringif
 const views = [['Ön', [0, 0, 1]], ['Arka', [0, 0, -1]], ['Sağ', [1, 0, 0]], ['Sol', [-1, 0, 0]], ['Çapraz', [0.7, 0.35, 0.7]]];
 // FORGE_VIEW_TOP=1 adds a view from above (F01.10 asks for front, back, sides, top and diagonal).
 if (${process.env.FORGE_VIEW_TOP === '1'}) views.push(['Üst', [0, 1, 0]]);
+if (${process.env.FORGE_VIEW_BOTTOM === '1'}) views.push(['Alt', [0, -1, 0]]);
 const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
 renderer.setSize(S, S);
 const sheet = document.createElement('canvas');
