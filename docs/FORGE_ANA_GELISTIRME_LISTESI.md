@@ -366,3 +366,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: offline GLB CI 46360567026 4/4 gerçek üretim, Python ağ engelli, 0 validator hata, hash tekrarları aynı, bozuk cache ret; 7 açı incelendi, yerel offline özellik kabul. Fiziksel Android ve genel kalite açık.
 
 30 Kasım: gerçek 4 GLB renk/gamma/0-180 A/B, görsel RED; otomatik renk aktarımı/gamma/renkle yön seçimi elendi. 6 gerçek GLB'de yön ve geometri teşhis bayrağı başarılı, GLB hash değişmedi; forge_local.py'ye bağlandı, entegrasyon CI açık.
+
+30 Kasım: kalite teşhis CI 6/6 başarılı; Taubin/Laplacian 48 filtre çalıştırması, görsel inceleme, genel üretime ALINMADI. 512 giriş doluluk hatası adayı için legacy/fit85 gerçek 8 GLB CI eklendi, varsayılan korunuyor.

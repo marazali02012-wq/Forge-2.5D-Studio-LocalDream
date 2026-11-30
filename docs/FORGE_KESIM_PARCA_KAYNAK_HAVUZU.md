@@ -48,3 +48,5 @@
 30 Kasım: ncnn gerçek ARM64 8/8, 3.22–3.34x kendi ORT referansına göre, görsel eşdeğer; kabul. Tam ARM64 gerçek 3D 4/4 GLB, 19.07–19.15 sn, validator 0, aynı nesne tekrarları byte-identical, 7 açı kalite RED; fiziksel telefon değil. CI 46360239187. Offline regresyon ayrı sürüyor.
 
 30 Kasım: fotoğraf projeksiyonu/gamma/renk yön seçimi mevcut hafif modelde gerçek iki nesne × iki profil denendi, görsel kusur nedeniyle otomatik üretime ALINMADI. Yeni kalite teşhis bayrağı 6 gerçek modelde doğrulandı.
+
+30 Kasım: Trimesh Laplacian/Taubin 4 ayar gerçek 6 model × 2 tekrar denendi; ince detay kaybı veya düşük katkı nedeniyle otomatik yoldan elendi. Test kayıtları korunuyor.

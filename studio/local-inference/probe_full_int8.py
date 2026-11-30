@@ -55,6 +55,7 @@ def main():
     p.add_argument("--batch",type=int,default=4096,choices=[2048,4096,8192,16384])
     p.add_argument("--threshold",type=float,default=25.0,choices=[15.0,20.0,25.0])
     p.add_argument("--offline",action="store_true",help="Do not contact network; require verified cached weights")
+    p.add_argument("--fill-mode",choices=["legacy","fit85"],default="legacy")
     a=p.parse_args()
     a.out.mkdir(parents=True,exist_ok=True);a.weights.mkdir(parents=True,exist_ok=True)
     started=time.monotonic()
@@ -74,7 +75,12 @@ def main():
     bbox=alpha.point(lambda x:255 if x>=13 else 0).getbbox()
     if bbox is None:raise ValueError("empty input")
     im=im.crop(bbox)
-    im.thumbnail((435,435),Image.Resampling.LANCZOS)
+    cropped_size=im.size
+    if a.fill_mode=="fit85":
+        scale=435/max(im.size)
+        im=im.resize(tuple(max(1,round(x*scale)) for x in im.size),Image.Resampling.LANCZOS)
+    else:im.thumbnail((435,435),Image.Resampling.LANCZOS)
+    framed_size=im.size
     canvas=Image.new("RGB",(512,512),(128,128,128))
     canvas.paste(im,((512-im.width)//2,(512-im.height)//2),im)
     canvas.save(a.out/"source.png")
@@ -120,7 +126,7 @@ def main():
     mesh.export(a.out/"model.glb")
     model=trimesh.load(a.out/"model.glb",force="mesh",process=False)
     if len(model.faces)==0 or len(model.vertices)==0 or not np.isfinite(model.vertices).all():raise ValueError("GLB reimport failed")
-    report={"revision":rev,"offline":a.offline,"weights":records,"source_sha256":hashlib.sha256(a.image.read_bytes()).hexdigest(),"mask_sha256":hashlib.sha256(a.mask.read_bytes()).hexdigest() if a.mask else None,"resolution":n,"density_threshold":a.threshold,"threads":a.threads,"batch":batch,"encoder_seconds":encode_seconds,"density_seconds":density_seconds,"mesh_and_color_seconds":time.monotonic()-t,"end_to_end_seconds_excluding_download":time.monotonic()-downloaded,"peak_rss_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,"vertices":len(model.vertices),"triangles":len(model.faces),"watertight":bool(model.is_watertight),"glb_bytes":(a.out/"model.glb").stat().st_size,"actual_image_to_3d":True,"physical_android":False,"quality_approved":False}
+    report={"revision":rev,"offline":a.offline,"weights":records,"source_sha256":hashlib.sha256(a.image.read_bytes()).hexdigest(),"mask_sha256":hashlib.sha256(a.mask.read_bytes()).hexdigest() if a.mask else None,"resolution":n,"fill_mode":a.fill_mode,"cropped_size":cropped_size,"framed_size":framed_size,"density_threshold":a.threshold,"threads":a.threads,"batch":batch,"encoder_seconds":encode_seconds,"density_seconds":density_seconds,"mesh_and_color_seconds":time.monotonic()-t,"end_to_end_seconds_excluding_download":time.monotonic()-downloaded,"peak_rss_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,"vertices":len(model.vertices),"triangles":len(model.faces),"watertight":bool(model.is_watertight),"glb_bytes":(a.out/"model.glb").stat().st_size,"actual_image_to_3d":True,"physical_android":False,"quality_approved":False}
     (a.out/"full-report.json").write_text(json.dumps(report,indent=2))
     print(json.dumps(report),flush=True)
 if __name__=="__main__":main()
