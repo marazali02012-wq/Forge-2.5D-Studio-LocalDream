@@ -1,0 +1,72 @@
+name: Forge F01 ARM and XNNPACK real model probe
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/compare_arm_xnnpack.py','.github/workflows/forge-f01-arm-xnnpack.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Pinned native ARM runtime
+        run: |
+          python3 -m venv /tmp/forge-arm
+          source /tmp/forge-arm/bin/activate
+          pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0'
+          mkdir -p arm-result /tmp/forge-examples
+          lscpu > arm-result/cpu.txt
+          pip freeze > arm-result/runtime.txt
+          for obj in chair flamingo horse robot police_woman; do
+            curl --fail --location --max-time 60 -o "/tmp/forge-examples/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+          done
+          python studio/local-inference/compare_portable_cutout.py prepare arm-result/fixtures --sources /tmp/forge-examples/*.png
+          python studio/local-inference/compare_arm_xnnpack.py arm-result --weights /tmp/forge-weights/u2netp.onnx --mode arm
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-arm-native
+          path: arm-result/
+          retention-days: 14
+  xnnpack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build official ORT release with XNNPACK if absent
+        run: |
+          python3 -m venv /tmp/forge-xnn
+          source /tmp/forge-xnn/bin/activate
+          pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'cmake==3.31.6' 'ninja==1.11.1.3' 'setuptools==75.8.0' wheel packaging
+          mkdir -p xnn-result
+          lscpu > xnn-result/cpu.txt
+          if ! python -c "import onnxruntime as o; assert 'XnnpackExecutionProvider' in o.get_available_providers()"; then
+            git clone --depth 1 --branch v1.20.1 --recurse-submodules --shallow-submodules https://github.com/microsoft/onnxruntime.git /tmp/forge-ort-src
+            git -C /tmp/forge-ort-src rev-parse HEAD > xnn-result/upstream-revision.txt
+            (cd /tmp/forge-ort-src && ./build.sh --config Release --build_wheel --use_xnnpack --skip_tests --parallel 2 --cmake_generator Ninja) 2>&1 | tee xnn-result/build.log
+            pip install --no-deps --force-reinstall /tmp/forge-ort-src/build/Linux/Release/dist/onnxruntime-*.whl
+          fi
+          python -c "import onnxruntime as o; print(o.get_available_providers()); assert 'XnnpackExecutionProvider' in o.get_available_providers()"
+          pip freeze > xnn-result/runtime.txt
+      - name: Profile real XNNPACK inference with four cases and two repeats
+        run: |
+          source /tmp/forge-xnn/bin/activate
+          mkdir -p /tmp/forge-examples
+          for obj in chair flamingo horse robot police_woman; do
+            curl --fail --location --max-time 60 -o "/tmp/forge-examples/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+          done
+          python studio/local-inference/compare_portable_cutout.py prepare xnn-result/fixtures --sources /tmp/forge-examples/*.png
+          python studio/local-inference/compare_arm_xnnpack.py xnn-result --weights /tmp/forge-weights/u2netp.onnx --mode xnnpack
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-xnnpack-native
+          path: xnn-result/
+          retention-days: 14

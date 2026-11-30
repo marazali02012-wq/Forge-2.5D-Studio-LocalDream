@@ -350,3 +350,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: MNN/ncnn gerçek U2NetP dönüşüm+çıkarım A/B, 4 vaka/2 tekrar, görsel ve sayısal kontrol CI eklendi. Adaylar henüz kabul edilmedi; mevcut yerel profil korunuyor.
 
 30 Kasım: MNN/ncnn U2NetP CPU A/B gerçek 8'er çıkarım başarılı, görsel yakın eşdeğer, isteğe bağlı hızlı runtime olarak kodda bağlandı. Yeni 24 çıkarım CLI testi açık. Birleşik detay profili 6/6 validator, 7 açı genel kalite RED; canlı korunuyor.
+
+30 Kasım: gerçek standart ARM64 CPU ve XNNPACK profilli U2NetP A/B testi eklendi. XNNPACK CPU fallback kabul edilmez; 4 vaka/2 tekrar, görsel ve performans sonucu bekleniyor. Fiziksel Android açık.
