@@ -630,7 +630,11 @@ const worker = {
       headers = cors(request, env);
       if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers});
       if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) return await editorPage(env);
-      if (request.method === 'GET' && url.pathname === '/v1/account') return json(200, await accountView(request, env, fetcher), headers);
+      if (request.method === 'GET' && url.pathname === '/v1/account') {
+        headers['X-Forge-Account-Revision']='account-auth-v3';
+        return json(200, await accountView(request, env, fetcher), headers);
+      }
+      if (request.method === 'GET' && url.pathname === '/v1/account-version') return json(200,{revision:'account-auth-v3'},headers);
       if (!KEY_FORMAT.test(String(env.FORGE_ACCESS_TOKEN || ''))) {
         throw new HttpError(503, 'Sunucu erişim anahtarı geçersiz biçimde (32-256 ASCII harf/rakam gerekli); yönetici yenilemeli');
       }

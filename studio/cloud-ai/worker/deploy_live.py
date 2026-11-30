@@ -253,6 +253,18 @@ def main():
         if deployed:
             break
         time.sleep(4)
+    # The health limit alone is not a version check when the limit has not changed.
+    # Require the new front code before testing Auth; do not accept an old edge response.
+    for _ in range(30):
+        version_status, version_body = http(url, "/v1/account-version?probe=" + uuid.uuid4().hex)
+        try:
+            version_ready = version_status == 200 and json.loads(version_body).get("revision") == "account-auth-v3"
+        except (ValueError, AttributeError):
+            version_ready = False
+        if version_ready:
+            break
+        time.sleep(4)
+    say("ACCOUNT_REVISION_READY " + str(version_ready))
     account_invalid = http(url, "/v1/account", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJpbnZhbGlkIn0.aW52YWxpZA")
     if account_invalid[0] != 401:
         try:
@@ -262,6 +274,7 @@ def main():
         except (ValueError, AttributeError, TypeError):
             say("ACCOUNT_DIAGNOSTIC non_json")
     checks = [
+        check("account_revision_ready", version_ready, True),
         check("https_unauthenticated_health_401", worker_json(http(url, "/v1/health")), (401, True)),
         check("account_missing_jwt_401", worker_json(http(url, "/v1/account")), (401, True)),
         check("account_invalid_jwt_401", worker_json(account_invalid), (401, True)),
