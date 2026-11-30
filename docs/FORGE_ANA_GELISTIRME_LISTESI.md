@@ -432,3 +432,6 @@ Kullanıcı AMD başvurusunun onaylanmayabileceğini bildirdi; yanlış adres/ba
 
 
 30 Kasım — ModelScope TinyFish run 1350c09d-b946-4299-9578-5291525741af tamamlandı: private Studio app.py mevcut (2.65 KB), ücretsiz 2 vCPU/16 GB, Gradio 6.29.1, ubuntu22.04-py312-torch2.10.0-modelscope1.37.0; Confirm and deploy hata ekranına döndü, reload sonrası ilk dağıtım tamamlanmamış. xGPU seçili değil. af01327 resmi OpenAPI alternatifini ekledi: yalnız beklenen private Gradio Studio, platform/2v-cpu-16g-mem ve API free kaynak doğrulaması geçerse bir POST deploy; bilinmeyen durum/şema veya ayar değişiminde dur; mevcut çalışan/başlayan runtime yeniden başlatılmaz. Ücretli kaynak/ayar değiştirme yok. CI sonucu, CPU testi ve görsel denetim bekleniyor. Ana dal ve F02 korunuyor. Kaynak: https://github.com/modelscope/modelscope-skills/blob/main/skills/ms-studio-deploy/references/openapi-studio-endpoints.md
+
+
+30 Kasım — OpenAPI CI 46453097886/job 141968629736: private Gradio CPU yapılandırması ve ücretsiz kaynak API doğrulaması başarılı; bilinmeyen runtime durum değeri nedeniyle POST deploy öncesinde güvenli durdu. 4ac0ae6 ile sınırlı durum etiketleri eklenip dağıtım çağrısı devre dışı bırakıldı; salt okunur tanı çalışması. CPU/GPU henüz çalışmadı, görsel çıktı yok. Ücretli kaynak veya canlı Forge değişikliği yok.
