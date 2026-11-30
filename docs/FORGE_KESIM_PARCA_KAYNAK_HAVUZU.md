@@ -1,0 +1,20 @@
+# Forge — kesim ve parça üretimi kaynak havuzu
+30 Kasım 2026. İzinli bileşen seçimi; kod/weight/dataset lisansları birbirinden ayrıdır. Yalnızca gerçek katkı ölçülür. Kullanıcı kapsamı genişletti; F01 aktif ve F02/F03 kabulü açılmadı. Canlı M2'ye dokunulmaz.
+
+| Kaynak | İşlev | Lisans/karar | Forge durumu |
+|---|---|---|---|
+| [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) / BiRefNet-lite ONNX | Otomatik yumuşak alfa | MIT upstream; mevcut sabit ONNX revizyonu | Mevcut, hafif 3D motoruna bağlandı; gerçek CI 46352356378 |
+| [rembg](https://github.com/danielgatis/rembg) | Çoklu arka plan modelleri | MIT araç; ağırlıklar ayrı | U2Net/ISNet alternatifleri, gereksiz ikinci motor eklenmez |
+| [cel-android](https://github.com/MRJOHN5ON/cel-android) | Yerel Android kesim, kenar düzeltme | Uygulama lisansı doğrulanmadan kod alınmaz | Mimari referans |
+| [OpenCV](https://github.com/opencv/opencv/tree/4.11.0) | GrabCut, kenar filtreleme, maskeli kesim | Apache-2.0; 4.11.0 lisansı arşivlendi | Gerçek cutout'a edge refine entegrasyonu, kullanıcı fırçası için GrabCut fonksiyonu; CI ve görsel kabul bekliyor |
+| [PyMatting](https://github.com/pymatting/pymatting) | Trimap ve ince detay alpha matting | MIT repo | Kenar A/B testi adayı |
+| [MobileSAM](https://github.com/ChaoningZhang/MobileSAM) | Tıklayarak hafif maske | Apache-2.0 repo, ağırlık kaynağı ayrı kontrol | Önce mevcut Forge R50/R51 ve tap_select değerlendirilir |
+| [EfficientSAM](https://github.com/yformer/EfficientSAM) | Hafif nokta/kutu yönlendirme, ONNX | Apache-2.0 repo, export/weight doğrula | MobileSAM ile hız ve IoU A/B adayı |
+| [SAM2](https://github.com/facebookresearch/sam2) | Çok nesne ve etkileşimli maske | Apache-2.0 kod/checkpoint | Forge'da mevcut köprü; tekrar eklenmez |
+| [ClickSEG](https://github.com/alibaba/ClickSEG) | Pozitif/negatif tıklama | Ayrı lisans ve ağırlık kontrolü | Alternatif; önce GrabCut / MobileSAM |
+| [VLPart](https://github.com/facebookresearch/VLPart) | Etiketli 2D semantik parçalar | MIT çoğunluk; alt modüller/ağırlık ayrı | F02 aday, gerçek 2D maske testi gerekir |
+| [PartCLIPSeg](https://github.com/kaist-cvml/part-clipseg) | Açık kelime dağarcığıyla 2D parça maskesi | İnceleme gerekli | F02 aday |
+| [HoloPart](https://github.com/VAST-AI-Research/HoloPart) | 3D parçaları hacimli tamamlama | MIT repo, model/ağırlık incele | F03 aday; telefon GPU garantisi yok |
+| [PartLLM](https://github.com/czvvd/PartLLM) | 3D nokta ve metinle semantik parça | Apache-2.0 repo; bağımlılık/ağırlık ayrı | F02/F03 araştırma, ağır çalışma maliyeti ölçülmeli |
+
+**Kabul kapısı:** Gerçek resim, elle etiketlenmiş maske varsa IoU/kenar doğruluğu, alfa/ince detay kaybı, RGB koruma, çok nesneli vaka, RAM ve süre, ardından gerçek GLB ve 6 açı. Maske = 2D; GLB'deki gerçek hacim = F03. Sahte bağımsız parça üretimi yapılmaz. Kısıtlı lisanslı kod/servis alınmaz.

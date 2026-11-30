@@ -2,7 +2,7 @@ name: Forge F01 lightweight complete TripoSR probe
 on:
   push:
     branches: [forge-f01-local-inference-lab]
-    paths: ['studio/local-inference/probe_full_int8.py','studio/local-inference/probe_mask.mjs','.github/workflows/forge-f01-local-int8.yml']
+    paths: ['studio/local-inference/probe_full_int8.py','studio/local-inference/probe_mask.mjs','studio/local-inference/mask_tools.py','.github/workflows/forge-f01-local-int8.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,14 +17,20 @@ jobs:
       - name: Install isolated runtime
         run: |
           python3 -m venv /tmp/forge-local
-          /tmp/forge-local/bin/python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
+          /tmp/forge-local/bin/python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4' 'opencv-python-headless==4.11.0.86'
       - name: Real automatic background removal
         run: |
           mkdir -p local-full-result
           npm install --no-save --no-package-lock @huggingface/transformers@4.3.2 sharp@0.34.5
           node studio/local-inference/probe_mask.mjs verification/f01/live/saint_george_met_cc0.jpg local-full-result/cutout.png
+      - name: Edge-aware cutout refinement and GrabCut invariants
+        run: /tmp/forge-local/bin/python studio/local-inference/mask_tools.py --input local-full-result/cutout.png --output local-full-result/refined.png
       - name: Real INT8 image to triplanes to GLB
-        run: /tmp/forge-local/bin/python studio/local-inference/probe_full_int8.py --image verification/f01/live/saint_george_met_cc0.jpg --mask local-full-result/cutout.png --out local-full-result --weights /tmp/forge-int8-weights
+        run: /tmp/forge-local/bin/python studio/local-inference/probe_full_int8.py --image verification/f01/live/saint_george_met_cc0.jpg --mask local-full-result/refined.png --out local-full-result --weights /tmp/forge-int8-weights
+      - name: Existing Forge orientation gate (no geometry modification except quarter turns)
+        run: |
+          cp local-full-result/model.glb local-full-result/pre-orient.glb
+          /tmp/forge-local/bin/python studio/cloud-ai/forge_orient.py local-full-result/pre-orient.glb local-full-result/refined.png local-full-result/model.glb | tee local-full-result/orientation.json
       - name: Validate GLB and render six directions
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1 three@0.170.0 gltf-validator@2.0.0-dev.3.10
