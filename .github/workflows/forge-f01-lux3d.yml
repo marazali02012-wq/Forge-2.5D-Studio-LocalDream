@@ -23,7 +23,7 @@ jobs:
           mkdir -p lux-result
           lscpu > lux-result/cpu.txt
           python3 -m venv /tmp/lux-venv
-          /tmp/lux-venv/bin/pip install 'numpy==1.26.4' 'trimesh==4.7.4' 'scipy==1.15.3'
+          /tmp/lux-venv/bin/pip install 'numpy==1.26.4' 'trimesh==4.7.4' 'scipy==1.15.3' 'networkx==3.4.2'
           /tmp/lux-venv/bin/python studio/local-inference/probe_lux3d.py ${{ matrix.family }} lux-result
       - name: GLB validation and actual renders
         if: always()
