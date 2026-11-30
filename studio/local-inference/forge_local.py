@@ -53,7 +53,7 @@ def generate(source,mask,out,weights,detail):
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         work=Path(tmp)/'result'
-        run([sys.executable,HERE/'probe_full_int8.py','--image',source,'--mask',mask,'--out',work,'--weights',weights,'--threads',2,'--batch',8192,'--resolution',128 if detail else 96])
+        run([sys.executable,HERE/'probe_full_int8.py','--image',source,'--mask',mask,'--out',work,'--weights',weights,'--threads',2,'--batch',8192,'--resolution',128 if detail else 96,'--threshold',20 if detail else 25])
         raw=work/'raw.glb';(work/'model.glb').rename(raw)
         ori=subprocess.run([sys.executable,str(ORIENT),str(raw),str(mask),str(work/'model.glb')],check=True,capture_output=True,text=True)
         (work/'orientation.json').write_text(ori.stdout)

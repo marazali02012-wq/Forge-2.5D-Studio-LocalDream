@@ -37,6 +37,8 @@ jobs:
               "$p" studio/local-inference/forge_local.py generate "$dir/input.png" "$dir/$engine.png" "$dir/$engine-model" --reviewed --weights /tmp/forge-weights
               rows+=("$obj-$engine|$dir/$engine-model/source.png|$dir/$engine-model/model.glb")
             done
+            "$p" studio/local-inference/forge_local.py generate "$dir/input.png" "$dir/quality.png" "$dir/detail-model" --reviewed --detail --weights /tmp/forge-weights
+            rows+=("$obj-detail|$dir/detail-model/source.png|$dir/detail-model/model.glb")
           done
           FORGE_VIEW_TOP=1 FORGE_VIEW_BOTTOM=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three local-workflow/views.png "${rows[@]}"
           "$p" - <<'PY'
