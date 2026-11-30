@@ -524,3 +524,9 @@ Kapsam notu: 11 (UV/doku) ana listede F05; 15–22 (iskelet/animasyon) F06/F07. 
   - Plan (ALT3): eklemleri görseldeki insan duruşundan bulmak (2B anahtar noktalar, RTMPose / MediaPipe, Apache-2.0) ve modele taşımak; ağırlıklar yüzey/ısı yayılımıyla. Aziz George canlı işinin modeli ilk gerçek test olacak.
   - Kalem 15–22 AÇIK.
   - **ALT3 ilk ölçüm:** rtmlib 0.0.16 (RTMPose, Apache-2.0, onnxruntime CPU) iki görselde de tek kişiyi buldu. Ortalama güven çocuk 0,71, Aziz George 0,81. Bükülü kollar (çocuk) ve kalçadaki el (George) doğru ([görüntü](../verification/f01/evidence/f01-15-pose-keypoints-rtmpose.jpg)). Sıradaki: 2B eklemleri 3B modele taşımak (izdüşüm eşlemesi + gövde içi derinlik).
+- 2026-11-30 03:15 TSİ — **05/06 gerçek Cloudflare üretim testi başlatıldı (yeni gün hakkı).**
+  - Sınır 1 ile ilk dağıtım ([46326645384](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46326645384)) canlı denetimde düştü: `health_limits_deployed` 0, beklenen 1. Kaggle'a erişim ve CPU kabulü geçti, Kaggle işi başlatılmadı.
+  - KÖK NEDEN: dağıtım betiği yalnız sağlık ucunun 200 dönmesini bekliyordu; kenarda birkaç saniye eski sürüm (sınır 0) yanıt verdi. Düzeltme ([8d5fea7](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/commit/8d5fea7)): yeni yapılandırma görünene kadar bekleme; denetimler aynı.
+  - Sonra sınır 1 dağıtımı [46327200605](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46327200605) başarılı. Canlı iş [46327487840](https://github.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/actions/runs/46327487840) başlatıldı: Aziz George ve Ejderha (MET 467786, CC0).
+  - Oturum kodu: openmesh derleme düzeltmesi, `auto` LOD profili, `photo_nearest` renk + yüzey boyunca yayılım, dokulu GLB (≤30k köşe).
+  - Sonuç 2–4 saat sonra okunacak (06:20 TSİ yoklaması kurulu). **2026-12-01 UTC hakkı kullanıcının resmine ayrıldı.**
