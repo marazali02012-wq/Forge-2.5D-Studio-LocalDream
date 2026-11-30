@@ -1,0 +1,74 @@
+name: Forge F01 ModelScope diagnostic transfer
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-modelscope-transfer.yml']
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-modelscope-transfer
+  cancel-in-progress: false
+jobs:
+  transfer:
+    if: github.ref == 'refs/heads/forge-f01-local-inference-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate source syntax
+        run: python3 -m py_compile verification/f01/modelscope_compute_probe.py
+      - name: Transfer only diagnostic app and verify remote contents
+        env:
+          MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -eu
+          test -n "$MODELSCOPE_API_TOKEN" || { echo 'BLOCKED: missing token'; exit 2; }
+          source="$GITHUB_WORKSPACE/verification/f01/modelscope_compute_probe.py"
+          test -f "$source"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cat > "$work/askpass" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' oauth2 ;;
+            *Password*) printf '%s\n' "$MODELSCOPE_API_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          chmod 700 "$work/askpass"
+          export GIT_ASKPASS="$work/askpass" GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          url='https://www.modelscope.ai/studios/ForgeStudio2026/forge-f01-gpu.git'
+          git init -q "$work/repo"
+          cd "$work/repo"
+          g() { git -c credential.helper= -c http.followRedirects=false -c core.hooksPath=/dev/null "$@"; }
+          if ! g fetch -q --depth=1 --no-tags "$url" refs/heads/master >"$work/log" 2>&1; then
+            echo 'BLOCKED: remote fetch'; exit 1
+          fi
+          base="$(g rev-parse FETCH_HEAD)"
+          if g cat-file -e "$base:app.py" 2>/dev/null; then
+            g show "$base:app.py" > "$work/existing"
+            if cmp -s "$source" "$work/existing"; then
+              echo 'ALREADY_PRESENT_VERIFIED'; exit 0
+            fi
+            echo 'BLOCKED: existing app.py differs; no overwrite'; exit 1
+          fi
+          g read-tree "$base"
+          blob="$(g hash-object -w "$source")"
+          g update-index --add --cacheinfo "100644,$blob,app.py"
+          tree="$(g write-tree)"
+          test "$(g diff-tree --no-commit-id --name-status -r "$base" "$tree")" = "$(printf 'A\tapp.py')"
+          commit="$(g -c user.name='Forge F01' -c user.email='forge-f01@users.noreply.github.com' commit-tree "$tree" -p "$base" -m 'Add F01 compute diagnostic only')"
+          if ! g push "$url" "$commit:refs/heads/master" >"$work/log" 2>&1; then
+            echo 'BLOCKED: push denied or remote changed'; exit 1
+          fi
+          if ! g fetch -q --depth=1 --no-tags "$url" refs/heads/master >"$work/log" 2>&1; then
+            echo 'BLOCKED: verification fetch'; exit 1
+          fi
+          test "$(g rev-parse FETCH_HEAD)" = "$commit"
+          g show FETCH_HEAD:app.py > "$work/remote"
+          cmp -s "$source" "$work/remote"
+          echo 'TRANSFER_VERIFIED_APP_ONLY'
+          echo 'No deployment API called; no GPU requested'
