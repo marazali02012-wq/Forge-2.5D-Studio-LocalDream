@@ -238,9 +238,16 @@ def main():
     say("URL " + url)
 
     missing = "/v1/jobs/" + "0" * 64
-    for _ in range(15):                    # the new version reaches the edge within seconds
+    # The new version reaches the edge within seconds, but for a while some requests still hit the old
+    # one (run 46326645384: the old limit 0 answered right after a limit-1 deploy). Wait until the health
+    # view shows the configuration just deployed; the checks below stay exactly as strict.
+    for _ in range(30):
         status, data = http(url, "/v1/health", access)
-        if status == 200:
+        try:
+            deployed = status == 200 and (json.loads(data).get("limits") or {}).get("max_new_per_day") == int(per_day)
+        except ValueError:
+            deployed = False
+        if deployed:
             break
         time.sleep(4)
     checks = [
