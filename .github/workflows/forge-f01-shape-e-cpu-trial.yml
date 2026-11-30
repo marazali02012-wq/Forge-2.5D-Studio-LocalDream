@@ -29,7 +29,7 @@ jobs:
           with urllib.request.urlopen('https://huggingface.co/api/models/openai/shap-e-img2img?blobs=true',timeout=30) as r:d=json.load(r)
           assert d.get('id')=='openai/shap-e-img2img' and d.get('gated') is False
           assert d.get('cardData',{}).get('license')=='mit'
-          rev=d['sha'];assert re.fullmatch('[0-9a-f]{40}',rev) and rev.startswith('0e0aba8')
+          rev=d['sha'];assert re.fullmatch('[0-9a-f]{40}',rev) and rev=='0e0aba80f08d368aaf6af9cb93583707481cc29b'
           Path('evidence/model-metadata.json').write_text(json.dumps(d,indent=2))
           print('Verified official public MIT model',rev,flush=True)
           PY
@@ -62,9 +62,11 @@ jobs:
           def save():(root/'report.json').write_text(json.dumps(report,indent=2))
           save()
           torch.set_num_threads(4);torch.set_num_interop_threads(1)
-          # Download ONLY official pinned configuration and FP32 safetensors, no pickle weights.
-          selected=[x for x in meta['siblings'] if x['rfilename'].endswith('.json') or (x['rfilename'].endswith('.safetensors') and '.fp16.' not in x['rfilename'])]
-          assert any(x['rfilename'].endswith('.safetensors') for x in selected)
+          # Use the published FP16 safetensors variant, cast parameters to FP32 on CPU. No pickle.
+          selected=[x for x in meta['siblings'] if x['rfilename'].endswith('.json') or (x['rfilename'].endswith('.safetensors') and '.fp16.' in x['rfilename'])]
+          expected={'image_encoder/model.fp16.safetensors':'4523175837d6342fd2d3ca38ce84912dbc722b556747c883b2842157e9a0f035','prior/diffusion_pytorch_model.fp16.safetensors':'a6d92d12597b298dfb84b32ccfc74a94d2f25d7600f330b39722bd0f0835862e','renderer/diffusion_pytorch_model.fp16.safetensors':'394d52e159447b2bfb944d3bfa4f438180b72ba40644dc4c730282e7a9b62c65'}
+          assert {x['rfilename']:x.get('lfs',{}).get('sha256') for x in selected if x['rfilename'].endswith('.safetensors')}==expected
+          report['weight_variant']='fp16';report['compute_dtype']='float32';save()
           total=sum(x.get('size',0) for x in selected);assert 0<total<5_000_000_000
           t=time.monotonic()
           folder=Path(snapshot_download(meta['id'],revision=meta['sha'],allow_patterns=[x['rfilename'] for x in selected],token=False,max_workers=2))
@@ -76,7 +78,8 @@ jobs:
                   assert actual==x['lfs']['sha256']
           report['weight_bytes']=total;report['download_and_hash_seconds']=time.monotonic()-t;save()
           t=time.monotonic()
-          pipe=ShapEImg2ImgPipeline.from_pretrained(str(folder),torch_dtype=torch.float32,use_safetensors=True,local_files_only=True).to('cpu')
+          pipe=ShapEImg2ImgPipeline.from_pretrained(str(folder),torch_dtype=torch.float32,variant='fp16',use_safetensors=True,local_files_only=True).to('cpu')
+          assert all(next(getattr(pipe,k).parameters()).dtype==torch.float32 for k in ('prior','image_encoder','renderer'))
           report['load_seconds']=time.monotonic()-t;save()
           t=time.monotonic()
           with torch.inference_mode():
