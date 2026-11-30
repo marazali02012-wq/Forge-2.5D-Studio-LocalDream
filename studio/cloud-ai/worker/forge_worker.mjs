@@ -575,6 +575,39 @@ function cors(request, env) {
 const json = (status, body, headers) => new Response(JSON.stringify(body), {
   status, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers}});
 
+
+// Read-only first stage of Supabase integration. It cannot grant production access.
+// The Auth service validates the user token; the same JWT is subject to account RLS.
+async function accountView(request, env, fetcher) {
+  const token = (request.headers.get('authorization') || '').match(/^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i)?.[1];
+  if (!token || token.length > 8192) throw new HttpError(401,'Geçerli kullanıcı oturumu gerekli');
+  const origin = 'https://josgrvtrlgkmxtnajqbh.supabase.co';
+  const key = String(env.SUPABASE_PUBLISHABLE_KEY || '');
+  if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) throw new HttpError(503,'Hesap bağlantısı hazır değil');
+  const headers = {apikey:key, Authorization:'Bearer '+token, Accept:'application/json'};
+  async function get(path) {
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),10000);
+    try {
+      const response=await fetcher.call(globalThis,origin+path,{method:'GET',headers,redirect:'error',cache:'no-store',signal:controller.signal});
+      if (response.status===401 || response.status===403) throw new HttpError(401,'Kullanıcı oturumu geçersiz');
+      if (!response.ok) throw new HttpError(503,'Hesap hizmetine erişilemiyor');
+      return await response.json();
+    } catch(error) {
+      if (error instanceof HttpError) throw error;
+      throw new HttpError(503,'Hesap hizmetine erişilemiyor');
+    } finally {clearTimeout(timer);}
+  }
+  const user=await get('/auth/v1/user');
+  if (!user || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user.id||'') || user.role!=='authenticated' || user.is_anonymous===true)
+    throw new HttpError(401,'Doğrulanmış kullanıcı gerekli');
+  const rows=await get('/rest/v1/forge_accounts?select=user_id,generation_enabled,daily_limit&user_id=eq.'+encodeURIComponent(user.id));
+  if (!Array.isArray(rows)||rows.length>1||rows.some(r=>r.user_id!==user.id || typeof r.generation_enabled!=='boolean'||!(r.daily_limit===null||(Number.isInteger(r.daily_limit)&&r.daily_limit>=0))))
+    throw new HttpError(503,'Hesap kaydı doğrulanamadı');
+  const row=rows[0];
+  return {user_id:user.id,generation_enabled:row?.generation_enabled===true,daily_limit:row?.daily_limit??null,generation_api_ready:false};
+}
+
 const worker = {
   async fetch(request, env, ctx, fetcher = fetch) {
     let headers = {};
@@ -584,6 +617,7 @@ const worker = {
       headers = cors(request, env);
       if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers});
       if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) return await editorPage(env);
+      if (request.method === 'GET' && url.pathname === '/v1/account') return json(200, await accountView(request, env, fetcher), headers);
       if (!KEY_FORMAT.test(String(env.FORGE_ACCESS_TOKEN || ''))) {
         throw new HttpError(503, 'Sunucu erişim anahtarı geçersiz biçimde (32-256 ASCII harf/rakam gerekli); yönetici yenilemeli');
       }

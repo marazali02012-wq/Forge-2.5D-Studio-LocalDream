@@ -494,3 +494,38 @@ await test('required coordinator missing refuses live API without Kaggle calls',
   assert.equal((await call(env,k,'GET','/v1/health')).status,503);
   assert.deepEqual(k.calls,[]);
 });
+
+await test('Supabase account check: read only, identity verified, no shared-key or job bypass',async()=>{
+  const id='12345678-1234-1234-1234-123456789abc', jwt='aaa.bbb.ccc';
+  const env={...environment(),SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture'};
+  const calls=[];
+  const make=(rows=[],opts={})=>({fetch:async(url,init)=>{
+    calls.push(url);
+    assert.equal(new URL(url).origin,'https://josgrvtrlgkmxtnajqbh.supabase.co');
+    assert.equal(init.method,'GET');
+    assert.equal(init.redirect,'error');
+    assert.equal(init.headers.Authorization,'Bearer '+jwt);
+    assert.equal(init.headers.apikey,'sb_publishable_fixture');
+    if(opts.fail) throw Error('private transport');
+    if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id,role:'authenticated',is_anonymous:!!opts.anonymous}),{status:opts.status||200});
+    assert.ok(url.includes('user_id=eq.'+id));
+    return new Response(JSON.stringify(rows),{status:200});
+  }});
+  for(const t of ['',TOKEN,'invalid'])assert.equal((await call(env,make(),'GET','/v1/account',{token:t})).status,401);
+  assert.deepEqual(calls,[]);
+  const good=await call(env,make([{user_id:id,generation_enabled:true,daily_limit:2}]),'GET','/v1/account',{token:jwt});
+  assert.equal(good.status,200);
+  assert.deepEqual(await good.json(),{user_id:id,generation_enabled:true,daily_limit:2,generation_api_ready:false});
+  assert.equal(good.headers.get('cache-control'),'no-store');
+  const absent=await (await call(env,make(),'GET','/v1/account',{token:jwt})).json();
+  assert.equal(absent.generation_enabled,false);
+  assert.equal(absent.generation_api_ready,false);
+  assert.equal((await call(env,make([],{status:401}),'GET','/v1/account',{token:jwt})).status,401);
+  assert.equal((await call(env,make([],{anonymous:true}),'GET','/v1/account',{token:jwt})).status,401);
+  assert.equal((await call(env,make([{user_id:'other',generation_enabled:true,daily_limit:2}]),'GET','/v1/account',{token:jwt})).status,503);
+  assert.equal((await call(env,make([],{fail:true}),'GET','/v1/account',{token:jwt})).status,503);
+  assert.equal((await call(env,make(),'POST','/v1/jobs',{token:jwt,body:PNG})).status,401);
+  assert.equal((await call(env,make(),'GET','/v1/jobs/'+'0'.repeat(64),{token:jwt})).status,401);
+  assert.equal((await call(env,make(),'GET','/v1/account',{token:jwt,origin:'https://evil.example'})).status,403);
+  assert.equal(env.JOBS.map.size,0);
+});

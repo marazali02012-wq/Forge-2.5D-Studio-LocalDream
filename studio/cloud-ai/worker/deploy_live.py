@@ -198,7 +198,8 @@ def main():
                 {"name": "FORGE_ACCESS_TOKEN", "type": "secret_text", "text": access},
                 {"name": "COORDINATOR", "type": "durable_object_namespace", "class_name": "ForgeCoordinator"}]
     for key, value in {"KAGGLE_OWNER": "nurettindon", "ALLOWED_ORIGINS": origin, "MAX_ACTIVE": "1",
-                       "MAX_NEW_PER_DAY": per_day, "REQUIRE_COORDINATOR": "1"}.items():
+                       "MAX_NEW_PER_DAY": per_day, "REQUIRE_COORDINATOR": "1",
+                       "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_AnhfCXMeiLyEqFMa60caFw_zXY-_0fn"}.items():
         bindings.append({"name": key, "type": "plain_text", "text": value})
     metadata = {"main_module": "forge_worker.mjs", "compatibility_date": "2026-11-01", "bindings": bindings}
     if not migration:
@@ -254,6 +255,8 @@ def main():
         time.sleep(4)
     checks = [
         check("https_unauthenticated_health_401", worker_json(http(url, "/v1/health")), (401, True)),
+        check("account_missing_jwt_401", worker_json(http(url, "/v1/account")), (401, True)),
+        check("account_invalid_jwt_401", worker_json(http(url, "/v1/account", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJpbnZhbGlkIn0.aW52YWxpZA")), (401, True)),
         check("plain_http_refused_by_worker_403", (lambda r: (r[0], b"HTTPS" in r[1]))(http(url.replace("https://", "http://"), missing)), (403, True)),
         check("no_key_job_401", worker_json(http(url, missing)), (401, True)),
         check("wrong_key_job_401", worker_json(http(url, missing, "x" * 48)), (401, True)),
