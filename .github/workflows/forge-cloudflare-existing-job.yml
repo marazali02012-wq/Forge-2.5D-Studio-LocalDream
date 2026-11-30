@@ -50,6 +50,8 @@ jobs:
           assert job.get('id') == job_id, 'Wrong job'
           state = job.get('state')
           report = {'id': job_id, 'state': state, 'method': 'GET', 'new_submission': False}
+          health = json.loads(get('/v1/health', 262144)[0])
+          report.update(limits=health.get('limits'), compute_enabled=health.get('compute_enabled'), kaggle=health.get('kaggle'))
           (out/'report.json').write_text(json.dumps(report, indent=2))
           print(json.dumps(report))
           if state == 'ready':
