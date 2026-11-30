@@ -1,0 +1,214 @@
+name: Forge F01 selective hybrid encoder quality
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-hybrid-encoder-quality.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  quality:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-browser-encoder-evidence
+          run-id: 46470854717
+          github-token: ${{ github.token }}
+          path: encoder-evidence
+      - name: Prepare pinned native runtime and weights
+        run: |
+          python3 -m venv /tmp/forge-mesh
+          /tmp/forge-mesh/bin/pip install --disable-pip-version-check numpy==1.26.4 onnxruntime==1.22.0 onnx==1.17.0 Pillow==11.3.0 scikit-image==0.25.2 trimesh==4.7.4 networkx==3.4.2
+          npm install --prefix /tmp/forge-node --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+          mkdir -p evidence /tmp/forge-decoder
+          test "$(uname -m)" = "${{ matrix.arch }}"
+      - name: Run selective hybrid and baseline encoder and reconstruct actual meshes
+        run: |
+          /tmp/forge-mesh/bin/python - <<'PY'
+          import sys,json,hashlib,time,platform,resource
+          from PIL import Image
+          from pathlib import Path
+          import numpy as np
+          import onnxruntime as ort
+          import trimesh
+          from scipy.spatial import cKDTree
+          from skimage.measure import marching_cubes
+          sys.path.insert(0,'studio/local-inference')
+          import probe_full_int8 as p
+          source=Path('encoder-evidence')
+          root=Path('evidence')
+          report=json.loads((source/'browser-report.json').read_text())
+          assert report['pass'] and report['backend']=='wasm' and not report['physicalAndroid']
+          for name,sha in {'chair':'2503c12a74419d91a4c6c9f1affc48fee6e2b8b9091956ca6211e91ada57b5bf','flamingo':'962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274'}.items():
+              assert hashlib.sha256((source/(name+'.png')).read_bytes()).hexdigest()==sha
+              (root/(name+'.png')).write_bytes((source/(name+'.png')).read_bytes())
+          f,_=p.download(p.REV,p.PINNED[p.NAMES[1]],Path('/tmp/forge-decoder'))
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          assert platform.machine()=='${{ matrix.arch }}' and ort.__version__=='1.22.0'
+          encoder,_=p.download(p.REV,p.PINNED[p.NAMES[0]],Path('/tmp/forge-decoder'))
+          import onnx,re,gc
+          from collections import defaultdict
+          from onnx import helper,TensorProto,numpy_helper
+          model=onnx.load(str(encoder));g=model.graph
+          init={i.name:i for i in g.initializer}
+          prod={o:n for n in g.node for o in n.output if o}
+          users=defaultdict(list)
+          for node in g.node:
+              for i in node.input:
+                  if i:users[i].append(node)
+          replacements={};audit=[]
+          for node in g.node:
+              if node.op_type!='MatMulInteger':continue
+              match=re.search(r'/image_tokenizer/model/encoder/layer\.(\d+)/',node.name)
+              if not match or int(match.group(1))>3:continue
+              a,b=node.input[:2];dq=prod.get(a)
+              if dq is None or dq.op_type!='DynamicQuantizeLinear' or b not in init:continue
+              if len(node.input)<3 or node.input[2]!=dq.output[2]:continue
+              uses=users[node.output[0]]
+              if len(uses)!=1 or uses[0].op_type!='Cast':continue
+              cast=uses[0]
+              if not any(att.name=='to' and att.i==TensorProto.FLOAT for att in cast.attribute):continue
+              uses=users[cast.output[0]]
+              if len(uses)!=1 or uses[0].op_type!='Mul':continue
+              final=uses[0]
+              scale_input=next((i for i in final.input if i!=cast.output[0]),None)
+              scale_node=prod.get(scale_input)
+              if scale_node is None or scale_node.op_type!='Mul' or dq.output[1] not in scale_node.input:continue
+              ws=next((i for i in scale_node.input if i!=dq.output[1]),None)
+              if ws not in init or init[ws].data_type!=TensorProto.FLOAT:continue
+              weight=init[b];dims=list(weight.dims)
+              if len(dims)!=2 or weight.data_type not in (TensorProto.INT8,TensorProto.UINT8):continue
+              scales=list(init[ws].dims)
+              if scales not in ([],[dims[1]], [1]):continue
+              bz=node.input[3] if len(node.input)>3 else ''
+              if not bz:
+                  bz='forge_hybrid_zero_'+str(len(audit))
+                  dtype=np.int8 if weight.data_type==TensorProto.INT8 else np.uint8
+                  shape=tuple(scales)
+                  g.initializer.append(numpy_helper.from_array(np.zeros(shape,dtype=dtype),bz))
+              elif bz not in init or list(init[bz].dims)!=scales or init[bz].data_type!=weight.data_type:continue
+              # Scalar or per-output-channel dequantization. A length-one scale is scalarized below.
+              if scales==[1]:
+                  continue
+              out='forge_hybrid_weight_'+str(len(audit))
+              kwargs={'axis':1} if scales else {}
+              deq=helper.make_node('DequantizeLinear',[b,ws,bz],[out],name=out,**kwargs)
+              mm=helper.make_node('MatMul',[dq.input[0],out],list(final.output),name=final.name+'_forge_hybrid')
+              replacements[final.output[0]]=[deq,mm]
+              audit.append({'node':node.name,'block':int(match.group(1)),'weight_shape':dims,'scale_shape':scales})
+          assert len(audit)>=8 and {x['block'] for x in audit}=={0,1,2,3}, audit
+          rebuilt=[]
+          for node in g.node:
+              if node.output and node.output[0] in replacements:rebuilt.extend(replacements[node.output[0]])
+              else:rebuilt.append(node)
+          del g.node[:];g.node.extend(rebuilt)
+          # Remove dead quantization computation, preserving original graph inputs and outputs.
+          needed={x.name for x in g.output};keep=[]
+          for node in reversed(g.node):
+              if any(o in needed for o in node.output):
+                  keep.append(node);needed.update(i for i in node.input if i)
+          del g.node[:];g.node.extend(reversed(keep))
+          onnx.checker.check_model(model)
+          hybrid=Path('/tmp/forge-decoder/hybrid.onnx');onnx.save(model,str(hybrid))
+          (root/'hybrid-rewrite.json').write_text(json.dumps({'replacements':audit,'bytes':hybrid.stat().st_size,'original_bytes':encoder.stat().st_size},indent=2))
+          del model,g,init,prod,users,rebuilt,keep,replacements;gc.collect()
+          enc_rows=[]
+          for mode,path in [('baseline',encoder),('hybrid',hybrid)]:
+              start=time.monotonic()
+              enc=ort.InferenceSession(str(path),sess_options=opts,providers=['CPUExecutionProvider'])
+              load=time.monotonic()-start
+              for name in ('chair','flamingo'):
+                  canvas=Image.open(source/(name+'-input.png')).convert('RGB')
+                  assert canvas.size==(512,512)
+                  x=np.ascontiguousarray(np.asarray(canvas,dtype=np.float32).transpose(2,0,1)[None]/255.0)
+                  start=time.monotonic()
+                  y=enc.run(None,{enc.get_inputs()[0].name:x})[0]
+                  elapsed=time.monotonic()-start
+                  assert y.shape==(1,3,40,64,64) and np.isfinite(y).all()
+                  y.astype('<f4').tofile(source/(name+'-'+mode+'.bin'))
+                  y.astype('<f4').tofile(root/(name+'-'+mode+'.bin'))
+                  enc_rows.append({'name':name,'mode':mode,'encoder_seconds':elapsed,'load_seconds':load,'tensor_sha256':hashlib.sha256(y.tobytes()).hexdigest(),'input_sha256':hashlib.sha256(x.tobytes()).hexdigest(),'process_peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024})
+              del enc;gc.collect()
+          (root/'hybrid-encoder.json').write_text(json.dumps({'machine':platform.machine(),'runtime':ort.__version__,'cases':enc_rows,'physical_android':False,'quality_approved':False},indent=2))
+          dec=ort.InferenceSession(str(f),sess_options=opts,providers=['CPUExecutionProvider'])
+          assert {i.name for i in dec.get_inputs()}=={'scene_codes','points'}
+          n=128;axis=np.linspace(-.87,.87,n,dtype=np.float32);batch=8192
+          rows=[]
+          for name in ('chair','flamingo'):
+              outputs={}
+              for backend in ('baseline','hybrid'):
+                  t=time.monotonic()
+                  planes=np.fromfile(source/(name+'-'+backend+'.bin'),dtype='<f4').reshape(1,3,40,64,64)
+                  assert np.isfinite(planes).all()
+                  def query(points,color=False):
+                      v=dec.run(['color' if color else 'density'],{'scene_codes':planes,'points':np.ascontiguousarray(points,dtype=np.float32)[None]})[0][0]
+                      assert np.isfinite(v).all()
+                      return v
+                  field=np.empty(n**3,dtype=np.float32)
+                  for i in range(0,len(field),batch):
+                      k=np.arange(i,min(i+batch,len(field)))
+                      points=np.stack([axis[k//(n*n)],axis[(k//n)%n],axis[k%n]],axis=1)
+                      field[i:i+len(k)]=query(points)[:,0]-25
+                  assert field.min()<0<field.max()
+                  verts,faces,_,_=marching_cubes(field.reshape(n,n,n),level=0,spacing=(1.74/(n-1),)*3,allow_degenerate=False)
+                  verts=np.asarray(verts,dtype=np.float32)-.87
+                  colors=np.concatenate([query(verts[i:i+batch],True) for i in range(0,len(verts),batch)])
+                  assert colors.min()>=-.001 and colors.max()<=1.001
+                  mesh=trimesh.Trimesh(vertices=verts,faces=faces,vertex_colors=np.round(np.clip(colors,0,1)*255).astype(np.uint8),process=False)
+                  if mesh.volume<0:mesh.invert()
+                  for angle,ax in [(-np.pi/2,[1,0,0]),(np.pi/2,[0,1,0])]:
+                      mesh.apply_transform(trimesh.transformations.rotation_matrix(angle,ax))
+                  file=root/(name+'-'+backend+'.glb')
+                  mesh.export(file)
+                  m=trimesh.load(file,force='mesh',process=False)
+                  assert len(m.faces)>0 and np.isfinite(m.vertices).all()
+                  info={'backend':backend,'vertices':len(m.vertices),'faces':len(m.faces),'watertight':bool(m.is_watertight),'components':len(m.split(only_watertight=False)),'seconds':time.monotonic()-t}
+                  outputs[backend]=(field,m,info)
+              fa,a,ar=outputs['baseline'];fb,b,br=outputs['hybrid']
+              aa=fa>=0;bb=fb>=0
+              iou=float(np.count_nonzero(aa&bb)/max(1,np.count_nonzero(aa|bb)))
+              d1,i1=cKDTree(b.vertices).query(a.vertices);d2,i2=cKDTree(a.vertices).query(b.vertices)
+              diag=float(np.linalg.norm(a.extents))
+              dist=float(max(np.quantile(d1,.95),np.quantile(d2,.95))/diag)
+              c1=float(np.mean(np.abs(a.visual.vertex_colors[:,:3].astype(float)-b.visual.vertex_colors[i1,:3].astype(float)))/255)
+              c2=float(np.mean(np.abs(b.visual.vertex_colors[:,:3].astype(float)-a.visual.vertex_colors[i2,:3].astype(float)))/255)
+              # Relative parity screen only, not a ground truth quality score.
+              parity=iou>=.98 and dist<=.01 and max(c1,c2)<=.05 and ar['watertight'] and br['watertight'] and ar['components']==br['components']
+              rows.append({'name':name,'baseline':ar,'hybrid':br,'occupied_voxel_iou':iou,'relative_p95_vertex_distance':dist,'nearest_vertex_color_mae':max(c1,c2),'relative_parity_gate':parity,'absolute_quality_approved':False,'physical_android':False})
+          (root/'quality.json').write_text(json.dumps(rows,indent=2))
+          print(json.dumps(rows),flush=True)
+          PY
+      - name: Validate actual GLBs and retain evidence even if parity is rejected
+        run: |
+          node - <<'JS'
+          const fs=require('fs'),v=require('/tmp/forge-node/node_modules/gltf-validator');
+          (async()=>{
+            const out=[];
+            for(const f of fs.readdirSync('evidence').filter(f=>f.endsWith('.glb'))){
+              const r=await v.validateBytes(new Uint8Array(fs.readFileSync('evidence/'+f)),{uri:f,maxIssues:100});
+              out.push({file:f,issues:r.issues});
+            }
+            fs.writeFileSync('evidence/khronos.json',JSON.stringify(out,null,2));
+            if(out.length!==4||out.some(x=>x.issues.numErrors))process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-hybrid-encoder-quality-${{ matrix.arch }}
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
