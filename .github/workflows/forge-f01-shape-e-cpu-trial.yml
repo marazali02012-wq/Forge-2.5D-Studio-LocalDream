@@ -1,0 +1,107 @@
+name: Forge F01 independent Shap-E CPU quality trial
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-shape-e-cpu-trial.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-six-object-quality-ceiling
+          run-id: 46487879664
+          github-token: ${{ github.token }}
+          path: fixtures
+      - name: Verify public model contract before downloading
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import json,urllib.request,re
+          from pathlib import Path
+          with urllib.request.urlopen('https://huggingface.co/api/models/openai/shap-e-img2img?blobs=true',timeout=30) as r:d=json.load(r)
+          assert d.get('id')=='openai/shap-e-img2img' and d.get('gated') is False
+          assert d.get('cardData',{}).get('license')=='mit'
+          rev=d['sha'];assert re.fullmatch('[0-9a-f]{40}',rev) and rev.startswith('0e0aba8')
+          Path('evidence/model-metadata.json').write_text(json.dumps(d,indent=2))
+          print('Verified official public MIT model',rev,flush=True)
+          PY
+      - name: Install CPU runtime
+        run: |
+          python3 -m venv /tmp/forge-shape-e
+          /tmp/forge-shape-e/bin/pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+          /tmp/forge-shape-e/bin/pip install diffusers==0.35.2 transformers==4.51.3 accelerate==1.6.0 huggingface-hub==0.34.4 safetensors==0.5.3 numpy==1.26.4 Pillow==11.3.0 trimesh==4.7.4 scipy==1.15.3 networkx==3.4.2
+      - name: Generate a real independent colored mesh on CPU
+        env:
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+          OMP_NUM_THREADS: '4'
+          MKL_NUM_THREADS: '4'
+        run: |
+          /tmp/forge-shape-e/bin/python - <<'PY'
+          import json,time,hashlib,resource,shutil
+          from pathlib import Path
+          from PIL import Image
+          import torch,numpy as np,trimesh
+          from diffusers import ShapEImg2ImgPipeline
+          from diffusers.utils import export_to_ply
+          from huggingface_hub import snapshot_download
+          root=Path('evidence');meta=json.loads((root/'model-metadata.json').read_text())
+          source=Path('fixtures/horse-predicted/source.png')
+          im=Image.open(source).convert('RGB');assert im.size==(512,512)
+          shutil.copyfile(source,root/'source.png')
+          shutil.copyfile('fixtures/horse-predicted/model.glb',root/'baseline.glb')
+          report={'case':'horse-predicted','model':meta['id'],'revision':meta['sha'],'seed':42,'steps':32,'guidance_scale':3.0,'cpu_threads':4,'actual_full_3d':False,'physical_android':False,'quality_approved':False,'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest()}
+          def save():(root/'report.json').write_text(json.dumps(report,indent=2))
+          save()
+          torch.set_num_threads(4);torch.set_num_interop_threads(1)
+          # Download ONLY official pinned configuration and FP32 safetensors, no pickle weights.
+          selected=[x for x in meta['siblings'] if x['rfilename'].endswith('.json') or (x['rfilename'].endswith('.safetensors') and '.fp16.' not in x['rfilename'])]
+          assert any(x['rfilename'].endswith('.safetensors') for x in selected)
+          total=sum(x.get('size',0) for x in selected);assert 0<total<5_000_000_000
+          t=time.monotonic()
+          folder=Path(snapshot_download(meta['id'],revision=meta['sha'],allow_patterns=[x['rfilename'] for x in selected],token=False,max_workers=2))
+          for x in selected:
+              f=folder/x['rfilename'];assert f.is_file()
+              if 'size' in x:assert f.stat().st_size==x['size']
+              if (x.get('lfs') or {}).get('sha256'):
+                  with f.open('rb') as stream:actual=hashlib.file_digest(stream,'sha256').hexdigest()
+                  assert actual==x['lfs']['sha256']
+          report['weight_bytes']=total;report['download_and_hash_seconds']=time.monotonic()-t;save()
+          t=time.monotonic()
+          pipe=ShapEImg2ImgPipeline.from_pretrained(str(folder),torch_dtype=torch.float32,use_safetensors=True,local_files_only=True).to('cpu')
+          report['load_seconds']=time.monotonic()-t;save()
+          t=time.monotonic()
+          with torch.inference_mode():
+              result=pipe(image=im,num_inference_steps=32,guidance_scale=3.0,generator=torch.Generator(device='cpu').manual_seed(42),output_type='mesh')
+          report['inference_seconds']=time.monotonic()-t;save()
+          assert len(result.images)==1
+          export_to_ply(result.images[0],str(root/'candidate.ply'))
+          m=trimesh.load(root/'candidate.ply',force='mesh',process=False)
+          assert len(m.vertices)>0 and len(m.faces)>0 and np.isfinite(m.vertices).all()
+          m.export(root/'candidate.glb')
+          m=trimesh.load(root/'candidate.glb',force='mesh',process=False)
+          assert len(m.faces)>0 and np.isfinite(m.vertices).all()
+          report.update({'actual_full_3d':True,'faces':len(m.faces),'vertices':len(m.vertices),'watertight':bool(m.is_watertight),'components':len(m.split(only_watertight=False)),'vertex_colors':m.visual.kind=='vertex','peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,'glb_sha256':hashlib.sha256((root/'candidate.glb').read_bytes()).hexdigest(),'glb_bytes':(root/'candidate.glb').stat().st_size})
+          save();print(json.dumps(report),flush=True)
+          PY
+      - name: Validate actual candidate GLB
+        run: |
+          npm install --prefix /tmp/forge-validator --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+          node - <<'JS'
+          const fs=require('fs'),v=require('/tmp/forge-validator/node_modules/gltf-validator');
+          v.validateBytes(new Uint8Array(fs.readFileSync('evidence/candidate.glb'))).then(r=>{fs.writeFileSync('evidence/khronos.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1;}).catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-shape-e-cpu-trial
+          path: evidence/
+          retention-days: 7
