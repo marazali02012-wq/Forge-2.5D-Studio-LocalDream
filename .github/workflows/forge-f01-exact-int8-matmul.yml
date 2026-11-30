@@ -1,0 +1,129 @@
+name: Forge F01 exact INT8 matmul audit
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-exact-int8-matmul.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-browser-encoder-evidence
+          run-id: 46470854717
+          github-token: ${{ github.token }}
+          path: prior
+      - name: Install pinned runtime
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          python3 -m venv /tmp/forge-exact
+          /tmp/forge-exact/bin/pip install numpy==1.26.4 onnx==1.17.0 onnxruntime==1.22.0 Pillow==11.3.0 scikit-image==0.25.2 trimesh==4.7.4
+          mkdir -p /tmp/forge-weights evidence
+          lscpu > evidence/cpu.txt
+      - name: Audit exact integer results on actual encoder activations
+        run: |
+          /tmp/forge-exact/bin/python - <<'PY'
+          import sys,json,hashlib,time,platform,gc
+          from pathlib import Path
+          import numpy as np
+          import onnx
+          from onnx import helper,TensorProto,numpy_helper
+          import onnxruntime as ort
+          from PIL import Image
+          sys.path.insert(0,'studio/local-inference')
+          import probe_full_int8 as p
+          root=Path('evidence');src=Path('prior')
+          f,_=p.download(p.REV,p.PINNED[p.NAMES[0]],Path('/tmp/forge-weights'))
+          model=onnx.load(str(f))
+          graph=model.graph
+          init={i.name:i for i in graph.initializer}
+          producers={o:n for n in graph.node for o in n.output if o}
+          selected=[]
+          for idx,node in enumerate(graph.node):
+              if node.op_type!='MatMulInteger' or len(node.input)<2:continue
+              a,b=node.input[:2]
+              dq=producers.get(a)
+              if dq is None or dq.op_type!='DynamicQuantizeLinear' or b not in init:continue
+              w=init[b]
+              if len(w.dims)!=2 or w.data_type not in (TensorProto.INT8,TensorProto.UINT8):continue
+              if len(node.input)>2 and node.input[2] and node.input[2]!=dq.output[2]:continue
+              bz=node.input[3] if len(node.input)>3 else ''
+              if bz and (bz not in init or len(init[bz].dims)>1):continue
+              selected.append((idx,node,dq,w,bz))
+          assert len(selected)>=3, 'not enough directly auditable integer nodes'
+          # Cover early, middle and late eligible operators rather than hand-picking good results.
+          chosen=[selected[i] for i in (0,len(selected)//2,len(selected)-1)]
+          records=[]
+          seen={o.name for o in graph.output}
+          weights={}
+          def add(name,typ):
+              if name not in seen:
+                  graph.output.append(helper.make_tensor_value_info(name,typ,None))
+                  seen.add(name)
+          for idx,node,dq,w,bz in chosen:
+              a=node.input[0];o=node.output[0];az=node.input[2] if len(node.input)>2 else ''
+              add(a,TensorProto.UINT8);add(o,TensorProto.INT32)
+              if az:add(az,TensorProto.UINT8)
+              B=numpy_helper.to_array(w).copy()
+              Z=numpy_helper.to_array(init[bz]).copy() if bz else np.array(0,dtype=B.dtype)
+              weights[idx]=(B,Z)
+              records.append({'index':idx,'node':node.name,'activation':a,'output':o,'a_zero_point':az,'weight_dtype':str(B.dtype),'weight_shape':list(B.shape)})
+          audit_path='/tmp/forge-weights/instrumented.onnx'
+          onnx.save(model,audit_path)
+          del model,graph,init,producers,chosen,selected;gc.collect()
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          opts.graph_optimization_level=ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+          enc=ort.InferenceSession(audit_path,sess_options=opts,providers=['CPUExecutionProvider'])
+          report=[]
+          for name,sha in {'chair':'2503c12a74419d91a4c6c9f1affc48fee6e2b8b9091956ca6211e91ada57b5bf','flamingo':'962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274'}.items():
+              assert hashlib.sha256((src/(name+'.png')).read_bytes()).hexdigest()==sha
+              im=Image.open(src/(name+'-input.png')).convert('RGB');assert im.size==(512,512)
+              x=np.ascontiguousarray(np.asarray(im,dtype=np.float32).transpose(2,0,1)[None]/255.0)
+              names=list(dict.fromkeys(k for rec in records for k in (rec['activation'],rec['output'],rec['a_zero_point']) if k))
+              t=time.monotonic();outputs=dict(zip(names,enc.run(names,{enc.get_inputs()[0].name:x})))
+              elapsed=time.monotonic()-t
+              for rec in records:
+                  B,Z=weights[rec['index']]
+                  A=outputs[rec['activation']]
+                  O=outputs[rec['output']]
+                  az=outputs[rec['a_zero_point']] if rec['a_zero_point'] else np.array(0,dtype=A.dtype)
+                  assert az.size==1 and (Z.size==1 or Z.size==B.shape[1])
+                  assert A.ndim>=2 and A.shape[-1]==B.shape[0] and O.shape==A.shape[:-1]+(B.shape[1],)
+                  A=A.reshape(-1,A.shape[-1]);O=O.reshape(-1,O.shape[-1])
+                  ri=np.unique(np.linspace(0,len(A)-1,min(24,len(A)),dtype=int))
+                  ci=np.unique(np.linspace(0,B.shape[1]-1,min(32,B.shape[1]),dtype=int))
+                  aa=A[ri].astype(np.int64)-int(az.reshape(-1)[0])
+                  bb=B[:,ci].astype(np.int64)-(int(Z.reshape(-1)[0]) if Z.size==1 else Z.reshape(-1)[ci].astype(np.int64))
+                  expect=aa@bb
+                  assert np.all((expect>=-2147483648)&(expect<=2147483647))
+                  actual=O[np.ix_(ri,ci)].astype(np.int64)
+                  err=actual-expect
+                  report.append({**rec,'object':name,'activation_shape':list(outputs[rec['activation']].shape),'sample_count':int(err.size),'mismatch_count':int(np.count_nonzero(err)),'max_integer_error':int(np.max(np.abs(err))),'activation_sha256':hashlib.sha256(outputs[rec['activation']].tobytes()).hexdigest(),'seconds_for_instrumented_run':elapsed})
+              del outputs
+          assert len(report)==6
+          result={'architecture':platform.machine(),'runtime':ort.__version__,'graph_optimization_disabled':True,'instrumented_graph':True,'samples_only':True,'actual_full_3d':False,'physical_android':False,'quality_approved':False,'cases':report}
+          (root/'exact-matmul.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result),flush=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-exact-int8-matmul-${{ matrix.arch }}
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
