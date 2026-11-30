@@ -1,0 +1,106 @@
+name: Forge F01 native runtime version parity
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-native-version-parity.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-browser-encoder-evidence
+          run-id: 46470854717
+          github-token: ${{ github.token }}
+          path: prior-encoder
+      - name: Install isolated pinned native runtimes
+        run: |
+          for v in 1.20.1 1.22.0; do
+            python3 -m venv "/tmp/forge-ort-$v"
+            "/tmp/forge-ort-$v/bin/pip" install --disable-pip-version-check numpy==1.26.4 onnxruntime=="$v" Pillow==11.3.0 scikit-image==0.25.2 trimesh==4.7.4 networkx==3.4.2
+          done
+          mkdir -p evidence /tmp/forge-weights
+      - name: Same-input native encoder comparisons
+        run: |
+          cat > /tmp/forge-version-probe.py <<'PY'
+          import sys,hashlib,time,json,resource
+          from pathlib import Path
+          import numpy as np
+          import onnxruntime as ort
+          from PIL import Image
+          sys.path.insert(0,str(Path.cwd()/'studio/local-inference'))
+          import probe_full_int8 as p
+          root=Path('evidence')
+          weights=Path('/tmp/forge-weights')
+          v=sys.argv[1]
+          assert ort.__version__==v
+          paths=[p.download(p.REV,p.PINNED[n],weights,offline=(v!='1.20.1'))[0] for n in p.NAMES]
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          enc=ort.InferenceSession(str(paths[0]),sess_options=opts,providers=['CPUExecutionProvider'])
+          rows=[]
+          for name,sha in {'chair':'2503c12a74419d91a4c6c9f1affc48fee6e2b8b9091956ca6211e91ada57b5bf','flamingo':'962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274'}.items():
+              assert hashlib.sha256((Path('prior-encoder')/(name+'.png')).read_bytes()).hexdigest()==sha
+              canvas=Image.open(Path('prior-encoder')/(name+'-input.png')).convert('RGB')
+              assert canvas.size==(512,512)
+              x=np.ascontiguousarray(np.asarray(canvas,dtype=np.float32).transpose(2,0,1)[None]/255.0)
+              t=time.monotonic()
+              y=enc.run(None,{enc.get_inputs()[0].name:x})[0]
+              assert y.shape==(1,3,40,64,64) and np.isfinite(y).all()
+              elapsed=time.monotonic()-t
+              y.astype('<f4').tofile(root/(name+'-'+v+'.bin'))
+              rows.append({'name':name,'encoder_seconds':elapsed,'input_tensor_sha256':hashlib.sha256(x.tobytes()).hexdigest()})
+          (root/(v+'.json')).write_text(json.dumps({'version':v,'rows':rows,'peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024},indent=2))
+          PY
+          for v in 1.20.1 1.22.0; do
+            "/tmp/forge-ort-$v/bin/python" /tmp/forge-version-probe.py "$v"
+          done
+      - name: Compare against immutable browser tensors using fixed native decoder
+        run: |
+          /tmp/forge-ort-1.20.1/bin/python - <<'PY'
+          import json,sys
+          from pathlib import Path
+          import numpy as np
+          import onnxruntime as ort
+          root=Path('evidence');prior=Path('prior-encoder')
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          dec=ort.InferenceSession('/tmp/forge-weights/triposr_decoder.onnx',sess_options=opts,providers=['CPUExecutionProvider'])
+          n=128;batch=8192;axis=np.linspace(-.87,.87,n,dtype=np.float32)
+          def field(x):
+              out=np.empty(n**3,dtype=np.float32)
+              for i in range(0,len(out),batch):
+                  k=np.arange(i,min(i+batch,len(out)))
+                  points=np.stack([axis[k//(n*n)],axis[(k//n)%n],axis[k%n]],axis=1)[None]
+                  out[i:i+len(k)]=dec.run(['density'],{'scene_codes':x,'points':points})[0].ravel()
+              assert np.isfinite(out).all()
+              return out
+          def tensor(path):
+              x=np.fromfile(path,dtype='<f4').reshape(1,3,40,64,64)
+              assert np.isfinite(x).all()
+              return x
+          def metrics(a,b,fa,fb):
+              u=fa>=25;v=fb>=25
+              assert np.count_nonzero(u)>0 and np.count_nonzero(v)>0
+              return {'relative_tensor_l2':float(np.linalg.norm(a-b)/np.linalg.norm(a)),'occupied_voxel_iou':float(np.count_nonzero(u&v)/np.count_nonzero(u|v)),'density_mae':float(np.mean(abs(fa-fb)))}
+          rows=[]
+          for name in ('chair','flamingo'):
+              a=tensor(root/(name+'-1.20.1.bin'));b=tensor(root/(name+'-1.22.0.bin'))
+              c=tensor(prior/(name+'-native.bin'));d=tensor(prior/(name+'-wasm.bin'))
+              fa,fb,fc,fd=map(field,(a,b,c,d))
+              rows.append({'name':name,'native_same_runner_version_difference':metrics(a,b,fa,fb),'native_runner_drift':metrics(c,a,fc,fa),'old_native_vs_wasm':metrics(c,d,fc,fd),'matched_version_native_vs_wasm':metrics(b,d,fb,fd),'resolution':128,'absolute_quality_approved':False,'physical_android':False})
+          (root/'version-parity.json').write_text(json.dumps(rows,indent=2))
+          print(json.dumps(rows),flush=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-native-version-parity
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
