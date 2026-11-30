@@ -40,7 +40,15 @@ def main(family,out):
         with urllib.request.urlopen(BASE+"/api/models/"+repo+"?blobs=true",timeout=45) as f:meta=json.load(f)
         rev=meta["sha"]
         if not re.fullmatch(r"[a-f0-9]{40}",rev):raise ValueError("invalid revision")
-        item=next(x for x in meta["siblings"] if x["rfilename"]==name)
+        siblings=meta["siblings"]
+        report["published_files"]=[x["rfilename"] for x in siblings if isinstance(x.get("rfilename"),str)]
+        exact=[x for x in siblings if x["rfilename"]==name]
+        if not exact and family=="triposg":
+            # Upstream documents TripoSG-1.5B-Q4_K naming, not an invented fixed filename.
+            exact=[x for x in siblings if re.fullmatch(r"(?i)triposg(?:-1\.5b)?-q4_k\.gguf",x["rfilename"])]
+        if len(exact)!=1:raise ValueError("published standalone quantized file missing or ambiguous")
+        item=exact[0];name=item["rfilename"]
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+\.gguf",name):raise ValueError("unexpected model path")
         size=item["size"];digest=item["lfs"]["sha256"]
         model=work/name
         download(BASE+"/"+repo+"/resolve/"+rev+"/"+name,model,digest,size,limit)
