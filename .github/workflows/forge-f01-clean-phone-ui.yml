@@ -1,0 +1,41 @@
+name: F01 clean phone UI visual QA
+on:
+  push:
+    branches: [forge-f01-sol-pose-continuation]
+    paths: ['studio/cloud-ai/clean_phone_ui.mjs', 'verification/f01/clean_phone_ui_qa.mjs', '.github/workflows/forge-f01-clean-phone-ui.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10
+      - run: npx playwright install --with-deps chromium
+      - run: node studio/cloud-ai/ai_import_patch.mjs && node studio/cloud-ai/connected_patch.mjs && node studio/cloud-ai/clean_phone_ui.mjs
+      - run: node verification/f01/clean_phone_ui_qa.mjs
+      - run: |
+          node verification/f01/rig_viewer_qa.mjs Forge_R70_34_Studio.html verification/f01/evidence/models-rigged/child-rigged.glb clean-ui-qa/rig-motion
+          mkdir -p phone-clean/Modeller
+          cp Forge_R70_34_Studio.html phone-clean/
+          cp verification/f01/evidence/models-rigged/child-rigged.glb phone-clean/Modeller/
+          cp verification/f01/evidence/models/hamburger-color-mobile.glb phone-clean/Modeller/
+          git rev-parse HEAD > phone-clean/SURUM.txt
+          (cd phone-clean && zip -q -r ../Forge-F01-Temiz-Ekran.zip .)
+          test "$(stat -c %s Forge-F01-Temiz-Ekran.zip)" -lt 30000000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-clean-ui-visuals
+          path: clean-ui-qa/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-clean-phone-test
+          path: Forge-F01-Temiz-Ekran.zip
