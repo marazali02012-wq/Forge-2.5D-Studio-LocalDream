@@ -1,0 +1,132 @@
+name: Forge F01 isolated phone decoder hosting
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-phone-decoder-host.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: forge-f01-phone-decoder-host
+  cancel-in-progress: false
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    environment: forge-kaggle
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-phone-decoder-package
+          run-id: 46439569132
+          github-token: ${{ github.token }}
+          path: /tmp/forge-phone
+      - name: Verify exact tested bundle and collect web-specific dependency notices
+        run: |
+          set -eu
+          cd /tmp/forge-phone
+          echo '2d0c0407afa5ac5bd0d8fd602df8df2b948a3305c1fcf9543f329b877358dc4d  forge-phone-decoder.zip' | sha256sum -c -
+          unzip -tq forge-phone-decoder.zip
+          unzip -q forge-phone-decoder.zip -d site
+          test -s site/_headers
+          test -s site/ort/LICENSE
+          test -s site/ort/ThirdPartyNotices.txt
+          test -s site/TRIPOSR-LICENSE
+          # Include source dependency notices for the exact npm dependency graph.
+          mkdir -p notice-build
+          cd notice-build
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-fund --no-audit --save-exact onnxruntime-web@1.22.0
+          python3 - <<'PY'
+          import json, pathlib, shutil
+          from importlib import metadata
+          root=pathlib.Path('node_modules')
+          out=pathlib.Path('../site/ort/npm-notices');out.mkdir()
+          lock=json.loads(pathlib.Path('package-lock.json').read_text())
+          for name,info in lock['packages'].items():
+              if not name:continue
+              p=pathlib.Path(name)
+              pkg=json.loads((p/'package.json').read_text())
+              dest=out/(pkg['name'].replace('/','__').replace('@','')+'-'+pkg['version'])
+              dest.mkdir()
+              files=[x for x in p.iterdir() if x.is_file() and x.name.lower().startswith(('license','licence','copying','notice','thirdparty'))]
+              if not files and pkg['name']!='onnxruntime-web':
+                  raise SystemExit('Missing dependency license: '+pkg['name'])
+              for f in files:shutil.copyfile(f,dest/f.name)
+              (dest/'package-license.json').write_text(json.dumps({'name':pkg['name'],'version':pkg['version'],'license':pkg.get('license'),'repository':pkg.get('repository')},indent=2))
+          assert (out/'onnxruntime-web-1.22.0').exists()
+          shutil.copyfile('package-lock.json',out/'package-lock.json')
+          print('EXACT_NPM_DEPENDENCY_NOTICES_COLLECTED')
+          PY
+          cmp node_modules/onnxruntime-web/dist/ort.webgpu.min.mjs ../site/ort/ort.webgpu.min.mjs
+          cmp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm ../site/ort/ort-wasm-simd-threaded.jsep.wasm
+          cmp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.mjs ../site/ort/ort-wasm-simd-threaded.jsep.mjs
+          cd ..
+          find site -type f -size +25M -print | grep -q . && exit 1 || true
+          # No application server, data ingestion, private images or secret files.
+          printf '\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n' >> site/_headers
+          npm install --prefix /tmp/forge-wrangler --ignore-scripts --no-fund --no-audit wrangler@4.51.0
+      - name: Confirm free account and unused isolated Worker name
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os,json,re,urllib.request
+          from pathlib import Path
+          token=os.environ['CLOUDFLARE_API_TOKEN']
+          assert token,'CLOUDFLARE_TOKEN_UNAVAILABLE'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):return None
+          def api(path):
+              req=urllib.request.Request('https://api.cloudflare.com/client/v4/'+path,headers={'Authorization':'Bearer '+token,'User-Agent':'ForgePhoneDiagnostic/1.0'})
+              with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as r:
+                  value=json.load(r)
+              assert value['success']
+              return value['result']
+          a=api('accounts?per_page=50')
+          assert len(a)==1 and re.fullmatch('[a-f0-9]{32}',a[0]['id'])
+          account=a[0]['id'];base='accounts/'+account+'/'
+          subs=api(base+'subscriptions')
+          assert isinstance(subs,list)
+          assert all(s.get('state') in ('Cancelled','Expired','Failed') or (s.get('price')==0 and 'paid' not in str((s.get('rate_plan') or {}).get('id','')).lower()) for s in subs),'NONFREE_OR_UNKNOWN_PLAN'
+          scripts=api(base+'workers/scripts')
+          assert isinstance(scripts,list)
+          assert not any(s.get('id')=='forge-f01-phone-decoder' for s in scripts),'EXISTING_TEST_SITE_DO_NOT_OVERWRITE'
+          sub=api(base+'workers/subdomain')['subdomain']
+          assert re.fullmatch('[a-z0-9-]+',sub)
+          Path('/tmp/forge-phone/wrangler.json').write_text(json.dumps({'name':'forge-f01-phone-decoder','account_id':account,'compatibility_date':'2025-11-01','workers_dev':True,'preview_urls':False,'assets':{'directory':'./site','not_found_handling':'none'}}))
+          Path('/tmp/forge-phone/url.txt').write_text('https://forge-f01-phone-decoder.'+sub+'.workers.dev')
+          print('FREE_PLAN_CONFIRMED_NEW_ISOLATED_STATIC_WORKER_ONLY')
+          PY
+      - name: Deploy only the isolated static assets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          cd /tmp/forge-phone
+          /tmp/forge-wrangler/node_modules/.bin/wrangler deploy --config wrangler.json
+      - name: Verify live HTTPS, isolation headers, and original asset hashes
+        run: |
+          python3 - <<'PY'
+          import hashlib,urllib.request,time,json
+          from pathlib import Path
+          root=Path('/tmp/forge-phone')
+          url=(root/'url.txt').read_text()
+          for attempt in range(12):
+              try:
+                  with urllib.request.urlopen(url+'/',timeout=15) as r:
+                      assert r.status==200
+                      assert r.headers.get('Cross-Origin-Opener-Policy')=='same-origin'
+                      assert r.headers.get('Cross-Origin-Embedder-Policy')=='require-corp'
+                      assert hashlib.sha256(r.read()).hexdigest()==hashlib.sha256((root/'site/index.html').read_bytes()).hexdigest()
+                  break
+              except Exception:
+                  if attempt==11:raise
+                  time.sleep(5)
+          for f in ('decoder.onnx','browser_decoder.mjs','ort/ort-wasm-simd-threaded.jsep.wasm','chair/planes.bin','flamingo/planes.bin'):
+              with urllib.request.urlopen(url+'/'+f,timeout=45) as r:
+                  assert r.status==200
+                  assert hashlib.sha256(r.read()).hexdigest()==hashlib.sha256((root/'site'/f).read_bytes()).hexdigest()
+          print('LIVE_STATIC_ASSET_SHA_AND_HTTPS_HEADERS_PASSED')
+          print('PHONE_TEST_URL:',url)
+          PY
