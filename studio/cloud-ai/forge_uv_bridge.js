@@ -1,0 +1,9 @@
+// Experimental single-model WebGL2 bridge; legacy rendering remains the fallback.
+function forgeUvBridge({gl,canvas,getParts,isThree,getCamera,mesh,legacyDraw,status}){
+ let viewer=null,active=null,serial=0,ready=false;
+ function reset(){serial++;ready=false;active=null;if(viewer){viewer.dispose();viewer=null}}
+ function eligible(p){const t=p?.geometry?.texture;return !!(gl&&!gl.isContextLost()&&!isThree()&&getParts().length===1&&p?.type==='aiMesh'&&p.color.toLowerCase()==='#ffffff'&&t&&Array.isArray(t.factor)&&t.factor.length===3&&t.factor.every(x=>x===1)&&p.geometry.v.length/3<=30000)}
+ function draw(){const p=getParts()[0];if(!ready||active!==p||!eligible(p))return legacyDraw();const d=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.round(canvas.clientWidth*d)),h=Math.max(1,Math.round(canvas.clientHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clearColor(.09,.11,.14,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!viewer.draw({...getCamera(),aspect:w/h}))return legacyDraw()}
+ function refresh(){reset();const p=getParts()[0];legacyDraw();if(!getParts().some(q=>q.geometry?.texture)){status('');return}if(!eligible(p)){status('UV önizleme: köşe rengi (tek beyaz, 30k WebGL2 model gerekli)');return}const token=serial;status('UV doku yükleniyor');try{viewer=forgeUvPreview(gl);const candidate=viewer;active=p;Promise.resolve(candidate.prepare(p,mesh([p]))).then(ok=>{if(token!==serial||candidate!==viewer)return;if(!ok||!eligible(p)||getParts()[0]!==p){reset();status('UV önizleme: köşe rengi');legacyDraw();return}ready=true;status('UV doku aktif');draw()}).catch(e=>{if(token!==serial)return;reset();status('UV önizleme: köşe rengi — '+e.message);legacyDraw()})}catch(e){reset();status('UV önizleme: köşe rengi — '+e.message);legacyDraw()}}
+ return {draw,refresh,reset};
+}
