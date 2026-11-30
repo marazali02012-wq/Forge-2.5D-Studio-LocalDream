@@ -26,3 +26,5 @@
 30 Kasım 07:45: çok noktalı EfficientSAM aday olarak tutuldu, SAM2 korunuyor. GrabCut gerçek 12 maskede test edildi; 7 iyileşme/5 gerileme, otomatik uygulama reddedildi. [Ölçümler ve görsel değerlendirme](F01_LOCAL_INFERENCE_LAB.md). rembg/U2NetP hafif aday; araç lisansı ağırlık lisansının yerine geçmez (https://github.com/danielgatis/rembg). Henüz test/entegrasyon yok.
 
 30 Kasım: U2NetP kaynağı ve hash sabitlendi; 12 kontrollü vaka, iki tekrar A/B başlatıldı. ISNet genel kullanım (https://github.com/xuebinqin/DIS) ince kenar adayı, daha ağır; henüz entegrasyon yok. Sonuç olmadan kabul yok.
+
+30 Kasım: Cel Android MIT kenar daraltma fikri bağımsız gerçek testle 12/12 geriledi. OpenCV close1 12/12 küçük iyileşme, deneysel; kopuk parça silme 9/12 geriledi. Bütün nesneler için otomatik kabul yok. Kaynak: edge_component_ab.py ve CI 46354292711.

@@ -334,3 +334,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: GrabCut 36 tekrar ve görsel kontrol yapıldı; arka plan seçimi için manuel denetim bayrağı eklendi. U2NetP ilk CI geçersiz referans alfa nedeniyle durdu; fixture seçimi düzeltildi, sonuç açık.
 
 30 Kasım: gerçek INT8 CPU tuning (2 nesne × 3 konfigürasyon × 2 tekrar), 7 açı ve GLB sayısal eşdeğerlik kapısı eklendi. Sonuç bekleniyor; varsayılan değişmedi.
+
+30 Kasım: INT8 tam üretim regresyonu geçti, 6 açı kalite RED. 36 gerçek maske temizleme karşılaştırması yapıldı: close1 12/12 küçük IoU artışı, deneysel; erode1 ve clicked components varsayılan dışı. F01 açık.
