@@ -529,3 +529,55 @@ await test('Supabase account check: read only, identity verified, no shared-key 
   assert.equal((await call(env,make(),'GET','/v1/account',{token:jwt,origin:'https://evil.example'})).status,403);
   assert.equal(env.JOBS.map.size,0);
 });
+
+await test('Account ownership and quota: atomic coordinator, no cross-user or legacy model access', async()=>{
+  const A='12345678-1234-1234-1234-123456789abc',B='22345678-1234-1234-1234-123456789abc';
+  const a='aaa.bbb.ccc',b='ddd.eee.fff',blocked='ggg.hhh.iii';
+  const data=new Map(), storage={get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [x,y] of Object.entries(k))data.set(x,y);}else data.set(k,v);},delete:async(k)=>data.delete(k)};
+  const k=kaggleDouble(), original=globalThis.fetch;
+  const env={...environment(),MAX_ACTIVE:'1',MAX_NEW_PER_DAY:'10',REQUIRE_COORDINATOR:'1',FORGE_ACCOUNT_JOBS:'1',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture'};
+  const upstream=async(url,init)=>{
+    if(new URL(url).hostname!=='josgrvtrlgkmxtnajqbh.supabase.co')return k.fetch(url,init);
+    const tok=init.headers.Authorization?.slice(7);
+    const id=tok===a?A:tok===b?B:tok===blocked?B:null;
+    if(!id)return new Response('{}',{status:401});
+    if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id,role:'authenticated',is_anonymous:false}));
+    assert.ok(url.includes('user_id=eq.'+id));
+    return new Response(JSON.stringify(tok===blocked?[]:[{user_id:id,generation_enabled:true,daily_limit:1}]));
+  };
+  const caller={fetch:upstream}; globalThis.fetch=upstream;
+  try {
+    let object=new ForgeCoordinator({storage},env);
+    env.COORDINATOR={idFromName:n=>n,get:()=>object};
+    const post=(token,body=PNG)=>call(env,caller,'POST','/v1/jobs',{token,body});
+    assert.equal((await post(blocked)).status,403);
+    assert.equal((await call({...env,COORDINATOR:undefined},caller,'POST','/v1/jobs',{token:a,body:PNG})).status,503);
+    assert.equal((await call(env,caller,'GET','/v1/health',{token:a})).status,403);
+    const responses=await Promise.all([post(a),post(b)]);
+    assert.deepEqual(responses.map(r=>r.status).sort(),[202,404]);
+    const owner=responses[0].status===202?a:b, other=owner===a?b:a, ownerId=owner===a?A:B;
+    const id=sha(PNG), day='day:'+new Date().toISOString().slice(0,10);
+    assert.equal(JSON.parse(data.get('job:'+id)).owner_id,ownerId);
+    assert.equal(data.get(day+':user:'+ownerId),'1');
+    assert.equal(data.get(day),'1');
+    assert.equal(k.uploads,1);
+    assert.equal((await post(owner)).status,200);
+    for(const suffix of ['', '/model','/textured']) {
+      assert.equal((await call(env,caller,'GET','/v1/jobs/'+id+suffix,{token:other,headers:{'x-forge-user':ownerId}})).status,404);
+    }
+    k.report=goodReport(id);
+    for(let i=0;i<8;i++) await call(env,caller,'GET','/v1/jobs/'+id,{token:owner});
+    assert.equal(JSON.parse(data.get('job:'+id)).state,'ready');
+    assert.equal((await call(env,caller,'GET','/v1/jobs/'+id+'/model',{token:owner})).status,200);
+    assert.equal((await call(env,caller,'GET','/v1/jobs/'+id+'/model',{token:other})).status,404);
+    object=new ForgeCoordinator({storage},env);
+    assert.equal((await post(owner,realPng(130,128))).status,429);
+    assert.equal((await post(other,realPng(131,128))).status,202);
+    assert.equal(k.uploads,2);
+    const legacy=sha(realPng(132,128));
+    data.set('job:'+legacy,JSON.stringify({id:legacy,state:'ready'}));
+    assert.equal((await call(env,caller,'GET','/v1/jobs/'+legacy,{token:owner})).status,404);
+    assert.equal((await post(owner,realPng(132,128))).status,404);
+    assert.equal((await call({...env,FORGE_ACCOUNT_JOBS:'0'},caller,'GET','/v1/jobs/'+id,{token:owner})).status,401);
+  } finally{globalThis.fetch=original;}
+});

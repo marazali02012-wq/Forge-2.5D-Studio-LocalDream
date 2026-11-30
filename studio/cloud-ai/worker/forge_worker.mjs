@@ -395,45 +395,56 @@ function publicView(job) {
     created: job.created, updated: job.updated, model: job.state === 'ready' ? job.summary : undefined};
 }
 
-async function createJob(request, env, kaggle) {
+// The legacy operator may inspect existing jobs. A user may only access their own.
+function requireJobOwner(job, account) {
+  if (job && account && job.owner_id !== account.user_id) throw new HttpError(404,'İş bulunamadı');
+}
+
+async function createJob(request, env, kaggle, account=null) {
   const length = Number(request.headers.get('content-length') || 0);
   if (length > MAX_IMAGE) throw new IntakeError('size');
   const bytes = await request.arrayBuffer();
   const kind = checkImage(bytes, (request.headers.get('content-type') || '').split(';')[0].trim());
   const id = await sha256(bytes);
   const existing = await env.JOBS.get(jobKey(id), 'json');
+  requireJobOwner(existing, account);
   // Same image: same job, never a new one. Only a job that failed before any
   // Kaggle session was requested (upload) may be started again.
-  if (existing && !(existing.state === 'error' && !existing.submitted)) return {status: 200, body: publicView(existing)};
+  if (existing && (!(existing.state === 'error' && !existing.submitted) || (!account && existing.owner_id))) return {status: 200, body: publicView(existing)};
   // One admission at a time: the active/daily counters and the job record are read and
   // written as a unit (otherwise simultaneous requests all pass the limits).
   const release = await claim(env, 'admission');
   if (!release) {
     const raced = await env.JOBS.get(jobKey(id), 'json');
+    requireJobOwner(raced, account);
     if (raced) return {status: 200, body: publicView(raced)};
     throw new HttpError(409, 'Başka bir iş şu an kaydediliyor; birkaç saniye sonra yeniden deneyin');
   }
   try {
-    return await admit(request, env, kaggle, bytes, kind, id);
+    return await admit(request, env, kaggle, bytes, kind, id, account);
   } finally {
     await release();
   }
 }
 
-async function admit(request, env, kaggle, bytes, kind, id) {
+async function admit(request, env, kaggle, bytes, kind, id, account=null) {
   const again = await env.JOBS.get(jobKey(id), 'json');
-  if (again && !(again.state === 'error' && !again.submitted)) return {status: 200, body: publicView(again)};
+  requireJobOwner(again, account);
+  if (again && (!(again.state === 'error' && !again.submitted) || (!account && again.owner_id))) return {status: 200, body: publicView(again)};
   const active = (await env.JOBS.get('active', 'json')) || [];
   if (active.length >= Number(env.MAX_ACTIVE || 1)) throw new HttpError(429, 'Aynı anda en fazla birkaç iş çalışabilir; biraz sonra deneyin');
   const day = 'day:' + new Date().toISOString().slice(0, 10);
   const today = Number(await env.JOBS.get(day) || 0);
   if (today >= Number(env.MAX_NEW_PER_DAY || 0)) throw new HttpError(429, 'Günlük yeni iş sınırına ulaşıldı');
+  const userDay = account ? day + ':user:' + account.user_id : null;
+  const userToday = userDay ? Number(await env.JOBS.get(userDay) || 0) : 0;
+  if (account && (!Number.isSafeInteger(userToday) || userToday < 0 || (account.daily_limit !== null && userToday >= account.daily_limit))) throw new HttpError(429,'Hesabının günlük üretim sınırına ulaşıldı');
   if (!await kaggle.admitCpu()) throw new HttpError(503, 'Kaggle hesabında ücretli ölçekleme kapalı olduğu doğrulanamadı; iş başlatılmadı');
   const {slug, dataset} = slugs(id);
-  const job = {id, state: 'reserved', created: new Date().toISOString(), updated: new Date().toISOString(), slug, dataset, kind: kind[0]};
+  const job = {id, state: 'reserved', created: new Date().toISOString(), updated: new Date().toISOString(), slug, dataset, kind: kind[0], ...(account ? {owner_id:account.user_id} : {})};
   if (env.COORDINATED === true) {
     // Persist reservation + both counters in one atomic storage write before any upstream mutation.
-    await env.JOBS.batch({[jobKey(id)]: JSON.stringify(job), active: JSON.stringify([...active,id]), [day]: String(today+1)});
+    await env.JOBS.batch({[jobKey(id)]: JSON.stringify(job), active: JSON.stringify([...active,id]), [day]: String(today+1), ...(userDay ? {[userDay]:String(userToday+1)} : {})});
   } else {
     await save(env, job);
     await env.JOBS.put('active', JSON.stringify([...active,id]));
@@ -576,7 +587,7 @@ const json = (status, body, headers) => new Response(JSON.stringify(body), {
   status, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers}});
 
 
-// Read-only first stage of Supabase integration. It cannot grant production access.
+// Supabase validates identity; production is separately gated and requires the coordinator.
 // The Auth service validates the user token; the same JWT is subject to account RLS.
 async function accountView(request, env, fetcher) {
   const token = (request.headers.get('authorization') || '').match(/^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i)?.[1];
@@ -605,7 +616,7 @@ async function accountView(request, env, fetcher) {
   if (!Array.isArray(rows)||rows.length>1||rows.some(r=>r.user_id!==user.id || typeof r.generation_enabled!=='boolean'||!(r.daily_limit===null||(Number.isInteger(r.daily_limit)&&r.daily_limit>=0))))
     throw new HttpError(503,'Hesap kaydı doğrulanamadı');
   const row=rows[0];
-  return {user_id:user.id,generation_enabled:row?.generation_enabled===true,daily_limit:row?.daily_limit??null,generation_api_ready:false};
+  return {user_id:user.id,generation_enabled:row?.generation_enabled===true,daily_limit:row?.daily_limit??null,generation_api_ready:env.FORGE_ACCOUNT_JOBS === '1' && (env.COORDINATED === true || !!env.COORDINATOR)};
 }
 
 const worker = {
@@ -622,7 +633,13 @@ const worker = {
         throw new HttpError(503, 'Sunucu erişim anahtarı geçersiz biçimde (32-256 ASCII harf/rakam gerekli); yönetici yenilemeli');
       }
       const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-      if (!await sameSecret(token, env.FORGE_ACCESS_TOKEN)) throw new HttpError(401, 'Erişim anahtarı geçersiz');
+      let account=null;
+      if (!await sameSecret(token, env.FORGE_ACCESS_TOKEN)) {
+        if (env.FORGE_ACCOUNT_JOBS !== '1') throw new HttpError(401,'Erişim anahtarı geçersiz');
+        account=await accountView(request,env,fetcher);
+        if (!account.generation_api_ready) throw new HttpError(503,'Güvenli hesap koordinatörü bağlı değil');
+        if (!account.generation_enabled) throw new HttpError(403,'Bu hesapta üretim izni yok');
+      }
       // Only an authenticated request can reach the singleton object.
       if (env.COORDINATED !== true && env.COORDINATOR) {
         const id=env.COORDINATOR.idFromName('forge-f01-singleton-v1');
@@ -637,16 +654,20 @@ const worker = {
         throw new HttpError(503,'Güvenli iş koordinatörü bağlı değil');
       }
       const kaggle = new Kaggle(env, fetcher);
-      if (request.method === 'GET' && url.pathname === '/v1/health') return json(200, await health(env, kaggle), headers);
+      if (request.method === 'GET' && url.pathname === '/v1/health') {
+        if(account) throw new HttpError(403,'Yönetici erişimi gerekli');
+        return json(200, await health(env, kaggle), headers);
+      }
       const editor = url.pathname.startsWith('/v1/kaggle-jobs');
       if (request.method === 'POST' && (url.pathname === '/v1/jobs' || url.pathname === '/v1/kaggle-jobs')) {
-        const {status, body} = await createJob(request, env, kaggle);
+        const {status, body} = await createJob(request, env, kaggle, account);
         return json(status, editor ? editorView(body) : body, headers);
       }
       const match = url.pathname.match(/^\/v1\/(?:kaggle-)?jobs\/([0-9a-f]{64})(\/model|\/textured)?$/);
       if (request.method === 'GET' && match) {
         let job = await env.JOBS.get(jobKey(match[1]), 'json');
         if (!job) throw new HttpError(404, 'İş bulunamadı');
+        requireJobOwner(job,account);
         if (match[2]) {
           if (job.state !== 'ready') throw new HttpError(409, 'Model henüz hazır değil');
           const textured = match[2] === '/textured';
