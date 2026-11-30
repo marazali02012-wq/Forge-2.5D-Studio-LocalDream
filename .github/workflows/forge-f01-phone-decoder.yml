@@ -2,7 +2,7 @@ name: Forge F01 real decoder physical device test package
 on:
   push:
     branches: [forge-f01-local-inference-lab]
-    paths: ['.github/workflows/forge-f01-phone-decoder.yml','studio/local-inference/browser_decoder.mjs','verification/f01/phone_decoder.html','verification/f01/phone_decoder_qa.mjs']
+    paths: ['.github/workflows/forge-f01-phone-decoder.yml','studio/local-inference/browser_decoder.mjs','studio/local-inference/collect_ort_notices.py','studio/local-inference/probe_webgpu_decoder.py','verification/f01/phone_decoder.html','verification/f01/phone_decoder_qa.mjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,23 +14,28 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Prepare pinned real fixtures
+      - name: Verify runtime notices before model download
         run: |
           python3 -m venv /tmp/forge-phone
+          npm install --no-save --ignore-scripts onnxruntime-web@1.22.0 playwright@1.56.1
+          mkdir -p /tmp/forge-ort-notices /tmp/forge-notice-preflight
+          /tmp/forge-phone/bin/pip download --no-deps --only-binary=:all: --dest /tmp/forge-ort-notices onnxruntime==1.22.0
+          /tmp/forge-phone/bin/python studio/local-inference/collect_ort_notices.py /tmp/forge-notice-preflight node_modules/onnxruntime-web /tmp/forge-ort-notices
+          test -s /tmp/forge-notice-preflight/LICENSE
+          test -s /tmp/forge-notice-preflight/ThirdPartyNotices.txt
+          test -s /tmp/forge-notice-preflight/NOTICE-SOURCES.json
+      - name: Prepare pinned real fixtures
+        run: |
           /tmp/forge-phone/bin/pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
           mkdir -p /tmp/forge-phone-sources
           for obj in chair flamingo; do curl -fL --max-time 60 -o "/tmp/forge-phone-sources/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"; done
           /tmp/forge-phone/bin/python studio/local-inference/probe_webgpu_decoder.py prepare phone-decoder-site --weights /tmp/forge-phone-weights --sources /tmp/forge-phone-sources
       - name: Bundle browser dependencies locally
         run: |
-          npm install --no-save --ignore-scripts onnxruntime-web@1.22.0 playwright@1.56.1
           mkdir -p phone-decoder-site/ort
           cp node_modules/onnxruntime-web/dist/ort.webgpu.min.mjs phone-decoder-site/ort/
           cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.{mjs,wasm} phone-decoder-site/ort/
-          # Exact-version official wheel is an independent notice source.
-          mkdir -p /tmp/forge-ort-notices
-          /tmp/forge-phone/bin/pip download --no-deps --only-binary=:all: --dest /tmp/forge-ort-notices onnxruntime==1.22.0
-          /tmp/forge-phone/bin/python studio/local-inference/collect_ort_notices.py phone-decoder-site/ort node_modules/onnxruntime-web /tmp/forge-ort-notices
+          cp /tmp/forge-notice-preflight/{LICENSE,ThirdPartyNotices.txt,NOTICE-SOURCES.json} phone-decoder-site/ort/
           cp studio/local-inference/browser_decoder.mjs phone-decoder-site/
           cp verification/f01/phone_decoder.html phone-decoder-site/index.html
           printf '/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n' > phone-decoder-site/_headers
