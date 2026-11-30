@@ -435,3 +435,6 @@ Kullanıcı AMD başvurusunun onaylanmayabileceğini bildirdi; yanlış adres/ba
 
 
 30 Kasım — OpenAPI CI 46453097886/job 141968629736: private Gradio CPU yapılandırması ve ücretsiz kaynak API doğrulaması başarılı; bilinmeyen runtime durum değeri nedeniyle POST deploy öncesinde güvenli durdu. 4ac0ae6 ile sınırlı durum etiketleri eklenip dağıtım çağrısı devre dışı bırakıldı; salt okunur tanı çalışması. CPU/GPU henüz çalışmadı, görsel çıktı yok. Ücretli kaynak veya canlı Forge değişikliği yok.
+
+
+30 Kasım — CI 46453221119/job 141969069225: ücretsiz özel CPU ve kota tekrar doğrulandı; Studio ve runtime durumları Initialized olarak ölçüldü. Önceki tanı testi POST öncesinde durdu. 8950079 yalnız iki durum da Initialized ise, aktif donanım boş veya aynı ücretsiz CPU ise ve yapılandırma değişmediyse tek POST deploy'a izin verir. Diğer durumlar korunur, ücretli kaynak veya GPU talep edilmez. Yeni CI, gerçek hesaplama ve görsel sonuç henüz doğrulanmadı.
