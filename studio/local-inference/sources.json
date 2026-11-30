@@ -66,6 +66,15 @@
       ],
       "license": "Model card Apache-2.0; original TripoSR MIT notices must be retained",
       "first_test": "later WebGPU feasibility after reference baseline"
+    },
+    {
+      "repo": "fernandotonon/QtMeshEditor-triposr-onnx",
+      "files": [
+        "triposr_encoder_int8.onnx",
+        "triposr_decoder.onnx"
+      ],
+      "license": "MIT per model card; upstream MIT notice retained",
+      "first_test": "Full image-to-GLB on existing CC0 photo, 96^3 field, CPU, hash verified; visual evidence and Khronos check"
     }
   ],
   "runtime": "ONNX Runtime 1.20.1 CPU baseline; Android NNAPI/XNNPACK and MNN/ncnn not yet tested"

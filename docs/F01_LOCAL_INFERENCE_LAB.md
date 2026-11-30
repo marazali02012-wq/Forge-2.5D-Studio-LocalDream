@@ -7,3 +7,7 @@ Kullanıcının isteği: Açık kaynak uygulamalardan işe yarar bileşenleri to
 - Aday encoder yaklaşık 1,6 GB; ayrı WebGPU FP16 export yaklaşık 839 MB toplam. RAM kullanımını bilmeden telefona indirme/yükleme yok.
 - Kapanış kapıları: encoder + decoder gerçek yeni fotoğraf, geçerli GLB, 6 açı, model kalitesi karşılaştırması, gerçek RAM/süre/sıcaklık ve Realme C55 GPU uyumluluğu. Sıradaki adım gerçek decoder raporuna göre encoder yolu; başarısız olursa resmi MIT TripoSR'dan kendi export.
 - Canlı sistemde değişiklik/ücretli kaynak/üretim hakkı tüketimi yok. Bu ayrı dal üretim dalına birleştirilmeyecek.
+
+
+## 30 Kasım — ilk decoder ve hafif encoder
+CI 46351609007 başarılı: FP32 173545 bayt / 0.0496 ms, INT8 67693 bayt / 0.0842 ms (32 nokta, Linux x64 CPU, 2 thread). Density göreli L2 0.00164, renk 0.10850; kalite onayı yok. 1.678 GB encoder indirilmedi. Arm bağımsız mobil TripoSR denemesi 15.336 s raporluyor (Realme C55 ölçümü değil): https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/can-mobile-phones-generate-a-3d-object-at-game-runtime-in-unity-here-is-what-actually-happens . QtMeshEditor MIT INT8 encoder ~430 MB, decoder sözleşmesi açık: https://huggingface.co/fernandotonon/QtMeshEditor-triposr-onnx . Gerçek CC0 Saint George fotoğrafı ile 96³ tam çıkarım testi, GLB yeniden okuma, validator ve altı açı görseli eklendi. Arka plan temizleme bu deneyde yalnız alfa mevcutsa yapılır; kalite kabulü değil. Canlıya dokunulmadı.

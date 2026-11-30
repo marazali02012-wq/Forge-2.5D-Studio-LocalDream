@@ -1,0 +1,35 @@
+name: Forge F01 lightweight complete TripoSR probe
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/probe_full_int8.py','.github/workflows/forge-f01-local-int8.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install isolated runtime
+        run: |
+          python3 -m venv /tmp/forge-local
+          /tmp/forge-local/bin/python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
+      - name: Real INT8 image to triplanes to GLB
+        run: /tmp/forge-local/bin/python studio/local-inference/probe_full_int8.py --image verification/f01/live/saint_george_met_cc0.jpg --out local-full-result --weights /tmp/forge-int8-weights
+      - name: Validate GLB and render six directions
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1 three@0.170.0 gltf-validator@2.0.0-dev.3.10
+          npx playwright install --with-deps chromium
+          node -e "const fs=require('fs');require('gltf-validator').validateBytes(new Uint8Array(fs.readFileSync('local-full-result/model.glb'))).then(r=>{fs.writeFileSync('local-full-result/validator.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1})"
+          FORGE_VIEW_TOP=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three local-full-result/six-views.png 'INT8|local-full-result/source.png|local-full-result/model.glb'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-local-full-int8
+          path: local-full-result/
+          if-no-files-found: ignore
+          retention-days: 14

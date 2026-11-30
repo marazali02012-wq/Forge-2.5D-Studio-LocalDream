@@ -1,0 +1,106 @@
+"""Real image -> INT8 TripoSR encoder -> field -> colored GLB (lab only).
+Contract: https://huggingface.co/fernandotonon/QtMeshEditor-triposr-onnx
+MIT upstream Tripo AI & Stability AI. No templates, no Kaggle, no user image.
+"""
+import argparse, hashlib, json, resource, re, time, urllib.request
+from pathlib import Path
+import numpy as np
+import onnxruntime as ort
+from PIL import Image, ImageOps
+from skimage.measure import marching_cubes
+import trimesh
+
+REPO="fernandotonon/QtMeshEditor-triposr-onnx"
+BASE="https://huggingface.co"
+NAMES=("triposr_encoder_int8.onnx","triposr_decoder.onnx")
+def download(rev,item,folder):
+    name=item["rfilename"]
+    size=item.get("size")
+    expected=(item.get("lfs") or {}).get("sha256")
+    if name not in NAMES or not isinstance(size,int) or not 0<size<=500_000_000 or not re.fullmatch(r"[0-9a-f]{64}",expected or ""):
+        raise ValueError("model not within pinned LFS limits")
+    p=folder/name
+    digest=hashlib.sha256(); n=0
+    with urllib.request.urlopen(f"{BASE}/{REPO}/resolve/{rev}/{name}",timeout=90) as response,p.open("wb") as f:
+        while True:
+            chunk=response.read(1024*1024)
+            if not chunk:break
+            n+=len(chunk)
+            if n>size:raise ValueError("oversized weights")
+            digest.update(chunk);f.write(chunk)
+    if n!=size or digest.hexdigest()!=expected:raise ValueError("model integrity failure")
+    print("verified",name,n,flush=True)
+    return p,{"name":name,"bytes":n,"sha256":expected}
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--image",type=Path,required=True)
+    p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--weights",type=Path,required=True)
+    p.add_argument("--resolution",type=int,default=96,choices=[64,96,128])
+    a=p.parse_args()
+    a.out.mkdir(parents=True,exist_ok=True);a.weights.mkdir(parents=True,exist_ok=True)
+    started=time.monotonic()
+    with urllib.request.urlopen(f"{BASE}/api/models/{REPO}?blobs=true",timeout=60) as response:
+        meta=json.loads(response.read(2_000_000))
+    rev=meta["sha"]
+    if not re.fullmatch(r"[0-9a-f]{40}",rev):raise ValueError("invalid revision")
+    items={x["rfilename"]:x for x in meta["siblings"]}
+    files=[]; records=[]
+    for n in NAMES:
+        f,info=download(rev,items[n],a.weights);files.append(f);records.append(info)
+    downloaded=time.monotonic()
+    im=ImageOps.exif_transpose(Image.open(a.image)).convert("RGBA")
+    alpha=im.getchannel("A")
+    bbox=alpha.getbbox()
+    if bbox is None:raise ValueError("empty input")
+    im=im.crop(bbox)
+    im.thumbnail((435,435),Image.Resampling.LANCZOS)
+    canvas=Image.new("RGB",(512,512),(128,128,128))
+    canvas.paste(im,((512-im.width)//2,(512-im.height)//2),im)
+    canvas.save(a.out/"source.png")
+    x=np.asarray(canvas,dtype=np.float32).transpose(2,0,1)[None]/255.0
+    x=np.ascontiguousarray(x)
+    opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+    enc=ort.InferenceSession(str(files[0]),sess_options=opts,providers=["CPUExecutionProvider"])
+    if len(enc.get_inputs())!=1:raise ValueError("unexpected encoder inputs")
+    t=time.monotonic()
+    planes=enc.run(None,{enc.get_inputs()[0].name:x})[0]
+    encode_seconds=time.monotonic()-t
+    if planes.shape!=(1,3,40,64,64) or not np.isfinite(planes).all():raise ValueError("invalid triplanes")
+    del enc
+    dec=ort.InferenceSession(str(files[1]),sess_options=opts,providers=["CPUExecutionProvider"])
+    input_names=[v.name for v in dec.get_inputs()];output_names=[v.name for v in dec.get_outputs()]
+    if set(input_names)!={"scene_codes","points"} or set(output_names)!={"density","color"}:raise ValueError("decoder contract changed")
+    def query(points, color=False):
+        points=np.ascontiguousarray(points,dtype=np.float32)[None]
+        name="color" if color else "density"
+        v=dec.run([name],{"scene_codes":planes,"points":points})[0]
+        if v.shape!=(1,points.shape[1],3 if color else 1) or not np.isfinite(v).all():raise ValueError("bad decoder output")
+        return v[0]
+    n=a.resolution;axis=np.linspace(-.87,.87,n,dtype=np.float32)
+    field=np.empty(n**3,dtype=np.float32);batch=4096;t=time.monotonic()
+    for offset in range(0,len(field),batch):
+        k=np.arange(offset,min(offset+batch,len(field)))
+        points=np.stack([axis[k//(n*n)],axis[(k//n)%n],axis[k%n]],axis=1)
+        field[offset:offset+len(k)]=query(points)[:,0]-25
+    density_seconds=time.monotonic()-t
+    if not (field.min()<0<field.max()):raise ValueError("no real iso surface")
+    spacing=1.74/(n-1)
+    t=time.monotonic()
+    verts,faces,_,_=marching_cubes(field.reshape(n,n,n),level=0,spacing=(spacing,)*3,allow_degenerate=False)
+    verts=np.asarray(verts,dtype=np.float32)-.87
+    # skimage gradient direction may differ from the reference C++ implementation.
+    # Enforce outward winding by checking the actual signed volume.
+    colors=np.concatenate([query(verts[i:i+batch],True) for i in range(0,len(verts),batch)])
+    if colors.min()<-.001 or colors.max()>1.001:raise ValueError("decoder color contract violated")
+    mesh=trimesh.Trimesh(vertices=verts,faces=faces,vertex_colors=np.round(np.clip(colors,0,1)*255).astype(np.uint8),process=False)
+    if mesh.volume<0:mesh.invert()
+    for angle,axis in [(-np.pi/2,[1,0,0]),(np.pi/2,[0,1,0])]:
+        mesh.apply_transform(trimesh.transformations.rotation_matrix(angle,axis))
+    mesh.export(a.out/"model.glb")
+    model=trimesh.load(a.out/"model.glb",force="mesh",process=False)
+    if len(model.faces)==0 or len(model.vertices)==0 or not np.isfinite(model.vertices).all():raise ValueError("GLB reimport failed")
+    report={"revision":rev,"weights":records,"source_sha256":hashlib.sha256(a.image.read_bytes()).hexdigest(),"resolution":n,"encoder_seconds":encode_seconds,"density_seconds":density_seconds,"mesh_and_color_seconds":time.monotonic()-t,"end_to_end_seconds_excluding_download":time.monotonic()-downloaded,"peak_rss_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,"vertices":len(model.vertices),"triangles":len(model.faces),"watertight":bool(model.is_watertight),"glb_bytes":(a.out/"model.glb").stat().st_size,"actual_image_to_3d":True,"physical_android":False,"quality_approved":False}
+    (a.out/"full-report.json").write_text(json.dumps(report,indent=2))
+    print(json.dumps(report),flush=True)
+if __name__=="__main__":main()
