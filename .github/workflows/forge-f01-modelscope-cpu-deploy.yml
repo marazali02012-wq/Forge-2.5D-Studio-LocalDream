@@ -1,4 +1,4 @@
-name: Forge F01 ModelScope free CPU deployment
+name: Forge F01 ModelScope runtime inspection
 on:
   push:
     branches: [forge-f01-local-inference-lab]
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 4
     steps:
-      - name: Verify free private CPU and deploy once only
+      - name: Inspect current private CPU runtime without deployment
         env:
           MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
         run: |
@@ -71,30 +71,16 @@ jobs:
           print('STUDIO_STATUS: '+status_label(info.get('status')), flush=True)
           print('RUNTIME_PRESENT: '+str(runtime is not None), flush=True)
           print('RUNTIME_STATUS: '+status_label((runtime or {}).get('status')), flush=True)
-          status = (runtime or {}).get('status') or info.get('status')
-          normalized = str(status).lower().replace('-','_').replace(' ','_')
-          if normalized in {'running','deploying','building','starting','pending','queued'}:
-              print('EXISTING_RUNTIME_NOT_RESTARTED')
-              sys.exit(0)
-          if normalized != 'initialized' or info.get('status') != 'Initialized' or (runtime or {}).get('status') != 'Initialized':
-              sys.exit('BLOCKED: unknown initial runtime status')
-          active_before = (runtime or {}).get('active_config') or {}
-          if not isinstance(active_before, dict) or active_before.get('hardware') not in (None, '', hw):
-              sys.exit('BLOCKED: existing runtime hardware differs')
-          print('INITIALIZED_FREE_CPU_PRECHECK_PASSED', flush=True)
-          # Recheck exact configuration immediately before the one authorized request.
-          latest = request(repo)
-          if any(latest.get(k)!=info.get(k) for k in ('id','visibility','sdk_type','hardware','status','runtime')):
-              sys.exit('BLOCKED: metadata changed')
-          result = request(repo+'/deploy','POST')
-          if not isinstance(result,dict):
-              sys.exit('BLOCKED: unknown deployment response')
-          active = result.get('active_config') or {}
-          if active.get('hardware') != hw:
-              sys.exit('BLOCKED: deployment hardware not confirmed')
-          state = str(result.get('status')).lower()
-          if state in {'running','deploying','building','starting','pending','queued'}:
-              print('FREE_CPU_DEPLOY_ACCEPTED: '+state)
-          else:
-              sys.exit('BLOCKED: deploy did not enter expected state')
+          active = (runtime or {}).get('active_config')
+          print('ACTIVE_CONFIG_PRESENT: '+str(isinstance(active,dict)), flush=True)
+          if isinstance(active,dict):
+              print('ACTIVE_FREE_CPU_MATCH: '+str(active.get('hardware')==hw), flush=True)
+              print('ACTIVE_HARDWARE_MISSING: '+str(not active.get('hardware')), flush=True)
+          msg = (runtime or {}).get('error_message')
+          print('RUNTIME_ERROR_PRESENT: '+str(bool(msg)), flush=True)
+          if isinstance(msg,str):
+              categories = {'quota': ('quota','limit','配额'), 'capacity': ('capacity','stock','资源不足'), 'permission': ('permission','forbidden','unauthorized','权限'), 'configuration': ('config','invalid','参数'), 'dependency': ('modulenotfound','dependency'), 'internal': ('internal','server error')}
+              low = msg.lower()
+              print('RUNTIME_ERROR_CATEGORIES: '+','.join(k for k,terms in categories.items() if any(t in low for t in terms)), flush=True)
+          print('READ_ONLY_STATUS_COMPLETE', flush=True)
           PY
