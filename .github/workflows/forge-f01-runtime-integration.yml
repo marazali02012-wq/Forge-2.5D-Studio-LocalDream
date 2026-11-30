@@ -1,0 +1,77 @@
+name: Forge F01 optional runtime integration
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/mobile_cutout_runtime.py','.github/workflows/forge-f01-runtime-integration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned converters and runtimes
+        run: |
+          python3 -m venv /tmp/forge-runtime
+          source /tmp/forge-runtime/bin/activate
+          pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'onnx==1.17.0' 'Pillow==11.3.0' 'MNN==3.6.2' 'ncnn==1.0.20261020' 'pnnx==20261020'
+      - name: Two objects, two backgrounds, two repeats via actual Forge CLI
+        run: |
+          source /tmp/forge-runtime/bin/activate
+          mkdir -p /tmp/forge-examples runtime-cli
+          for obj in chair flamingo horse robot police_woman; do
+            curl --fail --location --max-time 60 -o "/tmp/forge-examples/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+          done
+          python studio/local-inference/compare_portable_cutout.py prepare runtime-cli --sources /tmp/forge-examples/*.png
+          for obj in chair flamingo; do
+            for bg in gradient pattern; do
+              dir="runtime-cli/$obj-$bg"
+              for runtime in ort mnn ncnn; do
+                for rep in 1 2; do
+                  python studio/local-inference/forge_local.py cutout "$dir/input.png" "$dir/$runtime-$rep.png" --engine fast --runtime "$runtime" --weights /tmp/forge-weights
+                done
+              done
+            done
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+          import numpy as np
+          report={}
+          for obj in ('chair','flamingo'):
+            for bg in ('gradient','pattern'):
+              d=Path('runtime-cli')/(obj+'-'+bg)
+              ref=np.asarray(Image.open(d/'ort-1.png').getchannel('A'))
+              rgb=Image.open(d/'input.png').convert('RGB')
+              report[d.name]={}
+              sheet=Image.new('RGB',(rgb.width*4,rgb.height))
+              sheet.paste(rgb,(0,0))
+              for i,name in enumerate(('ort','mnn','ncnn'),1):
+                a=Image.open(d/(name+'-1.png')).convert('RGBA')
+                b=Image.open(d/(name+'-2.png')).convert('RGBA')
+                assert np.array_equal(np.asarray(a),np.asarray(b))
+                assert np.array_equal(np.asarray(a)[:,:,:3],np.asarray(rgb))
+                mask=np.asarray(a.getchannel('A'));p=ref>=128;q=mask>=128
+                iou=float((p&q).sum()/max(1,(p|q).sum()))
+                mae=float(np.abs(ref.astype(float)-mask).mean()/255)
+                assert iou>=.999 and mae<=.0001,(name,iou,mae)
+                report[d.name][name]={'iou':iou,'mae':mae}
+                tile=Image.new('RGB',rgb.size,(28,32,40));tile.paste(a,(0,0),a);sheet.paste(tile,(i*rgb.width,0))
+              sheet.save(d/'views.png')
+          Path('runtime-cli/report.json').write_text(json.dumps(report,indent=2))
+          PY
+          # A changed derived model must be rejected before use.
+          printf '\0' >> /tmp/forge-weights/u2netp-mnn-v1/u2netp.mnn
+          if python studio/local-inference/forge_local.py cutout runtime-cli/chair-gradient/input.png runtime-cli/bad.png --engine fast --runtime mnn --weights /tmp/forge-weights; then exit 1; fi
+          test ! -e runtime-cli/bad.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-runtime-cli
+          path: runtime-cli/
+          retention-days: 14

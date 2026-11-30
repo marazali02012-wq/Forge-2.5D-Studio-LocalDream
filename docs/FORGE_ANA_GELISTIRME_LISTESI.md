@@ -348,3 +348,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: yoğunluk testi 12/12 GLB, 7 açı. 20 eşik iki nesnede bağlantısız yüzey azaltıyor; 128 detay profilinde kabul, 15 genel profil dışında. Yeni birleşik CI 6 GLB. Canlı değişmedi, fiziksel Android ve kalite kabulü açık.
 
 30 Kasım: MNN/ncnn gerçek U2NetP dönüşüm+çıkarım A/B, 4 vaka/2 tekrar, görsel ve sayısal kontrol CI eklendi. Adaylar henüz kabul edilmedi; mevcut yerel profil korunuyor.
+
+30 Kasım: MNN/ncnn U2NetP CPU A/B gerçek 8'er çıkarım başarılı, görsel yakın eşdeğer, isteğe bağlı hızlı runtime olarak kodda bağlandı. Yeni 24 çıkarım CLI testi açık. Birleşik detay profili 6/6 validator, 7 açı genel kalite RED; canlı korunuyor.

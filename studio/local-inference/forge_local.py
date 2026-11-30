@@ -30,7 +30,8 @@ def reviewed_mask(source,mask):
 def run(args):
     subprocess.run([str(x) for x in args],check=True)
 
-def prepare(source,out,weights,engine):
+def prepare(source,out,weights,engine,runtime="ort"):
+    if engine!="fast" and runtime!="ort":raise ValueError("alternate runtime requires fast engine")
     if out.exists():raise ValueError('output exists')
     out.parent.mkdir(parents=True,exist_ok=True)
     original=load(source)
@@ -38,14 +39,14 @@ def prepare(source,out,weights,engine):
         temp=Path(tmp);rgb=temp/'rgb.png';mask=temp/'cutout.png'
         original.convert('RGB').save(rgb)
         if engine=='fast':
-            run([sys.executable,HERE/'portable_cutout.py',rgb,mask,'--weights',weights/'u2netp.onnx'])
+            run([sys.executable,HERE/'portable_cutout.py',rgb,mask,'--weights',weights/'u2netp.onnx','--runtime',runtime])
         else:
             run(['node',HERE/'probe_mask.mjs',rgb,mask])
         result=np.array(Image.open(mask).convert('RGBA'))
         result[:,:,3]=np.minimum(result[:,:,3],np.asarray(original)[:,:,3])
         Image.fromarray(result,'RGBA').save(mask)
         reviewed_mask(source,mask).save(out)
-    print(json.dumps({'engine':engine,'mask':str(out),'review_required':True,'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest()}))
+    print(json.dumps({'engine':engine,'runtime':runtime,'mask':str(out),'review_required':True,'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest()}))
 
 def generate(source,mask,out,weights,detail):
     reviewed_mask(source,mask)
@@ -66,9 +67,9 @@ def generate(source,mask,out,weights,detail):
 
 def main():
     p=argparse.ArgumentParser();sub=p.add_subparsers(dest='action',required=True)
-    c=sub.add_parser('cutout');c.add_argument('source',type=Path);c.add_argument('out',type=Path);c.add_argument('--weights',type=Path,required=True);c.add_argument('--engine',choices=['quality','fast'],default='quality')
+    c=sub.add_parser('cutout');c.add_argument('source',type=Path);c.add_argument('out',type=Path);c.add_argument('--weights',type=Path,required=True);c.add_argument('--engine',choices=['quality','fast'],default='quality');c.add_argument('--runtime',choices=['ort','mnn','ncnn'],default='ort')
     g=sub.add_parser('generate');g.add_argument('source',type=Path);g.add_argument('mask',type=Path);g.add_argument('out',type=Path);g.add_argument('--weights',type=Path,required=True);g.add_argument('--reviewed',action='store_true',required=True);g.add_argument('--detail',action='store_true')
     a=p.parse_args()
-    if a.action=='cutout':prepare(a.source,a.out,a.weights,a.engine)
+    if a.action=='cutout':prepare(a.source,a.out,a.weights,a.engine,a.runtime)
     else:generate(a.source,a.mask,a.out,a.weights,a.detail)
 if __name__=='__main__':main()

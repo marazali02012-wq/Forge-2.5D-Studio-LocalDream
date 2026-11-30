@@ -34,3 +34,5 @@
 30 Kasım: U2NetP CLI 8/8, hızlı lab seçeneği; alfa eşik remap 24 deneme, kalite varsayılanına alınmadı. BiRefNet korunuyor. ISNet general-use kaynak https://github.com/xuebinqin/DIS ve rembg ONNX dağıtımı incelendi; daha ağır aday, gerçek test/weight lisans doğrulaması henüz yapılmadı.
 
 30 Kasım kesin ürün kararı: EfficientSAM, GrabCut, close1, erode1, clicked components, alfa remap, PyMatting, guided alpha otomatik üretimden ELENDİ; test kaynakları korunur. U2NetP hızlı alternatif KABUL (yerel yol), BiRefNet kalite ve SAM2 mevcut kullanım korunur. Birleşik gerçek üretim CI ayrıca gerekli.
+
+30 Kasım: MNN/ncnn U2NetP hızlı kesim CPU adayları gerçek A/B ile ALINDI; isteğe bağlı runtime, ORT varsayılan; Android GPU ve 3D encoder için kabul değil. Entegrasyon regresyonu açık.
