@@ -75,6 +75,16 @@
       ],
       "license": "MIT per model card; upstream MIT notice retained",
       "first_test": "Full image-to-GLB on existing CC0 photo, 96^3 field, CPU, hash verified; visual evidence and Khronos check"
+    },
+    {
+      "repo": "xuebinqin/U-2-Net",
+      "files": [
+        "u2netp.onnx"
+      ],
+      "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx",
+      "sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+      "license": "Apache-2.0 upstream; rembg MIT ONNX distribution, retain notices before shipping",
+      "first_test": "Six alpha references, two backgrounds, two inference repetitions per case; isolated lab only"
     }
   ],
   "runtime": "ONNX Runtime 1.20.1 CPU baseline; Android NNAPI/XNNPACK and MNN/ncnn not yet tested"

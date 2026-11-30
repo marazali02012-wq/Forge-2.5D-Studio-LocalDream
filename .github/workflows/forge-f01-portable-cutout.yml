@@ -1,0 +1,42 @@
+name: Forge F01 portable background A-B
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['studio/local-inference/compare_portable_cutout.py','studio/local-inference/compare_portable_birefnet.mjs','.github/workflows/forge-f01-portable-cutout.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install isolated runtimes
+        run: |
+          python3 -m venv /tmp/forge-portable
+          /tmp/forge-portable/bin/python -m pip install 'numpy==1.26.4' 'Pillow==11.3.0' 'onnxruntime==1.20.1'
+          npm install --no-save --no-package-lock @huggingface/transformers@4.3.2 sharp@0.34.5
+      - name: Real inference, six objects and two backgrounds
+        run: |
+          mkdir -p /tmp/forge-examples portable-ab
+          for name in chair flamingo hamburger robot police_woman teapot; do
+            curl --fail --location --max-time 60 -o "/tmp/forge-examples/$name.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$name.png"
+          done
+          p=/tmp/forge-portable/bin/python
+          s=studio/local-inference/compare_portable_cutout.py
+          "$p" "$s" prepare portable-ab --sources /tmp/forge-examples/*.png
+          "$p" "$s" run portable-ab --model /tmp/u2netp.onnx
+          node studio/local-inference/compare_portable_birefnet.mjs portable-ab
+          "$p" "$s" score portable-ab
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-portable-cutout-ab
+          path: portable-ab/
+          if-no-files-found: error
+          retention-days: 14

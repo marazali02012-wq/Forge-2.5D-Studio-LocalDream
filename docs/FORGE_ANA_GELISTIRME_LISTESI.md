@@ -328,3 +328,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım F01: varsayılan hafif üretim regresyonu geçti; PyMatting/OpenCV otomatik filtreler reddedildi, EfficientSAM varsayılan seçilmedi; nokta seçimi karşılaştırma hatası düzeltildi ve çok nokta testi eklendi.
 
 30 Kasım 07:45 oturumu: CI 46354292711 başarılı; gerçek maskeler indirildi ve incelendi. EfficientSAM üç nokta ortalama IoU %85.5, SAM2 %62.4; geniş kabul yok. Gerçek GrabCut A/B 12 denemede 7 iyileşme, 5 gerileme (tek hamburger maskesi çöküyor); otomatik varsayılan RED. [Ayrıntılar ve tekrar üretim](F01_LOCAL_INFERENCE_LAB.md). F01 açık, canlı değişmedi.
+
+30 Kasım: kullanıcı en az iki farklı görsel şartı koydu. U2NetP/BiRefNet-lite 6 nesne × 2 arka plan × 2 tekrar deneyi eklendi. Sonuç ve görsel onay bekleniyor; mevcut varsayılan değişmedi. Önceki commit CI 46355576879 başarılı.
