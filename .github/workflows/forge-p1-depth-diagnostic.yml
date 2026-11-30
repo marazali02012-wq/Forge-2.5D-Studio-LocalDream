@@ -14,7 +14,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m venv /tmp/forge-depth && /tmp/forge-depth/bin/pip install 'numpy==1.26.4' 'Pillow==11.3.0' 'onnxruntime==1.20.1' 'transformers==4.48.3'
-      - name: Run actual pinned INT8 depth on two independent public fixtures
+      - name: Run actual pinned CPU depth on two independent public fixtures
         run: |
           mkdir -p depth-result
           /tmp/forge-depth/bin/python - <<'PY'
@@ -28,17 +28,30 @@ jobs:
           out=pathlib.Path('depth-result')
           root=pathlib.Path('/tmp/forge-depth-weights');root.mkdir(exist_ok=True)
           base=f'https://huggingface.co/{repo}/resolve/{rev}/'
-          expected='01aa7a23de3f4a0ee1a2bb9997e6918104c85a9f95dea46d27b9b3fb0c6b9001'
-          with urllib.request.urlopen(base+'onnx/model_int8.onnx',timeout=90) as f:
-              data=f.read(27258802)
-          assert len(data)==27258801 and hashlib.sha256(data).hexdigest()==expected
-          (root/'model.onnx').write_bytes(data)
+          # Signed INT8 ConvInteger is unsupported by the CPU runtime. Try the
+          # published UINT8 export, then FP32, at the same immutable revision.
+          with urllib.request.urlopen(f'https://huggingface.co/api/models/{repo}/revision/{rev}?blobs=true',timeout=30) as f: meta=json.load(f)
+          assert meta['sha']==rev and meta.get('gated') is False
+          entries={x['rfilename']:x for x in meta['siblings']}
+          attempts=[]
+          for target in ('onnx/model_uint8.onnx','onnx/model.onnx'):
+              entry=entries[target];size=entry['size'];expected=entry['lfs']['sha256']
+              assert 0<size<150000000 and len(expected)==64
+              with urllib.request.urlopen(base+target,timeout=90) as f: data=f.read(size+1)
+              assert len(data)==size and hashlib.sha256(data).hexdigest()==expected
+              (root/'model.onnx').write_bytes(data)
+              opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+              try:
+                  t=time.monotonic();session=ort.InferenceSession(str(root/'model.onnx'),sess_options=opts,providers=['CPUExecutionProvider']);load=time.monotonic()-t
+                  attempts.append({'target':target,'status':'loaded','sha256':expected,'bytes':size})
+                  break
+              except ort.capi.onnxruntime_pybind11_state.NotImplemented as e:
+                  attempts.append({'target':target,'status':'unsupported_operator','error':str(e)[:300]})
+          else: raise RuntimeError('No supported published CPU variant')
           for name in ('preprocessor_config.json','config.json'):
               with urllib.request.urlopen(base+name,timeout=30) as f: data=f.read(100000)
               json.loads(data);(root/name).write_bytes(data)
           processor=AutoImageProcessor.from_pretrained(root,local_files_only=True,trust_remote_code=False)
-          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
-          t=time.monotonic();session=ort.InferenceSession(str(root/'model.onnx'),sess_options=opts,providers=['CPUExecutionProvider']);load=time.monotonic()-t
           assert len(session.get_inputs())==1
           assert len(session.get_outputs())==1
           rows=[]
@@ -60,7 +73,7 @@ jobs:
               im.thumbnail((512,512));preview=preview.resize(im.size)
               panel=Image.new('RGB',(im.width*2,im.height));panel.paste(im,(0,0));panel.paste(preview.convert('RGB'),(im.width,0));panel.save(out/(case+'-comparison.png'))
               rows.append({'case':case,'source_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'shape':list(d.shape),'seconds':[x[1] for x in vals],'repeat_max_difference':err,'range':[float(d.min()),float(d.max())]})
-          report={'revision':rev,'weights_sha256':expected,'load_seconds':load,'cases':rows,'peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,'actual_relative_depth':True,'closed_3d_mesh':False,'geometry_quality_improvement_verified':False,'physical_android':False}
+          report={'revision':rev,'weights_sha256':expected,'weight_variant':target,'attempts':attempts,'load_seconds':load,'cases':rows,'peak_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,'actual_relative_depth':True,'closed_3d_mesh':False,'geometry_quality_improvement_verified':False,'physical_android':False}
           (out/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report))
           PY
       - uses: actions/upload-artifact@v4
