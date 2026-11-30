@@ -1,0 +1,44 @@
+{
+  "kind": "REAL_TRELLIS2_IMAGE_TO_3D",
+  "space": "microsoft/TRELLIS.2",
+  "engine_license": "MIT (microsoft/TRELLIS.2)",
+  "uses_mock": false,
+  "token_present": true,
+  "token_source": "secret FORGE2026 -> HF_TOKEN",
+  "sample": "trellis2/samples/teapot_met_cc0.jpg",
+  "sample_license": "CC0 1.0 (MET, Wikimedia Commons)",
+  "sample_sha256": "1e11f0a1de063da2457fa37fdc90ac0a29161834d6ef25c810106651d73c728c",
+  "parameters": {
+    "seed": 0,
+    "resolution": "1024",
+    "decimation_target": 300000,
+    "texture_size": 2048
+  },
+  "started_utc": "2026-11-29T14:32:22Z",
+  "stages_seconds": {
+    "connect": 1.0,
+    "start_session": 0.5,
+    "preprocess_image": 3.3,
+    "image_to_3d": 40.0,
+    "extract_glb": 30.3
+  },
+  "glb_produced": true,
+  "generation_seconds": 75.2,
+  "returned_file": "sample_2026-11-29T153334.356.glb",
+  "glb_bytes": 10491908,
+  "glb_sha256": "6193265ec3faf32cb0378498a3a4ebc70dd9ee41236004657478ee67bb48b8b2",
+  "glb": {
+    "meshes": 1,
+    "primitives": 1,
+    "triangles": 280107,
+    "vertices": 206928,
+    "materials": 1,
+    "images": 2,
+    "uv_textured": true,
+    "extensions_used": [
+      "EXT_texture_webp"
+    ],
+    "generator": "https://github.com/mikedh/trimesh"
+  },
+  "finished_utc": "2026-11-29T14:33:37Z"
+}

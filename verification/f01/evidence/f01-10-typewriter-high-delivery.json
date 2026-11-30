@@ -1,0 +1,27 @@
+{
+ "case": "13-typewriter",
+ "result": "delivered",
+ "seconds": 1255,
+ "mobile_color": {
+  "applied": false,
+  "triposr_vertices": 17334,
+  "align_residual": 0.03208,
+  "align_ok": false,
+  "reason": "colour step exited 2"
+ },
+ "profile": "high",
+ "triangles": 145038,
+ "vertices": 72711,
+ "bytes": 3486536,
+ "khronos": {
+  "errors": 0,
+  "warnings": 0
+ },
+ "editor_import": {
+  "renderedTriangles": 145038,
+  "angles": 5,
+  "KhronosErrors": 0,
+  "jsErrors": 0
+ },
+ "note": "Gerçek TripoSG ham modeli (2.704.402 yüz, 424 parça) üretim teslim yolundan: mobil denendi (yalnız bütçe kapısı), yüksek ayrıntı profili tüm kapıları geçti."
+}

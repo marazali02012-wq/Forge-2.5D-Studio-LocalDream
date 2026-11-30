@@ -1,0 +1,46 @@
+{
+ "job": "327f9e1ba7bc00635809befec94f1bfae0f2ac8bacff1e228c73b55d67a092c4",
+ "worker_final_state": "rejected (poll run 46315977952)",
+ "root_cause": "session code from before the openmesh build fix: pip install openmesh==1.2.1 without --no-build-isolation failed, so the session wrote no mobile model",
+ "session_log_lines": [
+  "RUN: /tmp/forge-f01-kaggle-cpu/py310/bin/python -m pip install openmesh==1.2.1",
+  "ERROR: Failed building wheel for openmesh",
+  "Failed to build openmesh"
+ ],
+ "session_report": {
+  "engine": "TripoSG",
+  "actual_inference": true,
+  "model_revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+  "device": "cpu",
+  "steps": 50,
+  "seed": 42,
+  "faces": 663508,
+  "vertices": 331754,
+  "inference_seconds": 7278.2,
+  "glb_sha256": "6598ec8b56ba6426d137c32e6a3ed172762e28dd13eb075471398bd693320937",
+  "bytes": 11943948
+ },
+ "server_delivery": {
+  "case": "cf-degas-horse",
+  "result": "delivered",
+  "seconds": 48,
+  "mobile_color": {
+   "applied": true,
+   "triposr_vertices": 8238,
+   "align_residual": 0.01144,
+   "align_ok": true,
+   "vertices": 29250,
+   "photo_vertices": 7171,
+   "field_vertices": 22079,
+   "pitch": 10.0
+  }
+ },
+ "delivered_glb": {
+  "triangles": 58500,
+  "vertices": 29250,
+  "khronos": {
+   "errors": 0,
+   "warnings": 0
+  }
+ }
+}

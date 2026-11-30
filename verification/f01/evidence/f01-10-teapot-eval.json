@@ -1,0 +1,67 @@
+[
+ {
+  "case": "14-teapot",
+  "raw": {
+   "faces": 1118120,
+   "vertices": 559062,
+   "parts": 7,
+   "closed": false,
+   "volume_positive": true,
+   "bytes": 20126992
+  },
+  "report": {
+   "engine": "TripoSG",
+   "model_revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+   "device": "cpu",
+   "steps": 50,
+   "seed": 42,
+   "inference_seconds": 2074.9,
+   "denoise_seconds": 1279.7,
+   "batch_seconds": {
+    "generation": 2130,
+    "delivery": 104
+   },
+   "mobile_error": null
+  },
+  "mobile": {
+   "bytes": 1639244,
+   "triangles": 58498,
+   "vertices": 29251,
+   "vertex_colours": true,
+   "khronos": {
+    "file": "scratch/f0110/out/14-teapot/mobile.glb",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "triangles": 58498,
+    "vertices": 29251
+   },
+   "mobile_color": {
+    "applied": true,
+    "triposr_vertices": 13125,
+    "align_residual": 0.00849,
+    "align_ok": true,
+    "vertices": 29251,
+    "photo_vertices": 12191,
+    "field_vertices": 17060,
+    "pitch": 0.0
+   },
+   "silhouette": {
+    "scores": {
+     "front": 0.8822,
+     "left": 0.7204,
+     "back": 0.7195,
+     "right": 0.7061
+    },
+    "pitch": {
+     "front": 0,
+     "left": 0,
+     "back": 30,
+     "right": 0
+    },
+    "front": 0.8822,
+    "front_is_best": true
+   }
+  }
+ }
+]

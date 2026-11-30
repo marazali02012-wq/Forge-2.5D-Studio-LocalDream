@@ -1,0 +1,61 @@
+{
+ "subtask": "F01.05 disconnected parts on the delivered mobile models",
+ "date": "2026-11-29",
+ "note": "All parts are closed manifolds (gate). Red in the image = parts under 0.1% of the surface and more than 1% of the diagonal from any other part: mostly pieces of real thin structures (bicycle spokes and basket wires, portal spire ornaments, chair finial); cafe has debris under the occluded table. Automatic removal rejected.",
+ "models": {
+  "armor": {
+   "parts": 3,
+   "tiny_lt_0.1pct_area": 2,
+   "tiny_and_isolated_gt_1pct_diag": 2,
+   "their_area_pct": 0.03
+  },
+  "bicycle": {
+   "parts": 118,
+   "tiny_lt_0.1pct_area": 99,
+   "tiny_and_isolated_gt_1pct_diag": 53,
+   "their_area_pct": 1.27
+  },
+  "cafe": {
+   "parts": 483,
+   "tiny_lt_0.1pct_area": 480,
+   "tiny_and_isolated_gt_1pct_diag": 54,
+   "their_area_pct": 0.287
+  },
+  "chair": {
+   "parts": 192,
+   "tiny_lt_0.1pct_area": 190,
+   "tiny_and_isolated_gt_1pct_diag": 47,
+   "their_area_pct": 0.144
+  },
+  "clock": {
+   "parts": 6,
+   "tiny_lt_0.1pct_area": 5,
+   "tiny_and_isolated_gt_1pct_diag": 4,
+   "their_area_pct": 0.1
+  },
+  "dragon": {
+   "parts": 10,
+   "tiny_lt_0.1pct_area": 9,
+   "tiny_and_isolated_gt_1pct_diag": 2,
+   "their_area_pct": 0.017
+  },
+  "market": {
+   "parts": 138,
+   "tiny_lt_0.1pct_area": 134,
+   "tiny_and_isolated_gt_1pct_diag": 22,
+   "their_area_pct": 0.068
+  },
+  "peacock": {
+   "parts": 97,
+   "tiny_lt_0.1pct_area": 86,
+   "tiny_and_isolated_gt_1pct_diag": 17,
+   "their_area_pct": 0.114
+  },
+  "portal": {
+   "parts": 247,
+   "tiny_lt_0.1pct_area": 244,
+   "tiny_and_isolated_gt_1pct_diag": 115,
+   "their_area_pct": 0.339
+  }
+ }
+}

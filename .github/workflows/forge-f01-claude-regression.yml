@@ -1,0 +1,192 @@
+name: F01 continuation regression (security, providers, GLB evidence, editor)
+on:
+  push:
+    branches: [claude/forge-f01-development-kmcz6y, forge-f01-sol-continuation]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-claude-regression-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python:
+    name: Security and provider regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow==10.4.0 numpy==1.26.4 scipy==1.13.1 trimesh==4.5.3
+      - name: F01.01 image intake (validation, normalisation, legacy TripoSR API, Kaggle CLI)
+        run: python verification/f01/image_input_qa.py -v
+      - name: Kaggle bridge (pay-to-scale fail-closed, CPU sessions, dataset API, retries)
+        run: python verification/f01/kaggle_bridge_qa.py -v
+      - name: Server-CPU provider with real processes
+        run: python verification/f01/local_triposg_qa.py -v
+      - name: Detail-preserving mask decisions
+        run: python verification/f01/forge_mask_qa.py -v
+      - name: Colour fallback when the TripoSR field is refused (photo side kept, hidden side nearest)
+        run: python verification/f01/forge_color_qa.py -v
+      - name: No secrets in tracked files
+        run: |
+          ! git grep -nE 'KGAT_[A-Za-z0-9]{16,}|hf_[A-Za-z0-9]{30,}' -- . ':!*.glb'
+  glb:
+    name: Khronos validation of public evidence GLBs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+      - name: Validate every mobile GLB (0 errors, 0 warnings, <= 60k triangles, <= 30k vertices)
+        run: |
+          node verification/f01/khronos_check.mjs verification/f01/evidence/models/*.glb | tee khronos.jsonl
+          node -e "
+            const rows = require('fs').readFileSync('khronos.jsonl', 'utf8').trim().split('\n').map(JSON.parse);
+            const bad = rows.filter(r => r.errors || r.warnings || r.triangles > 60000 || r.vertices > 30000);
+            console.log(rows.length + ' GLB checked');
+            if (bad.length || rows.length < 7) { console.error(JSON.stringify(bad)); process.exit(1); }"
+  editor:
+    name: Editor import, five views, export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow==10.4.0 numpy==1.26.4 scipy==1.13.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10 three@0.170.0
+      - run: npx playwright install --with-deps chromium
+      - run: node studio/cloud-ai/ai_import_patch.mjs && node studio/cloud-ai/connected_patch.mjs
+      - name: Real GLBs through the editor (intake rejection, bicycle, cafe, clock)
+        run: |
+          for m in bicycle cafe clock; do
+            node verification/f01/kaggle_editor_qa.mjs verification/f01/evidence/models/$m-mobile.glb editor-qa/$m
+          done
+      - name: Item 11 textured GLBs (<= 30k vertices) open in the editor
+        run: |
+          for m in still-life degas-horse; do
+            node verification/f01/kaggle_editor_qa.mjs verification/f01/evidence/models-textured/$m-textured.glb editor-qa/textured-$m
+          done
+      - name: Coloured model downloaded from the editor keeps its colours (F01.06)
+        run: |
+          node verification/f01/kaggle_editor_qa.mjs verification/f01/evidence/models/hamburger-color-mobile.glb editor-qa/hamburger-color
+          python verification/f01/export_colour_qa.py verification/f01/evidence/models/hamburger-color-mobile.glb editor-qa/hamburger-color/roundtrip.glb
+      - name: F01.09 device test page (desktop functional QA, never device acceptance)
+        run: |
+          node verification/f01/device_page_qa.mjs node_modules/three editor-qa/device-page
+          unzip -p editor-qa/device-page/forge-cihaz-testi-glb.zip > editor-qa/device-page/roundtrip.glb
+          node verification/f01/khronos_check.mjs editor-qa/device-page/roundtrip.glb > editor-qa/device-page/khronos.jsonl
+      - name: F01.10 tap-to-select in the editor (browser SAM2.1 tiny; transparent PNG upload)
+        run: |
+          node verification/f01/tap_select_qa.mjs verification/f01/live/murillo_drawing_met_cc0.jpg editor-qa/tap-select 0.5,0.45 0.45,0.62
+          node -e "
+            const r = JSON.parse(require('fs').readFileSync('editor-qa/tap-select/tap-select.json'));
+            const chosen = r.choices.find(c => c.pressed === 'true');
+            if (!chosen || !/%1[5-9]|%2[0-2]/.test(chosen.text)) { console.error(JSON.stringify(r.choices)); process.exit(1); }"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-f01-claude-editor-qa
+          path: editor-qa/
+  permissive-lod:
+    name: Permissive geometry candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install numpy==1.26.4 scipy==1.13.1 trimesh==4.5.3 vtk==9.3.1
+      - run: npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+      - name: Reduce and validate an existing real TripoSG model
+        run: |
+          python verification/f01/triposg_permissive_lod.py verification/f01/evidence/models/armor-mobile.glb lod-qa --budget 54000
+          node verification/f01/khronos_check.mjs lod-qa/candidate.glb
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-f01-permissive-lod
+          path: lod-qa/
+  openmesh-lod:
+    name: Permissive OpenMesh mobile LOD (production conversion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install Pillow==10.4.0 numpy==1.26.4 scipy==1.13.1 trimesh==4.5.3 vtk==9.3.1 openmesh==1.2.1 xatlas==0.0.10
+      - run: npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+      - name: Exact crossings, zero-area repair, full gate on a real TripoSG mesh
+        run: python verification/f01/openmesh_lod_qa.py -v
+      - name: Item 11 UV texture within the 30k vertex limit (same LOD gates; real model)
+        run: python verification/f01/forge_texture_qa.py -v
+      - name: Server conversion (private_api_kaggle.mobile_model) without MeshLib or PyMeshFix
+        run: python verification/f01/mobile_model_qa.py -v
+      - name: F01.03 silhouette metric and F01.04 orientation on real HARD10 models
+        run: |
+          python verification/f01/silhouette_qa.py -v
+          python verification/f01/orient_qa.py -v
+  worker-proxy:
+    name: Cloudflare Worker proxy (CPU only, durable jobs, verified output)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install Pillow==10.4.0 numpy==1.26.4
+      - name: Embedded Kaggle notebook matches the repository sources
+        run: python studio/cloud-ai/worker/bundle_kernel.py --check
+      - name: Worker against an in-memory KV and a local Kaggle double
+        run: node verification/f01/worker_qa.mjs
+  colour:
+    name: F01.08 colour on real models (TripoSR colour field + photo side)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pinned TripoSR source, weights and CPU dependencies
+        run: |
+          git init /tmp/triposr
+          git -C /tmp/triposr fetch --depth 1 https://github.com/VAST-AI-Research/TripoSR.git 107cefdc244c39106fa830359024f6a2f1c78871
+          git -C /tmp/triposr checkout FETCH_HEAD
+          pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy==1.26.4 scipy==1.13.1 Pillow==10.4.0 trimesh==4.5.3 vtk==9.3.1 openmesh==1.2.1 scikit-image==0.24.0 omegaconf==2.3.0 einops==0.8.1 transformers==4.49.0 huggingface-hub==0.28.1 imageio==2.36.0 'rembg[cpu]==2.0.61' onnxruntime==1.20.1 numba==0.60.0 opencv-python-headless==4.10.0.84
+          python -c "from huggingface_hub import hf_hub_download as get; [get('stabilityai/TripoSR', f, revision='5b521936b01fbe1890f6f9baed0254ab6351c04a', local_dir='/tmp/triposr-weights') for f in ('config.yaml', 'model.ckpt')]"
+      - run: npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+      - name: Colour writer, projection, alignment; server delivery with the real colour field (required)
+        env:
+          FORGE_TRIPOSR_SOURCE: /tmp/triposr
+          FORGE_TRIPOSR_WEIGHTS: /tmp/triposr-weights
+          FORGE_REQUIRE_TRIPOSR: '1'
+        run: |
+          python verification/f01/vertex_color_qa.py -v
+          python verification/f01/mobile_model_qa.py -v

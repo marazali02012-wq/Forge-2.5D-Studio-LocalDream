@@ -1,0 +1,67 @@
+{
+ "note": "Masaüstü Chromium (SwiftShader) 412x915 QA, telefon ölçümü DEĞİL; sayfa mantığını doğrular.",
+ "status": "Tam test bitti ve kaydedildi. Teşekkürler!",
+ "switching": {
+  "cycles": 2,
+  "models": 10,
+  "samples": [
+   {
+    "cycle": 1,
+    "ms": 667,
+    "geometries": 1,
+    "textures": 0,
+    "jsHeapMB": 12.1
+   },
+   {
+    "cycle": 2,
+    "ms": 698,
+    "geometries": 1,
+    "textures": 0,
+    "jsHeapMB": 12.1
+   }
+  ],
+  "geometriesConstant": true,
+  "heapGrowthMB": 0
+ },
+ "editor": [
+  {
+   "model": "Hamburger · renkli (F01.08)",
+   "frames": 60,
+   "fps": 59.8,
+   "p95Ms": 16.8,
+   "worstMs": 216.6,
+   "triangles": 58486
+  },
+  {
+   "model": "Sandalye · renkli (F01.08)",
+   "frames": 60,
+   "fps": 59.8,
+   "p95Ms": 16.8,
+   "worstMs": 250,
+   "triangles": 58510
+  },
+  {
+   "model": "Zırh · renkli (F01.08)",
+   "frames": 57,
+   "fps": 57,
+   "p95Ms": 33.3,
+   "worstMs": 300,
+   "triangles": 58498
+  }
+ ],
+ "shots": 10,
+ "interactionExport": {
+  "exportMs": 62,
+  "bytes": 1641256,
+  "reimportTriangles": 58486,
+  "reimportMatches": true,
+  "download": "saved"
+ },
+ "mutation_no_dispose": {
+  "geometries_per_cycle": [
+   33,
+   43
+  ],
+  "qa": "FAILED as expected (GPU geometries grow while switching models)"
+ }
+}

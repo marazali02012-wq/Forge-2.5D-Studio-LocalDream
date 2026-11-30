@@ -1,0 +1,67 @@
+[
+ {
+  "case": "15-drawing",
+  "raw": {
+   "faces": 667686,
+   "vertices": 333789,
+   "parts": 27,
+   "closed": false,
+   "volume_positive": true,
+   "bytes": 12018508
+  },
+  "report": {
+   "engine": "TripoSG",
+   "model_revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+   "device": "cpu",
+   "steps": 50,
+   "seed": 42,
+   "inference_seconds": 772.1,
+   "denoise_seconds": 0.8,
+   "batch_seconds": {
+    "generation": 2762,
+    "delivery": 51
+   },
+   "mobile_error": null
+  },
+  "mobile": {
+   "bytes": 1636868,
+   "triangles": 58478,
+   "vertices": 29185,
+   "vertex_colours": true,
+   "khronos": {
+    "file": "scratch/f0110/out/15-drawing/mobile.glb",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "triangles": 58478,
+    "vertices": 29185
+   },
+   "mobile_color": {
+    "applied": true,
+    "triposr_vertices": 15241,
+    "align_residual": 0.00757,
+    "align_ok": true,
+    "vertices": 29185,
+    "photo_vertices": 15961,
+    "field_vertices": 13224,
+    "pitch": 0.0
+   },
+   "silhouette": {
+    "scores": {
+     "front": 0.6675,
+     "left": 0.0382,
+     "back": 0.666,
+     "right": 0.0343
+    },
+    "pitch": {
+     "front": 0,
+     "left": 0,
+     "back": 0,
+     "right": 0
+    },
+    "front": 0.6675,
+    "front_is_best": true
+   }
+  }
+ }
+]

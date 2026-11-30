@@ -1,0 +1,118 @@
+[
+ {
+  "case": "11-child",
+  "raw": {
+   "faces": 620400,
+   "vertices": 310194,
+   "parts": 7,
+   "closed": false,
+   "volume_positive": true,
+   "bytes": 11167932
+  },
+  "report": {
+   "engine": "TripoSG",
+   "model_revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+   "device": "cpu",
+   "steps": 50,
+   "seed": 42,
+   "inference_seconds": 7067.4,
+   "denoise_seconds": 5099.7,
+   "batch_seconds": null,
+   "mobile_error": null
+  },
+  "mobile": {
+   "bytes": 1638992,
+   "triangles": 58498,
+   "vertices": 29243,
+   "vertex_colours": true,
+   "khronos": {
+    "file": "scratch/f0110/evalk/11-child/mobile.glb",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "triangles": 58498,
+    "vertices": 29243
+   },
+   "session": {
+    "gate_passed": false,
+    "orientation": null,
+    "color": null,
+    "error": "CalledProcessError"
+   },
+   "silhouette": {
+    "scores": {
+     "front": 0.9315,
+     "left": 0.6348,
+     "back": 0.6145,
+     "right": 0.6255
+    },
+    "pitch": {
+     "front": 0,
+     "left": 40,
+     "back": 0,
+     "right": 40
+    },
+    "front": 0.9315,
+    "front_is_best": true
+   }
+  }
+ },
+ {
+  "case": "12-dog",
+  "raw": {
+   "faces": 856570,
+   "vertices": 428287,
+   "parts": 13,
+   "closed": false,
+   "volume_positive": true,
+   "bytes": 15419092
+  },
+  "report": {
+   "engine": "TripoSG",
+   "model_revision": "2c1c516d22d58db486a058d98d31bb6177344e06",
+   "device": "cpu",
+   "steps": 50,
+   "seed": 42,
+   "inference_seconds": 9552.3,
+   "denoise_seconds": 6314.7,
+   "batch_seconds": null,
+   "mobile_error": null
+  },
+  "mobile": {
+   "bytes": 1639248,
+   "triangles": 58498,
+   "vertices": 29251,
+   "vertex_colours": true,
+   "khronos": {
+    "file": "scratch/f0110/evalk/12-dog/mobile.glb",
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "triangles": 58498,
+    "vertices": 29251
+   },
+   "session": {
+    "gate_passed": false,
+    "orientation": null,
+    "color": null,
+    "error": "CalledProcessError"
+   },
+   "silhouette": {
+    "scores": {
+     "front": 0.858,
+     "left": 0.2414,
+     "back": 0.4532,
+     "right": 0.2891
+    },
+    "pitch": {
+     "front": 30,
+     "left": 0,
+     "back": 0,
+     "right": 10
+    },
+    "front": 0.858,
+    "front_is_best": true
+   }
+  }
+ }
+]

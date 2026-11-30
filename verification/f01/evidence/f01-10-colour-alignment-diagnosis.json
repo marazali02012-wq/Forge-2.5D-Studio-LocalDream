@@ -1,0 +1,7 @@
+{"note": "TripoSR mesh vs TripoSG model after box init + ICP with scale (forge_color.align). Residual = mean distance / TripoSR diagonal; threshold 0.02 unchanged.",
+ "typewriter": {"mean": 0.0318, "median": 0.0247, "p95": 0.0898, "share_beyond_0.05": 0.201, "yaw_init_0_90_180_270": [0.03208, 0.02851, 0.03617, 0.02619]},
+ "still_life": {"mean": 0.0304, "median": 0.0235, "p95": 0.0824, "share_beyond_0.05": 0.181, "yaw_init_0_90_180_270": [0.03007, 0.03404, 0.02278, 0.03169]},
+ "dog_control_passing": {"mean": 0.0125, "share_beyond_0.05": 0.0, "yaw_init_0_90_180_270": [0.01246, 0.01172, 0.03037, 0.01584]},
+ "degas_horse_control_passing": {"mean": 0.0114, "share_beyond_0.05": 0.0027},
+ "conclusion": "TripoSR's own shape differs from TripoSG's (deep blob behind the typewriter, extra leaves on the still life); re-initialisation does not fix it, so refusing the field is correct. Fallback: photo colours on the photographed side, nearest photographed colour elsewhere (mode photo_nearest).",
+ "still_life_redelivery": {"mode": "photo_nearest", "photo_vertices": 8466, "field_vertices": 21207, "triangles": 59570, "khronos": {"errors": 0, "warnings": 0}, "seconds": 233}}

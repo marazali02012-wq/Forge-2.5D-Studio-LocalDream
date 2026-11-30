@@ -1,0 +1,28 @@
+{
+ "subtask": "F01.01",
+ "date": "2026-11-28",
+ "method": "HARD10 cut-outs (07-armor, 05-bicycle) re-saved as RGBA PNG with red / random noise written under alpha=0; each file fed through the old path (Image.convert('RGB')) and the new path (forge_image.inspect), then real BiRefNet (pinned e2bf8e44, CPU) mask > 0.5.",
+ "reference": "The alpha of the same BiRefNet run on the original photograph (model-derived reference, not a human label). IoU measures how much the hidden colour changes the mask.",
+ "results": {
+  "07-armor (red under transparency)": {
+   "old_convert_rgb": {
+    "iou": 0.976,
+    "seconds": 53.9
+   },
+   "new_forge_image": {
+    "iou": 0.9908,
+    "seconds": 26.3
+   }
+  },
+  "05-bicycle (noise under transparency)": {
+   "old_convert_rgb": {
+    "iou": 0.9006,
+    "seconds": 25.4
+   },
+   "new_forge_image": {
+    "iou": 0.9449,
+    "seconds": 37.9
+   }
+  }
+ }
+}

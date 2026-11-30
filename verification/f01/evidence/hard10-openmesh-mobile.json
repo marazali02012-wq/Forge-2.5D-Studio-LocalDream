@@ -1,0 +1,859 @@
+{
+ "method": "verification/f01/triposg_openmesh_lod.py (OpenMesh 1.2.1 BSD-3-Clause, VTK 9.3.1 BSD, trimesh 4.5.3 MIT)",
+ "gate": "<=60000 triangles, <=30000 vertices, <=8 MB, 0 boundary/non-manifold edges, 0 zero-area faces, no pinched vertex, every part kept with its Euler number, max two-way sampled deviation <0.5 % (vertex and surface samples), p99 <0.1 %, area change <1 %, 0 exactly confirmed crossing pairs, Khronos 0/0",
+ "finding_crossings": "VTK TrianglesIntersect reported false positives on sub-voxel specks (inside their own convex hull); every VTK candidate is now confirmed with an exact rational test. The same exact test found real crossings in earlier MeshLib mobile models: peacock 36, cafe 212, portal 246 (MeshLib's own count had been 0).",
+ "cases": {
+  "chair": {
+   "raw_glb_sha256": "5379d67ecb547c327662b45a152108c8d98f2b339e743a42e619f0e2a581cd24",
+   "mobile_glb_sha256": "90c00e8de9e9218c1b408997474ee153d4fdc9dc36b1acfac8f43e85c241e36a",
+   "source_triangles": 1339946,
+   "source_parts": 192,
+   "triangles": 58510,
+   "vertices": 29345,
+   "bytes": 1407460,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "zero_area_faces": 0,
+   "closed_surface": true,
+   "parts_kept": true,
+   "euler_kept": true,
+   "vertex_samples": {
+    "p99_pct": 0.04610023831653295,
+    "max_pct": 0.22576105234910915
+   },
+   "surface_samples": {
+    "p99_pct": 0.04774436468348544,
+    "max_pct": 0.3277533372328313
+   },
+   "area_change_pct": 0.28144476257465634,
+   "raw_defects": {
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "zero_area_faces": 60
+   },
+   "repair_totals": {
+    "collapsed": 3,
+    "flipped": 79,
+    "nudged": 3
+   },
+   "vtk_candidate_crossings": 13,
+   "intersecting_pairs_without_shared_vertices": 0,
+   "normals_from_largest_face": 1,
+   "budget_attempts": [
+    {
+     "budget": 58500,
+     "triangles": 58510,
+     "vertices": 29345
+    }
+   ],
+   "elapsed_seconds": 39.0,
+   "candidate_gate_passed": true,
+   "khronos": [
+    0,
+    0
+   ],
+   "previous_meshlib_mobile_exact_crossings": null,
+   "parts_detail": [
+    {
+     "part": 1,
+     "raw_triangles": 1322856,
+     "triangles": 52300,
+     "refine": {
+      "splits": 23,
+      "crossings_per_round": [
+       8,
+       6,
+       0
+      ]
+     },
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 57,
+     "raw_triangles": 16,
+     "triangles": 16,
+     "refine": null,
+     "escalated_share": null,
+     "speck_repair": {
+      "searched_lift": true,
+      "max_move_pct": 9.85617018416794e-05
+     },
+     "crossings": 0
+    },
+    {
+     "part": 62,
+     "raw_triangles": 172,
+     "triangles": 68,
+     "refine": {
+      "splits": 8,
+      "crossings_per_round": [
+       1,
+       1,
+       1,
+       1,
+       0
+      ]
+     },
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 82,
+     "raw_triangles": 224,
+     "triangles": 58,
+     "refine": {
+      "splits": 2,
+      "crossings_per_round": [
+       1,
+       0
+      ]
+     },
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    }
+   ]
+  },
+  "market": {
+   "raw_glb_sha256": "3a7637d6e09c852bf991d88d9993f721a9c121026acec0f3cda75b51549d97cf",
+   "mobile_glb_sha256": "505d5230bafa7f74c33da4ddb5f55301e6201d8b2f31dfee2f5d8a2044ea493a",
+   "source_triangles": 868282,
+   "source_parts": 138,
+   "triangles": 58536,
+   "vertices": 29130,
+   "bytes": 1402580,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "zero_area_faces": 0,
+   "closed_surface": true,
+   "parts_kept": true,
+   "euler_kept": true,
+   "vertex_samples": {
+    "p99_pct": 0.0415930863392658,
+    "max_pct": 0.1659083825213979
+   },
+   "surface_samples": {
+    "p99_pct": 0.0414444239327262,
+    "max_pct": 0.18593849100673696
+   },
+   "area_change_pct": 0.3008931807340298,
+   "raw_defects": {
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "zero_area_faces": 63
+   },
+   "repair_totals": {
+    "collapsed": 7,
+    "flipped": 70,
+    "nudged": 5
+   },
+   "vtk_candidate_crossings": 21,
+   "intersecting_pairs_without_shared_vertices": 0,
+   "normals_from_largest_face": 4,
+   "budget_attempts": [
+    {
+     "budget": 58500,
+     "triangles": 58536,
+     "vertices": 29130
+    }
+   ],
+   "elapsed_seconds": 28.2,
+   "candidate_gate_passed": true,
+   "khronos": [
+    0,
+    0
+   ],
+   "previous_meshlib_mobile_exact_crossings": null,
+   "parts_detail": [
+    {
+     "part": 1,
+     "raw_triangles": 820254,
+     "triangles": 52440,
+     "refine": {
+      "splits": 29,
+      "crossings_per_round": [
+       12,
+       6,
+       0
+      ]
+     },
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 112,
+     "raw_triangles": 24,
+     "triangles": 24,
+     "refine": null,
+     "escalated_share": null,
+     "speck_repair": {
+      "searched_lift": true,
+      "max_move_pct": 9.569714206759804e-05
+     },
+     "crossings": 0
+    },
+    {
+     "part": 128,
+     "raw_triangles": 24,
+     "triangles": 24,
+     "refine": null,
+     "escalated_share": null,
+     "speck_repair": {
+      "searched_lift": true,
+      "max_move_pct": 9.142041019334635e-05
+     },
+     "crossings": 0
+    }
+   ]
+  },
+  "bicycle": {
+   "raw_glb_sha256": "0b24f7e8d6be0e628a3940cce2acc2e191a3c626d7386f3100f3f27e7b15df01",
+   "mobile_glb_sha256": "20519f1a8da9b0640ab9b936d5b21d5e7aeceb828b16e3287dca086aceeb29b4",
+   "source_triangles": 730036,
+   "source_parts": 118,
+   "triangles": 58406,
+   "vertices": 29283,
+   "bytes": 1404740,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "zero_area_faces": 0,
+   "closed_surface": true,
+   "parts_kept": true,
+   "euler_kept": true,
+   "vertex_samples": {
+    "p99_pct": 0.046657808594709645,
+    "max_pct": 0.1077734444625472
+   },
+   "surface_samples": {
+    "p99_pct": 0.047761421965532486,
+    "max_pct": 0.17902533792729233
+   },
+   "area_change_pct": 0.6656422816255336,
+   "raw_defects": {
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "zero_area_faces": 40
+   },
+   "repair_totals": {
+    "collapsed": 1,
+    "flipped": 38,
+    "nudged": 0
+   },
+   "vtk_candidate_crossings": 0,
+   "intersecting_pairs_without_shared_vertices": 0,
+   "normals_from_largest_face": 0,
+   "budget_attempts": [
+    {
+     "budget": 58500,
+     "triangles": 58406,
+     "vertices": 29283
+    }
+   ],
+   "elapsed_seconds": 22.7,
+   "candidate_gate_passed": true,
+   "khronos": [
+    0,
+    0
+   ],
+   "previous_meshlib_mobile_exact_crossings": 0,
+   "parts_detail": [
+    {
+     "part": 1,
+     "raw_triangles": 610472,
+     "triangles": 44714,
+     "refine": {
+      "splits": 4,
+      "crossings_per_round": [
+       1,
+       1,
+       0
+      ]
+     },
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 28,
+     "raw_triangles": 316,
+     "triangles": 72,
+     "refine": {
+      "splits": 3,
+      "crossings_per_round": [
+       2,
+       0
+      ]
+     },
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    }
+   ]
+  },
+  "peacock": {
+   "raw_glb_sha256": "17d84057b8cf2eae2db92cd550eff58d2b05588aa74530e210e882e144b2c1db",
+   "mobile_glb_sha256": "5cac05278291c4f6d72d402576fd1407f63e4e85a429eafe1ae51387f6e20e3f",
+   "source_triangles": 669516,
+   "source_parts": 97,
+   "triangles": 58490,
+   "vertices": 29215,
+   "bytes": 1404104,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "zero_area_faces": 0,
+   "closed_surface": true,
+   "parts_kept": true,
+   "euler_kept": true,
+   "vertex_samples": {
+    "p99_pct": 0.025210469020580495,
+    "max_pct": 0.13078013279164494
+   },
+   "surface_samples": {
+    "p99_pct": 0.024955018225026108,
+    "max_pct": 0.11270431691764975
+   },
+   "area_change_pct": 0.23762845487090845,
+   "raw_defects": {
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "zero_area_faces": 30
+   },
+   "repair_totals": {
+    "collapsed": 0,
+    "flipped": 33,
+    "nudged": 0
+   },
+   "vtk_candidate_crossings": 12,
+   "intersecting_pairs_without_shared_vertices": 0,
+   "normals_from_largest_face": 0,
+   "budget_attempts": [
+    {
+     "budget": 58500,
+     "triangles": 58490,
+     "vertices": 29215
+    }
+   ],
+   "elapsed_seconds": 23.2,
+   "candidate_gate_passed": true,
+   "khronos": [
+    0,
+    0
+   ],
+   "previous_meshlib_mobile_exact_crossings": 36,
+   "parts_detail": [
+    {
+     "part": 1,
+     "raw_triangles": 647420,
+     "triangles": 54256,
+     "refine": {
+      "splits": 9,
+      "crossings_per_round": [
+       5,
+       0
+      ]
+     },
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 88,
+     "raw_triangles": 310,
+     "triangles": 76,
+     "refine": {
+      "splits": 4,
+      "crossings_per_round": [
+       1,
+       1,
+       0
+      ]
+     },
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    }
+   ]
+  },
+  "dragon": {
+   "raw_glb_sha256": "99135630d2f7ab63462bc2d004c1b9458bb690c0e2e650b504eb7a4e43ec9a93",
+   "mobile_glb_sha256": "d5ebc5862bb90bac99e198527e7041b9b48bc759625017d7ac751b8fc830b8dd",
+   "source_triangles": 739718,
+   "source_parts": 10,
+   "triangles": 58496,
+   "vertices": 29264,
+   "bytes": 1405364,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "zero_area_faces": 0,
+   "closed_surface": true,
+   "parts_kept": true,
+   "euler_kept": true,
+   "vertex_samples": {
+    "p99_pct": 0.02564553553911337,
+    "max_pct": 0.055607855142861484
+   },
+   "surface_samples": {
+    "p99_pct": 0.02668734057384847,
+    "max_pct": 0.06993625715980355
+   },
+   "area_change_pct": 0.09738349094028376,
+   "raw_defects": {
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "zero_area_faces": 49
+   },
+   "repair_totals": {
+    "collapsed": 2,
+    "flipped": 45,
+    "nudged": 0
+   },
+   "vtk_candidate_crossings": 0,
+   "intersecting_pairs_without_shared_vertices": 0,
+   "normals_from_largest_face": 0,
+   "budget_attempts": [
+    {
+     "budget": 58500,
+     "triangles": 58496,
+     "vertices": 29264
+    }
+   ],
+   "elapsed_seconds": 18.4,
+   "candidate_gate_passed": true,
+   "khronos": [
+    0,
+    0
+   ],
+   "previous_meshlib_mobile_exact_crossings": 0,
+   "parts_detail": []
+  },
+  "clock": {
+   "raw_glb_sha256": "a7e8ce03c1d768fb40e40257f991f263a62dc34c36b051850f38884410431851",
+   "mobile_glb_sha256": "07a8bf89186745a6a2c659ff06a9e2fbe7fbdbda218bc27de5ff3b02bce5a7ac",
+   "source_triangles": 2348948,
+   "source_parts": 6,
+   "triangles": 58494,
+   "vertices": 29213,
+   "bytes": 1404116,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "zero_area_faces": 0,
+   "closed_surface": true,
+   "parts_kept": true,
+   "euler_kept": true,
+   "vertex_samples": {
+    "p99_pct": 0.02266110896002621,
+    "max_pct": 0.09183924240912673
+   },
+   "surface_samples": {
+    "p99_pct": 0.023824601781926445,
+    "max_pct": 0.0957684845574876
+   },
+   "area_change_pct": 0.03592534395936431,
+   "raw_defects": {
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "zero_area_faces": 55
+   },
+   "repair_totals": {
+    "collapsed": 5,
+    "flipped": 45,
+    "nudged": 0
+   },
+   "vtk_candidate_crossings": 0,
+   "intersecting_pairs_without_shared_vertices": 0,
+   "normals_from_largest_face": 0,
+   "budget_attempts": [
+    {
+     "budget": 58500,
+     "triangles": 58494,
+     "vertices": 29213
+    }
+   ],
+   "elapsed_seconds": 57.4,
+   "candidate_gate_passed": true,
+   "khronos": [
+    0,
+    0
+   ],
+   "previous_meshlib_mobile_exact_crossings": 0,
+   "parts_detail": []
+  },
+  "armor": {
+   "raw_glb_sha256": "c720e5601a4285b2f134dd570904139b0c52d33a55beb0d246a88845ee1e9d61",
+   "mobile_glb_sha256": "1254685c092174984101ba3301be6b2df96a3eacd7f0d72d65af4b7a25c17ba4",
+   "source_triangles": 517566,
+   "source_parts": 3,
+   "triangles": 58498,
+   "vertices": 29245,
+   "bytes": 1404936,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "zero_area_faces": 0,
+   "closed_surface": true,
+   "parts_kept": true,
+   "euler_kept": true,
+   "vertex_samples": {
+    "p99_pct": 0.01766079181658164,
+    "max_pct": 0.04338959552255561
+   },
+   "surface_samples": {
+    "p99_pct": 0.017115909930831348,
+    "max_pct": 0.041591006364218246
+   },
+   "area_change_pct": 0.05374964358924039,
+   "raw_defects": {
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "zero_area_faces": 27
+   },
+   "repair_totals": {
+    "collapsed": 1,
+    "flipped": 25,
+    "nudged": 0
+   },
+   "vtk_candidate_crossings": 0,
+   "intersecting_pairs_without_shared_vertices": 0,
+   "normals_from_largest_face": 0,
+   "budget_attempts": [
+    {
+     "budget": 58500,
+     "triangles": 58498,
+     "vertices": 29245
+    }
+   ],
+   "elapsed_seconds": 13.6,
+   "candidate_gate_passed": true,
+   "khronos": [
+    0,
+    0
+   ],
+   "previous_meshlib_mobile_exact_crossings": 0,
+   "parts_detail": []
+  },
+  "portal": {
+   "raw_glb_sha256": "82f5982732b13fc65398fdd742fa700c281188ab8b46344b0d83d1279c3c375e",
+   "mobile_glb_sha256": "8495e184be98d71e5ec3e9109f0a78e9f3520d60b3c61a2bacbf6647aefa7ade",
+   "source_triangles": 1942626,
+   "source_parts": 247,
+   "triangles": 58946,
+   "vertices": 29291,
+   "bytes": 1411416,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "zero_area_faces": 0,
+   "closed_surface": true,
+   "parts_kept": true,
+   "euler_kept": true,
+   "vertex_samples": {
+    "p99_pct": 0.06766442927535372,
+    "max_pct": 0.2336402319450212
+   },
+   "surface_samples": {
+    "p99_pct": 0.07140587677811785,
+    "max_pct": 0.3012487033486837
+   },
+   "area_change_pct": 0.19755413511662878,
+   "raw_defects": {
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "zero_area_faces": 61
+   },
+   "repair_totals": {
+    "collapsed": 3,
+    "flipped": 64,
+    "nudged": 4
+   },
+   "vtk_candidate_crossings": 5,
+   "intersecting_pairs_without_shared_vertices": 0,
+   "normals_from_largest_face": 0,
+   "budget_attempts": [
+    {
+     "budget": 58500,
+     "hausdorff_pct": 0.3,
+     "triangles": 58946,
+     "vertices": 29291
+    }
+   ],
+   "elapsed_seconds": 74.9,
+   "candidate_gate_passed": true,
+   "khronos": [
+    0,
+    0
+   ],
+   "previous_meshlib_mobile_exact_crossings": 246,
+   "parts_detail": [
+    {
+     "part": 1,
+     "raw_triangles": 1906616,
+     "triangles": 48742,
+     "refine": {
+      "splits": 50,
+      "crossings_per_round": [
+       19,
+       5,
+       2,
+       5,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 188,
+     "raw_triangles": 68,
+     "triangles": 52,
+     "refine": {
+      "splits": 2,
+      "crossings_per_round": [
+       1,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 245,
+     "raw_triangles": 16,
+     "triangles": 16,
+     "refine": null,
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": {
+      "searched_lift": true,
+      "max_move_pct": 0.0009999974209760742
+     },
+     "crossings": 0
+    }
+   ]
+  },
+  "cafe": {
+   "raw_glb_sha256": "88639ba2c0ead3494de74e2553d4de7a27df7c10efd2a2101cf00be8777045df",
+   "mobile_glb_sha256": "2e9d73bf20b142aab99f166ee65d056a61960eba9af3394db5264a9fce0a52aa",
+   "source_triangles": 1667972,
+   "source_parts": 483,
+   "triangles": 58872,
+   "vertices": 29940,
+   "bytes": 1426068,
+   "boundary_edges": 0,
+   "nonmanifold_edges": 0,
+   "zero_area_faces": 0,
+   "closed_surface": true,
+   "parts_kept": true,
+   "euler_kept": true,
+   "vertex_samples": {
+    "p99_pct": 0.06580970271002365,
+    "max_pct": 0.12782109075805703
+   },
+   "surface_samples": {
+    "p99_pct": 0.07173846009078097,
+    "max_pct": 0.332162307921454
+   },
+   "area_change_pct": 0.2643897250821481,
+   "raw_defects": {
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "zero_area_faces": 105
+   },
+   "repair_totals": {
+    "collapsed": 8,
+    "flipped": 98,
+    "nudged": 4
+   },
+   "vtk_candidate_crossings": 35,
+   "intersecting_pairs_without_shared_vertices": 0,
+   "normals_from_largest_face": 6,
+   "budget_attempts": [
+    {
+     "budget": 58500,
+     "hausdorff_pct": 0.3,
+     "triangles": 58832,
+     "vertices": 29920
+    },
+    {
+     "budget": 58500,
+     "hausdorff_pct": 0.18,
+     "triangles": 58872,
+     "vertices": 29940
+    }
+   ],
+   "elapsed_seconds": 154.0,
+   "candidate_gate_passed": true,
+   "khronos": [
+    0,
+    0
+   ],
+   "previous_meshlib_mobile_exact_crossings": 212,
+   "parts_detail": [
+    {
+     "part": 1,
+     "raw_triangles": 1024822,
+     "triangles": 30166,
+     "refine": {
+      "splits": 13,
+      "crossings_per_round": [
+       6,
+       2,
+       0
+      ]
+     },
+     "stricter_decimation": true,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 62,
+     "raw_triangles": 276,
+     "triangles": 60,
+     "refine": {
+      "splits": 3,
+      "crossings_per_round": [
+       2,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 82,
+     "raw_triangles": 612254,
+     "triangles": 18062,
+     "refine": {
+      "splits": 19,
+      "crossings_per_round": [
+       7,
+       3,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 85,
+     "raw_triangles": 52,
+     "triangles": 52,
+     "refine": {
+      "splits": 2,
+      "crossings_per_round": [
+       1,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 89,
+     "raw_triangles": 756,
+     "triangles": 72,
+     "refine": {
+      "splits": 2,
+      "crossings_per_round": [
+       1,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 103,
+     "raw_triangles": 944,
+     "triangles": 244,
+     "refine": {
+      "splits": 14,
+      "crossings_per_round": [
+       6,
+       6,
+       2,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    },
+    {
+     "part": 193,
+     "raw_triangles": 236,
+     "triangles": 64,
+     "refine": {
+      "splits": 6,
+      "crossings_per_round": [
+       2,
+       2,
+       0
+      ]
+     },
+     "stricter_decimation": null,
+     "escalated_share": null,
+     "speck_repair": null,
+     "crossings": 0
+    }
+   ]
+  }
+ },
+ "editor": {
+  "chair": {
+   "renderedTriangles": 58510,
+   "angles": 5,
+   "dialogSizes": 3,
+   "translationEdited": true,
+   "downloadedKhronos": [
+    0,
+    0
+   ],
+   "jsErrors": 0
+  },
+  "market": {
+   "renderedTriangles": 58536,
+   "angles": 5,
+   "dialogSizes": 3,
+   "translationEdited": true,
+   "downloadedKhronos": [
+    0,
+    0
+   ],
+   "jsErrors": 0
+  },
+  "cafe": {
+   "renderedTriangles": 58872,
+   "angles": 5,
+   "dialogSizes": 3,
+   "translationEdited": true,
+   "downloadedKhronos": [
+    0,
+    0
+   ],
+   "jsErrors": 0
+  }
+ },
+ "visual_review": {
+  "chair": "Back carving, crest, arms, legs and seat match the raw model from all five angles; only fine relief is slightly softened.",
+  "market": "Matches the raw model; the missing stall and produce come from the subject mask (see hard10-market-mask-rootcause.jpg), not from the reduction.",
+  "others": "Bicycle spokes and basket, peacock fan, dragon wings and tail, clock bell/door/dial, armor, portal spires kept; no hole or tear added by the reduction (hard10-openmesh-mobile-overview.jpg).",
+  "cafe": "Seated person, table top and cup match the raw model from all five angles; the detached pieces under the table and the missing legs are already in the raw model (generation/mask), not added by the reduction (hard10-cafe-portal-openmesh.jpg)."
+ },
+ "refinement_guard": "Unguarded refinement diverged on the cafe's 1,024,822-face part (5 -> 7,176 -> 291,413 crossings, memory exhausted); refinement now restores its best state on divergence, retries that part once with half the normal deviation and Hausdorff bound, and the whole model is rebuilt with a tighter Hausdorff bound (0.3 -> 0.18 %) if the sampled deviation misses the gate. Limits unchanged."
+}

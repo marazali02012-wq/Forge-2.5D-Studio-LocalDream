@@ -1,0 +1,153 @@
+name: F01 Kaggle private model status and integrity
+on:
+  push:
+    branches: [forge-r70-surface-lab]
+    paths: ['.github/workflows/forge-f01-kaggle-model-status.yml']
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-kaggle-gpu-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/forge-r70-surface-lab'
+    runs-on: ubuntu-24.04
+    environment: forge-kaggle
+    timeout-minutes: 6
+    steps:
+      - name: Inspect existing model job without resubmitting
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request, urllib.error
+          token=os.environ.get('KAGGLE_API_TOKEN','').strip()
+          if not token.startswith('KGAT_') or len(token)<=5 or any(not 33<=ord(c)<=126 for c in token):
+              raise SystemExit('Missing or malformed access token')
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def rpc(service,method,body):
+              url='https://api.kaggle.com/v1/'+service+'/'+method
+              req=urllib.request.Request(url,data=json.dumps(body).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','Accept':'application/json'},method='POST')
+              try:
+                  with opener.open(req,timeout=45) as r:
+                      data=json.loads(r.read(4*1024*1024))
+                      print(method+': HTTP '+str(r.status),flush=True)
+              except urllib.error.HTTPError as e:raise SystemExit(method+': HTTP '+str(e.code)) from None
+              except Exception as e:raise SystemExit(method+': '+type(e).__name__) from None
+              if not isinstance(data,dict) or data.get('error') or data.get('errorMessage') or (isinstance(data.get('code'),int) and data['code']>=400):
+                  raise SystemExit(method+': API error or unexpected schema')
+              return data
+          d='datasets.DatasetApiService';k='kernels.KernelsApiService'
+          data=rpc(d,'ListDatasets',{'group':'DATASET_SELECTION_GROUP_MY_PRIVATE','pageSize':100})
+          refs={row.get('ref','') for row in data.get('datasets',[]) if row.get('isPrivate') is True and re.fullmatch(r'[a-zA-Z0-9_-]+/forge-warrior-test',row.get('ref',''))}
+          if len(refs)!=1:raise SystemExit('Owner check failed; no job submitted')
+          owner=refs.pop().split('/')[0]
+          run='46112767724'
+          target={'userName':owner,'kernelSlug':'forge-f01-auto-model-'+run}
+          m=rpc(k,'GetKernel',target).get('metadata',{})
+          if m.get('isPrivate') is not True or m.get('enableGpu') is not True or m.get('currentVersionNumber')!=1:
+              raise SystemExit('Private GPU metadata not verified')
+          if m.get('enableInternet') is not True or m.get('datasetDataSources')!=[owner+'/forge-warrior-test']:
+              raise SystemExit('Expected input dataset/internet configuration not confirmed')
+          print('PRIVATE_MODEL_METADATA_OK; input and internet confirmed',flush=True)
+          q=rpc(k,'GetAcceleratorQuotaStatistics',{}).get('gpuQuota',{})
+          def seconds(v):
+              if not isinstance(v,str) or not re.fullmatch(r'\d+(\.\d+)?s',v):raise SystemExit('Unexpected quota duration')
+              return float(v[:-1])
+          total=seconds(q.get('totalTimeAllowed'))
+          used=seconds(q.get('timeUsed','0s'))
+          reserved=seconds(q.get('timeReserved','0s'))
+          print('QUOTA_SECONDS used='+str(round(used,1))+' reserved='+str(round(reserved,1))+' available='+str(round(max(0,total-used-reserved),1)),flush=True)
+          target['versionLabel']='v1'
+          data=rpc(k,'GetKernelSessionStatus',target)
+          status=data.get('status')
+          states=('QUEUED','RUNNING','COMPLETE','ERROR','CANCEL_REQUESTED','CANCEL_ACKNOWLEDGED','NEW_SCRIPT')
+          if type(status) is int and 0<=status<len(states):
+              status=states[status]
+          print('MODEL_JOB_STATUS: '+(status if status in states else 'UNREPORTED'),flush=True)
+          output=rpc(k,'ListKernelSessionOutput',dict(target,pageSize=100))
+          files=output.get('files',[])
+          log=output.get('log') or ''
+          failure=data.get('failureMessage') or ''
+          if not isinstance(files,list) or not isinstance(log,str) or not isinstance(failure,str):
+              raise SystemExit('Unexpected output or log schema')
+          if not log.strip():
+              # The CLI's streaming route can show a running session before a persisted log exists.
+              def stream_log(slug):
+                  url=f'https://api.kaggle.com/v1/kernels/logs/stream/{owner}/{slug}?versionLabel=v1'
+                  req=urllib.request.Request(url,headers={'Authorization':'Bearer '+token,'Accept':'text/event-stream, */*'})
+                  try:
+                      with opener.open(req,timeout=8) as response:
+                          content_type=response.headers.get('Content-Type','').partition(';')[0].strip().lower()
+                          try:
+                              first_line=response.readline(4096)
+                          except TimeoutError:
+                              return 'HTTP '+str(response.status)+'; no line within timeout',''
+                          if content_type=='text/event-stream':
+                              event=first_line.decode('utf-8',errors='replace').strip()
+                              payload=event.removeprefix('data:').strip() if event.startswith('data:') else ''
+                              return 'HTTP '+str(response.status)+'; event stream',payload
+                          if content_type=='application/json' or content_type=='text/plain':
+                              return 'HTTP '+str(response.status)+'; persisted log route',first_line.decode('utf-8',errors='replace')
+                          return 'HTTP '+str(response.status)+'; unexpected content type',''
+                  except urllib.error.HTTPError as exc:
+                      return 'HTTP '+str(exc.code),''
+                  except (OSError,ValueError):
+                      return 'transport error',''
+              stream_status,log=stream_log(target['kernelSlug'])
+              print('PRIVATE_MODEL_STREAM: '+stream_status,flush=True)
+              if stream_status.startswith('HTTP 404'):
+                  control_status,_=stream_log('forge-f01-gpu-probe-46112405912')
+                  print('COMPLETED_GPU_CONTROL_STREAM: '+control_status,flush=True)
+          print('PRIVATE_EXECUTION_LOG_PRESENT: '+str(bool(log.strip())),flush=True)
+          print('PRIVATE_FAILURE_MESSAGE_PRESENT: '+str(bool(failure.strip())),flush=True)
+          # Only report known milestones or failure categories. Raw logs can contain private paths or signed URLs.
+          diagnostic=(log+'\n'+failure).casefold()
+          markers={
+              'GPU_DETECTED':'detected gpus:',
+              'CUDA_EXTENSION_READY':'py310 cuda ok',
+              'ENGINE_IMPORT_READY':'triposg import ok',
+              'INFERENCE_FINISHED':'forge_auto_model_ready',
+              'DATASET_FILE_COUNT_ERROR':'expected exactly one private image',
+              'SOURCE_HASH_MISMATCH':'unexpected input bytes',
+              'GPU_MEMORY_ERROR':'cuda out of memory',
+              'DISK_ERROR':'no space left on device',
+              'DEPENDENCY_INSTALL_ERROR':'non-zero exit status',
+              'TIME_LIMIT_ERROR':'timeoutexpired',
+          }
+          print('PRIVATE_EXECUTION_MARKERS: '+(','.join(key for key,phrase in markers.items() if phrase in diagnostic) or 'none'),flush=True)
+          names={x.get('fileName') for x in files if isinstance(x,dict)}
+          expected=all(name in names or 'forge-f01-auto/'+name in names for name in ('report.json','model.glb'))
+          print('EXPECTED_PRIVATE_OUTPUTS_PRESENT: '+str(expected),flush=True)
+          if not expected:
+              if status in ('COMPLETE','ERROR','CANCEL_REQUESTED','CANCEL_ACKNOWLEDGED'):
+                  raise SystemExit('Terminal model session without the expected artifacts')
+              raise SystemExit(0)
+          from urllib.parse import urlsplit
+          import hashlib,struct
+          def get(name,max_bytes):
+              hits=[x for x in files if x.get('fileName') in (name,'forge-f01-auto/'+name)]
+              if len(hits)!=1:raise SystemExit('Missing or ambiguous expected output '+name)
+              u=urlsplit(hits[0].get('url',''));host=u.hostname or ''
+              if u.scheme!='https' or u.username or u.password or u.port not in (None,443) or not (host=='storage.googleapis.com' or host.endswith('.storage.googleapis.com') or host=='kaggleusercontent.com' or host.endswith('.kaggleusercontent.com') or host in ('www.kaggle.com','api.kaggle.com')):
+                  raise SystemExit('Unverified output host')
+              try:
+                  with opener.open(hits[0]['url'],timeout=90) as r:raw=r.read(max_bytes+1)
+                  if len(raw)>max_bytes:raise ValueError('size limit')
+                  return raw
+              except Exception as e:raise SystemExit('Private output transfer failed: '+type(e).__name__) from None
+          report=json.loads(get('report.json',65536))
+          raw=get('model.glb',150*1024*1024)
+          if report.get('run_id')!=run or report.get('actual_inference') is not True or report.get('original_sha256')!='78be6bb8d1386e5dd443965a1cf0e236b57e1af5ab8120bbf3d31033f93391f1' or report.get('glb_sha256')!=hashlib.sha256(raw).hexdigest() or report.get('bytes')!=len(raw):
+              raise SystemExit('Output identity/integrity check failed')
+          if len(raw)<20 or raw[:4]!=b'glTF' or struct.unpack_from('<II',raw,4)!=(2,len(raw)):raise SystemExit('GLB header invalid')
+          size,kind=struct.unpack_from('<I4s',raw,12)
+          if kind!=b'JSON' or size+20>len(raw):raise SystemExit('GLB JSON chunk invalid')
+          doc=json.loads(raw[20:20+size])
+          if not doc.get('meshes') or not doc.get('accessors'):raise SystemExit('GLB geometry absent')
+          print('MODEL_BYTES_INTEGRITY_OK; private files not published',flush=True)
+          print('MODEL_METRICS faces='+str(int(report['faces']))+' vertices='+str(int(report['vertices']))+' bytes='+str(len(raw))+' seconds='+str(round(float(report['seconds']),2)),flush=True)
+          print('VISUAL_AND_EDITOR_ACCEPTANCE_PENDING',flush=True)
+          PY

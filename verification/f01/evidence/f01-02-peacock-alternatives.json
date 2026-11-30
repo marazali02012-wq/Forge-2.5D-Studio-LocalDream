@@ -1,0 +1,87 @@
+{
+ "subtask": "F01.02 (peacock thin stalks: alternatives tried)",
+ "date": "2026-11-29",
+ "diagnostic": "far_share = share of mask pixels farther than half the subject's median depth (Depth Anything V2 Small, Apache-2.0, 5426e4f0). Used only to measure, not as a rule.",
+ "birefnet_hr_2048": {
+  "03-peacock": {
+   "birefnet1024": {
+    "fg": 0.4114,
+    "far_share": 0.0921,
+    "iou_vs_birefnet1024": 1.0
+   },
+   "birefnet_hr": {
+    "fg": 0.3861,
+    "far_share": 0.0562,
+    "iou_vs_birefnet1024": 0.9174,
+    "seconds": 107.2
+   }
+  },
+  "05-bicycle": {
+   "birefnet1024": {
+    "fg": 0.2053,
+    "far_share": 0.0184,
+    "iou_vs_birefnet1024": 1.0
+   },
+   "birefnet_hr": {
+    "fg": 0.2075,
+    "far_share": 0.0204,
+    "iou_vs_birefnet1024": 0.9255,
+    "seconds": 96.0
+   }
+  },
+  "04-dragon": {
+   "birefnet1024": {
+    "fg": 0.2914,
+    "far_share": 0.015,
+    "iou_vs_birefnet1024": 1.0
+   },
+   "birefnet_hr": {
+    "fg": 0.2295,
+    "far_share": 0.0203,
+    "iou_vs_birefnet1024": 0.7613,
+    "seconds": 97.5
+   }
+  },
+  "07-armor": {
+   "birefnet1024": {
+    "fg": 0.2982,
+    "far_share": 0.0006,
+    "iou_vs_birefnet1024": 1.0
+   },
+   "birefnet_hr": {
+    "fg": 0.2979,
+    "far_share": 0.0005,
+    "iou_vs_birefnet1024": 0.9972,
+    "seconds": 92.6
+   }
+  }
+ },
+ "sam2_tiny_box_and_point": {
+  "03-peacock": {
+   "sam2_score": 0.935,
+   "iou_vs_birefnet": 0.846,
+   "far_share_sam2": 0.1057,
+   "far_share_birefnet": 0.0921,
+   "seconds": 3.0
+  },
+  "04-dragon": {
+   "sam2_score": 0.927,
+   "iou_vs_birefnet": 0.7947,
+   "far_share_sam2": 0.0253,
+   "far_share_birefnet": 0.015,
+   "seconds": 2.9
+  },
+  "05-bicycle": {
+   "sam2_score": 0.934,
+   "iou_vs_birefnet": 0.6267,
+   "far_share_sam2": 0.0808,
+   "far_share_birefnet": 0.0184,
+   "seconds": 3.0
+  }
+ },
+ "verdict": {
+  "depth_filter": "rejected: removes the bicycle basket and the dragon tongue (evidence f01-02-depth-filter-rejected.png)",
+  "birefnet_hr": "rejected as default: dragon IoU 0.761, engraving fill removed (f01-02-birefnet-hr-rejected.jpg); peacock far share 0.092 -> 0.056",
+  "sam2_box": "rejected: peacock far share 0.092 -> 0.106 (worse), bicycle IoU 0.627 (wheels filled)"
+ }
+}

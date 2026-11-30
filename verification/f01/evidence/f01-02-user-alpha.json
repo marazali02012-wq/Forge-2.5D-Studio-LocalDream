@@ -1,0 +1,106 @@
+{
+ "subtask": "F01.02 (step a: the uploader's own alpha)",
+ "date": "2026-11-29",
+ "method": "Real forge_mask.py CLI (BiRefNet e2bf8e44, CPU, no SAM2). Cut-outs: the RGBA examples shipped with TripoSR (MIT, commit 107cefdc). Framed: a photo with its own background pasted on a transparent canvas (100 px margin); 'bare' is the same photo without the canvas. Old path = BiRefNet on the composited upload (what the pipeline used before).",
+ "reference": "For cut-outs the uploader's alpha is the truth (iou_new_vs_user / iou_old_vs_user). For framed photos the object mask must match the bare photo's mask (iou_vs_bare_photo) and nothing outside the photo may become object (outside_frame_px).",
+ "results": {
+  "cutout-chair": {
+   "decision": "user",
+   "iou_model_user": 0.9974,
+   "extent": 0.5859,
+   "seconds": 27.1,
+   "iou_new_vs_user": 1.0,
+   "iou_old_vs_user": 0.9974
+  },
+  "cutout-flamingo": {
+   "decision": "user",
+   "iou_model_user": 0.9678,
+   "extent": 0.2096,
+   "seconds": 26.4,
+   "iou_new_vs_user": 1.0,
+   "iou_old_vs_user": 0.9678
+  },
+  "cutout-hamburger": {
+   "decision": "user",
+   "iou_model_user": 0.658,
+   "extent": 0.506,
+   "seconds": 30.7,
+   "iou_new_vs_user": 1.0,
+   "iou_old_vs_user": 0.658
+  },
+  "cutout-horse": {
+   "decision": "user",
+   "iou_model_user": 0.9891,
+   "extent": 0.459,
+   "seconds": 30.4,
+   "iou_new_vs_user": 1.0,
+   "iou_old_vs_user": 0.9891
+  },
+  "cutout-police_woman": {
+   "decision": "user",
+   "iou_model_user": 0.9975,
+   "extent": 0.5738,
+   "seconds": 38.4,
+   "iou_new_vs_user": 1.0,
+   "iou_old_vs_user": 0.9975
+  },
+  "cutout-robot": {
+   "decision": "user",
+   "iou_model_user": 0.9909,
+   "extent": 0.6224,
+   "seconds": 28.4,
+   "iou_new_vs_user": 1.0,
+   "iou_old_vs_user": 0.9909
+  },
+  "cutout-unicorn": {
+   "decision": "user",
+   "iou_model_user": 0.9921,
+   "extent": 0.3814,
+   "seconds": 25.9,
+   "iou_new_vs_user": 1.0,
+   "iou_old_vs_user": 0.9921
+  },
+  "framed-captured": {
+   "decision": "framed_photo",
+   "iou_model_user": 0.1594,
+   "extent": 1.0,
+   "seconds": 28.1,
+   "iou_vs_bare_photo": 0.9965,
+   "outside_frame_px": 0
+  },
+  "bare-captured": {
+   "decision": "none",
+   "iou_model_user": null,
+   "extent": null,
+   "seconds": 23.4
+  },
+  "framed-hard10-chair": {
+   "decision": "framed_photo",
+   "iou_model_user": 0.2562,
+   "extent": 1.0,
+   "seconds": 24.2,
+   "iou_vs_bare_photo": 0.9826,
+   "outside_frame_px": 0
+  },
+  "bare-hard10-chair": {
+   "decision": "none",
+   "iou_model_user": null,
+   "extent": null,
+   "seconds": 30.9
+  },
+  "framed-hard10-bicycle": {
+   "decision": "framed_photo",
+   "iou_model_user": 0.2178,
+   "extent": 1.0,
+   "seconds": 29.5,
+   "iou_vs_bare_photo": 0.907,
+   "outside_frame_px": 0
+  },
+  "bare-hard10-bicycle": {
+   "decision": "none",
+   "iou_model_user": null,
+   "extent": null,
+   "seconds": 27.1
+  }
+ }
+}

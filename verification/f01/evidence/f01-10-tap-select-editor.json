@@ -1,0 +1,30 @@
+{
+ "seconds_model_and_cut": 18,
+ "choices": [
+  {
+   "text": "Seçenek A · %3",
+   "pressed": "false"
+  },
+  {
+   "text": "Seçenek B · %17",
+   "pressed": "true"
+  },
+  {
+   "text": "Seçenek C · %75",
+   "pressed": "false"
+  }
+ ],
+ "box": {
+  "x": 288,
+  "y": 184,
+  "width": 756,
+  "height": 1487,
+  "imageWidth": 1433,
+  "imageHeight": 1920
+ },
+ "upload_bytes": 1098217,
+ "errors": [],
+ "iou_vs_python_sam2_cutout": 0.975,
+ "server_mask_decision": "user",
+ "note": "Masaüstü Chromium, ağdan transformers.js 4.3.2 + SAM2.1 tiny fp16; telefon ölçümü değildir."
+}

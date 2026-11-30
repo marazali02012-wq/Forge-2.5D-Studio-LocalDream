@@ -1,0 +1,635 @@
+{
+ "method": "openmesh_link_condition_quadric_hausdorff",
+ "profile": "high",
+ "limits": {
+  "triangles": 150000,
+  "vertices": 75000,
+  "bytes": 8000000,
+  "budget": 145000
+ },
+ "openmesh": "1.2.1 (BSD-3-Clause)",
+ "source_triangles": 2704402,
+ "source_parts": 424,
+ "triangles": 145038,
+ "vertices": 72711,
+ "bytes": 3486536,
+ "boundary_edges": 0,
+ "nonmanifold_edges": 0,
+ "zero_area_faces": 0,
+ "closed_surface": true,
+ "parts_kept": true,
+ "euler_kept": true,
+ "vertex_samples": {
+  "p99_pct": 0.033397176822071044,
+  "max_pct": 0.21992096387756666
+ },
+ "surface_samples": {
+  "p99_pct": 0.03129843367449703,
+  "max_pct": 0.251630477239834
+ },
+ "area_change_pct": 0.2285001240279083,
+ "budget_attempts": [
+  {
+   "budget": 145000,
+   "hausdorff_pct": 0.3,
+   "triangles": 145038,
+   "vertices": 72711
+  }
+ ],
+ "settings": {
+  "profile": "high",
+  "budget": 145000,
+  "hausdorff_pct": 0.3,
+  "max_normal_deviation": 30.0
+ },
+ "raw_defects": {
+  "boundary_edges": 0,
+  "nonmanifold_edges": 0,
+  "zero_area_faces": 130
+ },
+ "repair_totals": {
+  "collapsed": 10,
+  "flipped": 142,
+  "nudged": 21
+ },
+ "normals_from_largest_face": 4,
+ "vtk_candidate_crossings": 30,
+ "intersecting_pairs_without_shared_vertices": 0,
+ "khronos": {
+  "file": "/tmp/claude-0/-home-user-Forge-2-5D-Studio-LocalDream/72fcca47-700d-5e51-aba8-9965f7120ffa/scratchpad/tw_high/scratch.glb",
+  "errors": 0,
+  "warnings": 0,
+  "infos": 0,
+  "triangles": 145038,
+  "vertices": 72711
+ },
+ "gates": {
+  "high_budget": true,
+  "no_boundary_nonmanifold": true,
+  "no_zero_area": true,
+  "closed_no_pinch": true,
+  "parts_and_euler_kept": true,
+  "surface": true,
+  "no_crossings": true,
+  "khronos_clean": true
+ },
+ "candidate_gate_passed": true,
+ "elapsed_seconds": 120.8,
+ "parts": [
+  {
+   "part": 1,
+   "raw_triangles": 2537312,
+   "raw_euler": -616,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 97,
+    "collapsed": 5,
+    "flipped": 114,
+    "nudged": 2,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 2537302,
+    "faces_after": 122884,
+    "target": 122884,
+    "seconds": 50.42
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 26,
+    "crossings_per_round": [
+     11,
+     4,
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 122936,
+   "euler": -616,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 79,
+   "raw_triangles": 368,
+   "raw_euler": 2,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 1,
+    "collapsed": 0,
+    "flipped": 1,
+    "nudged": 0,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 368,
+    "faces_after": 62,
+    "target": 63,
+    "seconds": 0.0
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 0,
+    "crossings_per_round": [
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 62,
+   "euler": 2,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 110,
+   "raw_triangles": 408,
+   "raw_euler": 2,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 2,
+    "collapsed": 1,
+    "flipped": 1,
+    "nudged": 0,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 406,
+    "faces_after": 64,
+    "target": 65,
+    "seconds": 0.0
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 0,
+    "crossings_per_round": [
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 64,
+   "euler": 2,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 117,
+   "raw_triangles": 1208,
+   "raw_euler": 2,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 1,
+    "collapsed": 0,
+    "flipped": 1,
+    "nudged": 0,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 1208,
+    "faces_after": 104,
+    "target": 104,
+    "seconds": 0.01
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 0,
+    "crossings_per_round": [
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 104,
+   "euler": 2,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 126,
+   "raw_triangles": 5724,
+   "raw_euler": 2,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 2,
+    "collapsed": 0,
+    "flipped": 3,
+    "nudged": 0,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 5724,
+    "faces_after": 322,
+    "target": 322,
+    "seconds": 0.05
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 0,
+    "crossings_per_round": [
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 322,
+   "euler": 2,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 156,
+   "raw_triangles": 8,
+   "raw_euler": 2,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 8,
+    "collapsed": 0,
+    "flipped": 1,
+    "nudged": 13,
+    "after": 0
+   },
+   "decimation": {
+    "skipped": true
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 8,
+   "euler": 2,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 160,
+   "raw_triangles": 2088,
+   "raw_euler": 2,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 4,
+    "collapsed": 0,
+    "flipped": 2,
+    "nudged": 3,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 2088,
+    "faces_after": 162,
+    "target": 146,
+    "seconds": 0.02
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 0,
+    "crossings_per_round": [
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 162,
+   "euler": 2,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 240,
+   "raw_triangles": 170,
+   "raw_euler": 2,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 170,
+    "faces_after": 52,
+    "target": 53,
+    "seconds": 0.0
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 4,
+    "crossings_per_round": [
+     1,
+     1,
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 60,
+   "euler": 2,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 266,
+   "raw_triangles": 124,
+   "raw_euler": 2,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 2,
+    "collapsed": 1,
+    "flipped": 1,
+    "nudged": 0,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 122,
+    "faces_after": 50,
+    "target": 51,
+    "seconds": 0.0
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 0,
+    "crossings_per_round": [
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 50,
+   "euler": 2,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 289,
+   "raw_triangles": 4580,
+   "raw_euler": -2,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 1,
+    "collapsed": 0,
+    "flipped": 1,
+    "nudged": 0,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 4580,
+    "faces_after": 266,
+    "target": 267,
+    "seconds": 0.03
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 0,
+    "crossings_per_round": [
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 266,
+   "euler": -2,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 306,
+   "raw_triangles": 1836,
+   "raw_euler": 2,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 6,
+    "collapsed": 3,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 1830,
+    "faces_after": 134,
+    "target": 134,
+    "seconds": 0.01
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 0,
+    "crossings_per_round": [
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 134,
+   "euler": 2,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 346,
+   "raw_triangles": 844,
+   "raw_euler": 2,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 1,
+    "collapsed": 0,
+    "flipped": 12,
+    "nudged": 1,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 844,
+    "faces_after": 86,
+    "target": 86,
+    "seconds": 0.01
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 0,
+    "crossings_per_round": [
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 86,
+   "euler": 2,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  },
+  {
+   "part": 400,
+   "raw_triangles": 1248,
+   "raw_euler": -8,
+   "raw_boundary_edges": 0,
+   "raw_nonmanifold_edges": 0,
+   "repair": {
+    "before": 5,
+    "collapsed": 0,
+    "flipped": 5,
+    "nudged": 2,
+    "after": 0
+   },
+   "decimation": {
+    "faces_before": 1248,
+    "faces_after": 284,
+    "target": 106,
+    "seconds": 0.01
+   },
+   "final_repair": {
+    "before": 0,
+    "collapsed": 0,
+    "flipped": 0,
+    "nudged": 0,
+    "after": 0
+   },
+   "refine": {
+    "splits": 0,
+    "crossings_per_round": [
+     0
+    ]
+   },
+   "vtk_candidate_crossings": 0,
+   "crossings": 0,
+   "triangles": 284,
+   "euler": -8,
+   "boundary_nonmanifold": [
+    0,
+    0
+   ],
+   "closed": true,
+   "pieces": 1
+  }
+ ],
+ "parts_unchanged_topology": 424
+}
