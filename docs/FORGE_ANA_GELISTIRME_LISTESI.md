@@ -464,3 +464,6 @@ Kullanıcı AMD başvurusunun onaylanmayabileceğini bildirdi; yanlış adres/ba
 
 
 30 Kasım — Kullanıcının fiziksel telefon ekran görüntüsü: eski CPU/GPU tanı ekranı çalışıyor; cpu_test_passed=true, cpu_ms=0.357, logical_cpus=2, gpu_available=false; yeni 3D düğmesi görünmüyor. 46457574958 uygulama endpoint denetimi ms.fun hostunu doğruladı, oturumsuz HTTP403. Resmi ModelScope dağıtım belgelerine göre e45132c ile tek kontrollü redeploy: CI 46458954092/job 141989572021 başarılı, EXACT_BENCHMARK_REVISION_VERIFIED, PRIVATE_FREE_CPU_REDEPLOY_PRECHECK_PASSED, REDEPLOY_POST_RESPONSE_RECEIVED, POST_RUNTIME_STATUS Building, PRIVATE_CONFIG_UNCHANGED True, NO_PAID_HARDWARE_REQUESTED. Yeni sürümün Running olması, yeni düğmenin görünmesi, gerçek GLB ve görsel QA açık. Ana dal, F02 ve canlı Forge korunuyor.
+
+
+30 Kasım — yeniden dağıtım sonrası CI 46453603182/job 141992003306 başarılı: Studio/runtime Running, aktif ücretsiz CPU donanımı eşleşti, runtime error yok. Güncel Gradio 3D düğmesi henüz kullanıcı ekranında görülmedi; 403 erişim engeli nedeniyle app config uzaktan doğrulanamıyor. Salt okunur çalışma logu incelemesi tekrar tetiklendi (141992832329); yeni dağıtım yapılmadı. Gerçek çıkarım, GLB, görsel QA açık. Ana dal, F02 ve ücretli kaynaklar değişmedi.
