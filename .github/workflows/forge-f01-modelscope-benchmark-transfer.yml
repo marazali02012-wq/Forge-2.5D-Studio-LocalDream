@@ -1,0 +1,109 @@
+name: Forge F01 ModelScope benchmark integration
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-modelscope-benchmark-transfer.yml']
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-modelscope-transfer
+  cancel-in-progress: false
+jobs:
+  transfer:
+    if: github.ref == 'refs/heads/forge-f01-local-inference-lab'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Construct additive app and validate Python
+        run: |
+          mkdir -p /tmp/ms-app
+          cp verification/f01/modelscope_int8_benchmark.py verification/f01/modelscope_benchmark_ui.py studio/local-inference/probe_full_int8.py /tmp/ms-app/
+          test "$(git hash-object verification/f01/modelscope_compute_probe.py)" = 5c7eaf7eb65f860804a713ac03420e60b9368686
+          test "$(git hash-object verification/f01/modelscope_int8_benchmark.py)" = f5b25d3bfaf0a280cebb7a9e1c27088d496ddb0d
+          python3 - <<'PY'
+          from pathlib import Path
+          source=Path('verification/f01/modelscope_compute_probe.py').read_text()
+          anchor='    return demo\n'
+          addition='        from modelscope_benchmark_ui import add_benchmark_ui\n        add_benchmark_ui(gr)\n'
+          assert source.count(anchor)==1
+          updated=source.replace(anchor,addition+anchor)
+          assert updated.replace(addition,'')==source
+          Path('/tmp/ms-app/app.py').write_text(updated)
+          PY
+          python3 -m py_compile /tmp/ms-app/*.py
+          PYTHONPATH=/tmp/ms-app python3 - <<'PY'
+          from unittest.mock import patch
+          import modelscope_benchmark_ui as ui
+          assert len(ui.PINS)==5
+          with patch.object(ui.subprocess,'run',side_effect=RuntimeError('mock')):
+              result, archive=ui.run_benchmark()
+          assert result['stage']=='venv' and archive is None and not result['quality_approved']
+          result, archive=ui.run_benchmark()
+          assert result['status']=='BLOCKED' and archive is None
+          print('UI_FAILURE_GUARDS_PASSED')
+          PY
+      - name: Verify existing free CPU and atomically sync only four allowed files
+        env:
+          MODELSCOPE_API_TOKEN: ${{ secrets.MODELSCOPE_API_TOKEN }}
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import os, json, urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args): return None
+          token=os.environ['MODELSCOPE_API_TOKEN']
+          assert token
+          url='https://www.modelscope.ai/openapi/v1/studios/ForgeStudio2026/forge-f01-gpu'
+          req=urllib.request.Request(url,headers={'Authorization':'Bearer '+token})
+          with urllib.request.build_opener(NoRedirect()).open(req,timeout=25) as r:
+              info=json.loads(r.read(2000000))['data']
+          assert info['id']=='ForgeStudio2026/forge-f01-gpu' and info['visibility']=='private'
+          assert info['sdk_type']=='gradio' and info['hardware']=='platform/2v-cpu-16g-mem'
+          assert info['runtime']['status']=='Running' and info['runtime']['active_config']['hardware']==info['hardware']
+          print('PRIVATE_FREE_CPU_RUNNING_CONFIRMED')
+          PY
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cat > "$work/askpass" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' oauth2 ;;
+            *Password*) printf '%s\n' "$MODELSCOPE_API_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          chmod 700 "$work/askpass"
+          export GIT_ASKPASS="$work/askpass" GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          url='https://www.modelscope.ai/studios/ForgeStudio2026/forge-f01-gpu.git'
+          git init -q "$work/repo"
+          cd "$work/repo"
+          g() { git -c credential.helper= -c http.followRedirects=false -c core.hooksPath=/dev/null "$@"; }
+          if ! g fetch -q --depth=1 --no-tags "$url" refs/heads/master >"$work/log" 2>&1; then
+            echo 'BLOCKED: fetch'; exit 1
+          fi
+          base="$(g rev-parse FETCH_HEAD)"
+          test "$(g rev-parse "$base:app.py")" = 5c7eaf7eb65f860804a713ac03420e60b9368686 || { echo 'BLOCKED: original app changed; no overwrite'; exit 1; }
+          for name in modelscope_int8_benchmark.py modelscope_benchmark_ui.py probe_full_int8.py; do
+            if g cat-file -e "$base:$name" 2>/dev/null; then echo 'BLOCKED: module exists'; exit 1; fi
+          done
+          g read-tree "$base"
+          for name in app.py modelscope_int8_benchmark.py modelscope_benchmark_ui.py probe_full_int8.py; do
+            blob="$(g hash-object -w "/tmp/ms-app/$name")"
+            g update-index --add --cacheinfo "100644,$blob,$name"
+          done
+          tree="$(g write-tree)"
+          expected="$(printf 'M\tapp.py\nA\tmodelscope_benchmark_ui.py\nA\tmodelscope_int8_benchmark.py\nA\tprobe_full_int8.py')"
+          test "$(g diff-tree --no-commit-id --name-status -r "$base" "$tree")" = "$expected"
+          commit="$(g -c user.name='Forge F01' -c user.email='forge-f01@users.noreply.github.com' commit-tree "$tree" -p "$base" -m 'Add separate bounded INT8 CPU diagnostic')"
+          if ! g push "$url" "$commit:refs/heads/master" >"$work/log" 2>&1; then echo 'BLOCKED: push'; exit 1; fi
+          if ! g fetch -q --depth=1 --no-tags "$url" refs/heads/master >"$work/log" 2>&1; then echo 'BLOCKED: verification fetch'; exit 1; fi
+          test "$(g rev-parse FETCH_HEAD)" = "$commit"
+          for name in app.py modelscope_int8_benchmark.py modelscope_benchmark_ui.py probe_full_int8.py; do
+            g show "FETCH_HEAD:$name" >"$work/remote"
+            cmp -s "/tmp/ms-app/$name" "$work/remote"
+          done
+          echo 'BENCHMARK_FILES_TRANSFER_VERIFIED'
+          echo 'No manual deploy or paid hardware requested'
