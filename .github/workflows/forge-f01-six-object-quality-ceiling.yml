@@ -1,0 +1,99 @@
+name: Forge F01 six object geometry quality ceiling
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-six-object-quality-ceiling.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-portable-cutout-ab
+          run-id: 46356331380
+          github-token: ${{ github.token }}
+          path: fixtures
+      - name: Install pinned native runtime
+        run: |
+          python3 -m venv /tmp/forge-quality
+          /tmp/forge-quality/bin/pip install numpy==1.26.4 onnxruntime==1.22.0 Pillow==11.3.0 scikit-image==0.25.2 trimesh==4.7.4 networkx==3.4.2
+          npm install --prefix /tmp/forge-validator --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+          mkdir -p /tmp/forge-weights evidence
+      - name: Compare reference alpha versus predicted alpha in actual 3D reconstruction
+        run: |
+          /tmp/forge-quality/bin/python - <<'PY'
+          import sys,json,hashlib,subprocess,time
+          from pathlib import Path
+          import numpy as np
+          from PIL import Image,ImageDraw
+          import trimesh
+          sys.path.insert(0,'studio/local-inference')
+          import probe_full_int8 as p
+          src=Path('fixtures');root=Path('evidence')
+          manifest=json.loads((src/'fixture-manifest.json').read_text())
+          names=['chair','flamingo','hamburger','horse','police_woman','robot']
+          assert manifest['valid']==names
+          for n in p.NAMES:p.download(p.REV,p.PINNED[n],Path('/tmp/forge-weights'))
+          def silhouette(mask,angle,mesh):
+              # Bounding-box normalized orthographic view; diagnostic only, not pose or 3D ground truth.
+              v=np.asarray(mesh.vertices);c=np.cos(angle);s=np.sin(angle)
+              xy=np.stack((c*v[:,0]+s*v[:,2],-v[:,1]),axis=1)
+              xy-=xy.min(0);extent=xy.max(0);assert extent.max()>0
+              xy=xy/extent.max()*224+(256-extent/extent.max()*224)/2
+              canvas=Image.new('1',(256,256));draw=ImageDraw.Draw(canvas)
+              for face in mesh.faces:draw.polygon([tuple(x) for x in xy[face]],fill=1)
+              actual=np.asarray(canvas,dtype=bool)
+              return float(np.count_nonzero(actual&mask)/max(1,np.count_nonzero(actual|mask)))
+          def reference_mask(alpha):
+              m=alpha.point(lambda a:255 if a>=128 else 0)
+              bbox=m.getbbox();assert bbox
+              m=m.crop(bbox)
+              scale=224/max(m.size)
+              m=m.resize(tuple(max(1,round(v*scale)) for v in m.size),Image.Resampling.NEAREST)
+              t=Image.new('L',(256,256));t.paste(m,((256-m.width)//2,(256-m.height)//2))
+              return np.asarray(t)>127
+          rows=[]
+          for name in names:
+              folder=src/(name+'-gradient')
+              rgb=Image.open(folder/'input.png').convert('RGB')
+              truth=Image.open(folder/'truth.png').convert('L')
+              pred_rgb=np.asarray(Image.open(folder/'birefnet.png').convert('RGB'))
+              assert np.array_equal(pred_rgb[:,:,0],pred_rgb[:,:,1]) and np.array_equal(pred_rgb[:,:,0],pred_rgb[:,:,2])
+              pred=Image.fromarray(pred_rgb[:,:,0])
+              assert rgb.size==truth.size==pred.size
+              target=reference_mask(truth)
+              t=np.asarray(truth)>=128;q=np.asarray(pred)>=128
+              alpha_iou=float(np.count_nonzero(t&q)/np.count_nonzero(t|q))
+              for mode,alpha in [('predicted',pred),('reference',truth)]:
+                  out=root/(name+'-'+mode);out.mkdir()
+                  rgba=rgb.convert('RGBA');rgba.putalpha(alpha)
+                  rgba.save(out/'input-rgba.png')
+                  subprocess.run([sys.executable,'studio/local-inference/probe_full_int8.py','--image',str(out/'input-rgba.png'),'--out',str(out),'--weights','/tmp/forge-weights','--offline','--resolution','128','--threshold','20','--fill-mode','fit85','--threads','2','--batch','8192'],check=True,timeout=180)
+                  mesh=trimesh.load(out/'model.glb',force='mesh',process=False)
+                  scores=[silhouette(target,i*np.pi/4,mesh) for i in range(8)]
+                  rep=json.loads((out/'full-report.json').read_text())
+                  rows.append({'object':name,'mode':mode,'mask_iou_predicted_vs_reference':alpha_iou,'best_orthographic_yaw_iou':max(scores),'yaw_scores':scores,'components':len(mesh.split(only_watertight=False)),'triangles':len(mesh.faces),'watertight':bool(mesh.is_watertight),'seconds':rep['end_to_end_seconds_excluding_download'],'peak_rss_mib':rep['peak_rss_mib'],'source_rgb_sha256':hashlib.sha256(rgb.tobytes()).hexdigest(),'alpha_sha256':hashlib.sha256(alpha.tobytes()).hexdigest(),'quality_approved':False})
+                  print(json.dumps(rows[-1]),flush=True)
+          assert len(rows)==12
+          (root/'quality-ceiling.json').write_text(json.dumps({'cases':rows,'same_composited_rgb_in_each_pair':True,'reference_alpha_is_diagnostic_oracle_not_3d_ground_truth':True,'physical_android':False,'quality_approved':False},indent=2))
+          PY
+      - name: Validate all real GLBs
+        run: |
+          node - <<'JS'
+          const fs=require('fs'),v=require('/tmp/forge-validator/node_modules/gltf-validator');
+          (async()=>{const rows=[];for(const n of fs.readdirSync('evidence')){const f='evidence/'+n+'/model.glb';if(!fs.existsSync(f))continue;const r=await v.validateBytes(new Uint8Array(fs.readFileSync(f)),{uri:f,maxIssues:100});rows.push({file:f,issues:r.issues});}fs.writeFileSync('evidence/khronos.json',JSON.stringify(rows,null,2));if(rows.length!==12||rows.some(x=>x.issues.numErrors))process.exitCode=1;})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-six-object-quality-ceiling
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
