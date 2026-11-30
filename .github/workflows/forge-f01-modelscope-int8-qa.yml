@@ -1,0 +1,60 @@
+name: Forge F01 ModelScope benchmark preflight
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['verification/f01/modelscope_int8_benchmark.py','.github/workflows/forge-f01-modelscope-int8-qa.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile and test orchestration guards using mocked outputs only
+        run: |
+          python3 -m py_compile verification/f01/modelscope_int8_benchmark.py studio/local-inference/probe_full_int8.py
+          PYTHONPATH=verification/f01 python3 - <<'PY'
+          import hashlib, json, os, tempfile, zipfile
+          from pathlib import Path
+          from unittest.mock import patch
+          import modelscope_int8_benchmark as m
+          with tempfile.TemporaryDirectory() as temp:
+              root=Path(temp)
+              probe=root/'probe.py'; probe.touch()
+              out=root/'out'
+              calls=[]
+              def fixture(name,target):
+                  target.write_bytes(name.encode())
+              def run(cmd, **kwargs):
+                  assert kwargs['timeout']==240
+                  assert 'MODELSCOPE_API_TOKEN' not in kwargs['env']
+                  assert ('--offline' in cmd)==bool(calls)
+                  calls.append(cmd)
+                  dest=Path(cmd[cmd.index('--out')+1]); dest.mkdir()
+                  image=Path(cmd[cmd.index('--image')+1])
+                  model=b'glTF'+image.read_bytes()
+                  (dest/'model.glb').write_bytes(model)
+                  report={'actual_image_to_3d':True,'source_sha256':hashlib.sha256(image.read_bytes()).hexdigest(),'resolution':128,'threads':2,'batch':8192,'triangles':1,'glb_bytes':len(model)}
+                  (dest/'full-report.json').write_text(json.dumps(report))
+              with patch.object(m,'get_fixture',fixture), patch.object(m.subprocess,'run',run), patch.dict(os.environ,{'MODELSCOPE_API_TOKEN':'mock-secret'}):
+                  report, archive=m.benchmark(probe,out,root/'weights')
+              assert len(calls)==4 and report['same_fixture_repeat_equal']
+              assert not report['quality_approved'] and not report['khronos_verified']
+              with zipfile.ZipFile(archive) as z:
+                  assert z.testzip() is None
+                  assert len([x for x in z.namelist() if x.endswith('model.glb')])==4
+              try:
+                  m.benchmark(probe,out,root/'weights')
+              except ValueError: pass
+              else: raise AssertionError('overwrite accepted')
+              dest=out/'chair-r1'
+              (dest/'model.glb').write_bytes(b'invalid')
+              try:
+                  m.verify_result(dest,out/'chair.png')
+              except ValueError: pass
+              else: raise AssertionError('invalid GLB accepted')
+              print('MOCK_ORCHESTRATION_GUARDS_PASSED_NO_REAL_INFERENCE')
+          PY
