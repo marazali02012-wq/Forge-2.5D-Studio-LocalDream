@@ -1,0 +1,157 @@
+name: Forge F01 missing limb density ray diagnostic
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-density-ray-diagnostic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-six-object-quality-ceiling
+          run-id: 46487879664
+          github-token: ${{ github.token }}
+          path: prior
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-portable-cutout-ab
+          run-id: 46356331380
+          github-token: ${{ github.token }}
+          path: masks
+      - name: Measure actual ray density behind missing source silhouette regions
+        run: |
+          python3 -m venv /tmp/forge-bridge
+          /tmp/forge-bridge/bin/pip install numpy==1.26.4 onnxruntime==1.22.0 Pillow==11.3.0 scipy==1.15.3 scikit-image==0.25.2 trimesh==4.7.4 networkx==3.4.2
+          mkdir -p /tmp/forge-weights evidence
+          /tmp/forge-bridge/bin/python - <<'PY'
+          import sys,json,time,hashlib
+          from pathlib import Path
+          import numpy as np
+          from scipy import ndimage as ndi
+          from PIL import Image,ImageDraw
+          from skimage.measure import marching_cubes
+          import trimesh
+          import onnxruntime as ort
+          sys.path.insert(0,'studio/local-inference')
+          import probe_full_int8 as p
+          root=Path('evidence')
+          paths=[p.download(p.REV,p.PINNED[n],Path('/tmp/forge-weights'))[0] for n in p.NAMES]
+          opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+          enc=ort.InferenceSession(str(paths[0]),sess_options=opts,providers=['CPUExecutionProvider'])
+          dec=ort.InferenceSession(str(paths[1]),sess_options=opts,providers=['CPUExecutionProvider'])
+          n=128;axis=np.linspace(-.87,.87,n,dtype=np.float32);batch=8192
+          # Diagnostic: align a single pose using ONLY threshold20 geometry;
+          # evaluate missing reference pixels against actual max ray density.
+          def reference_mask(alpha,size=160):
+              a=alpha.point(lambda x:255 if x>=128 else 0);box=a.getbbox();assert box
+              a=a.crop(box);scale=136/max(a.size)
+              a=a.resize(tuple(max(1,round(v*scale)) for v in a.size),Image.Resampling.NEAREST)
+              out=Image.new('L',(size,size));out.paste(a,((size-a.width)//2,(size-a.height)//2))
+              return np.asarray(out)>127
+          def transform(yaw,pitch):
+              a,b=np.deg2rad([yaw,pitch])
+              ry=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]])
+              rx=np.array([[1,0,0],[0,np.cos(b),-np.sin(b)],[0,np.sin(b),np.cos(b)]])
+              # Exact extraction transform: raw -> (-90 X,+90 Y) -> display.
+              raw=np.array([[0,-1,0],[0,0,1],[-1,0,0]])
+              return rx@ry@raw
+          def align(v,rot,mask):
+              q=v@rot.T
+              lo,hi=q[:,:2].min(0),q[:,:2].max(0)
+              yy,xx=np.nonzero(mask);scale=(yy.max()-yy.min())/max(hi[1]-lo[1],1e-8)
+              cx=(xx.min()+xx.max())/2;cy=(yy.min()+yy.max())/2
+              center=(lo+hi)/2
+              xy=np.stack([(q[:,0]-center[0])*scale+cx,cy-(q[:,1]-center[1])*scale],1)
+              return xy,scale,center,cx,cy
+          def mask_mesh(v,f,rot,mask):
+              xy,*_=align(v,rot,mask);im=Image.new('1',(mask.shape[1],mask.shape[0]));d=ImageDraw.Draw(im)
+              for face in f:d.polygon([tuple(p) for p in xy[face]],fill=1)
+              return np.asarray(im,dtype=bool)
+          def score(a,b):return float((a&b).sum()/max(1,(a|b).sum()))
+          def ray_max(grid,v,rot,mask):
+              _,scale,center,cx,cy=align(v,rot,mask)
+              yy,xx=np.indices(mask.shape)
+              xp=(xx-cx)/scale+center[0];yp=(cy-yy)/scale+center[1]
+              # Sample the entire cube along a ray at <= half a grid cell.
+              depth=np.linspace(-1.51,1.51,448,dtype=np.float32)
+              result=np.full(mask.shape,-np.inf,np.float32)
+              for z in depth:
+                  world=np.stack((xp,yp,np.full_like(xp,z)),axis=-1)@rot
+                  coords=((world+.87)*(n-1)/1.74).transpose(2,0,1)
+                  sample=ndi.map_coordinates(grid,coords,order=1,mode='constant',cval=0,prefilter=False)
+                  result=np.maximum(result,sample)
+              return result
+          # Known coordinate transformation and ray interpolation sanity.
+          test=np.zeros((n,n,n),np.float32);test[n//2-4:n//2+5,n//2-4:n//2+5,n//2-4:n//2+5]=30
+          vv,ff,_,_=marching_cubes(test,20,spacing=(1.74/(n-1),)*3);vv-=.87
+          tm=np.zeros((160,160),bool);tm[40:120,40:120]=True
+          rr=transform(0,0);rm=ray_max(test,vv,rr,tm)
+          assert rm[80,80]>29 and rm[0,0]==0
+          rows=[]
+          for case in ('chair-predicted','horse-predicted','robot-predicted','flamingo-reference'):
+              obj=case.split('-')[0];folder=Path('prior')/case
+              source=Image.open(folder/'source.png').convert('RGB');assert source.size==(512,512)
+              source.save(root/(case+'-source.png'))
+              ref=Image.open(Path('masks')/(obj+'-gradient')/'truth.png').convert('L')
+              mask=reference_mask(ref)
+              x=np.ascontiguousarray(np.asarray(source,dtype=np.float32).transpose(2,0,1)[None]/255)
+              planes=enc.run(None,{enc.get_inputs()[0].name:x})[0]
+              assert planes.shape==(1,3,40,64,64) and np.isfinite(planes).all()
+              def query(pts,color=False):
+                  out=dec.run(['color' if color else 'density'],{'scene_codes':planes,'points':np.ascontiguousarray(pts,dtype=np.float32)[None]})[0][0]
+                  assert np.isfinite(out).all()
+                  return out
+              grid=np.empty(n**3,np.float32)
+              for i in range(0,len(grid),batch):
+                  k=np.arange(i,min(i+batch,len(grid)));pts=np.stack([axis[k//(n*n)],axis[(k//n)%n],axis[k%n]],1)
+                  grid[i:i+len(k)]=query(pts)[:,0]
+              grid=grid.reshape(n,n,n);assert np.isfinite(grid).all()
+              v,f,_,_=marching_cubes(grid,20,spacing=(1.74/(n-1),)*3,allow_degenerate=False);v-=.87
+              poses=[]
+              for yaw in (0,90,180,270):
+                  for pitch in (0,10,20,30,40):
+                      rot=transform(yaw,pitch);m=mask_mesh(v,f,rot,mask)
+                      poses.append((score(mask,m),yaw,pitch))
+              best,yaw,pitch=max(poses,key=lambda x:x[0]);rot=transform(yaw,pitch)
+              projected=mask_mesh(v,f,rot,mask)
+              rays=ray_max(grid,v,rot,mask)
+              # Exclude 2-pixel reference contour and mesh raster boundary.
+              # Thin structures are separately reported on all missing pixels.
+              missing=mask&~projected
+              safe_missing=missing&(ndi.distance_transform_edt(~projected)>2)
+              def bands(sel):
+                  z=rays[sel]
+                  return {'pixels':int(len(z)),'below5':int((z<5).sum()),'5_to15':int(((z>=5)&(z<15)).sum()),'15_to20':int(((z>=15)&(z<20)).sum()),'at_least20':int((z>=20).sum()),'median':float(np.median(z)) if len(z) else None}
+              ref_count=int(mask.sum())
+              row={'case':case,'pose_yaw':yaw,'pose_pitch':pitch,'pose_silhouette_iou':best,'reference_pixels':ref_count,'all_missing':bands(missing),'missing_away_from_mesh_boundary':bands(safe_missing),'ray_mesh_iou':score(projected,rays>=20),'input_sha256':hashlib.sha256(x.tobytes()).hexdigest(),'grid_sha256':hashlib.sha256(grid.tobytes()).hexdigest(),'geometry_changed':False,'quality_approved':False}
+              rows.append(row);print(json.dumps(row),flush=True)
+              np.savez_compressed(root/(case+'-rays.npz'),ray_max=rays,reference=mask,mesh=projected)
+              # Cyan overlap; dark red no density; orange weak; yellow near threshold; magenta >=20.
+              overlay=np.full((*mask.shape,3),24,np.uint8)
+              overlay[projected&~mask]=[110,110,110];overlay[mask&projected]=[35,155,160]
+              overlay[missing&(rays<5)]=[175,25,40];overlay[missing&(rays>=5)&(rays<15)]=[240,120,40]
+              overlay[missing&(rays>=15)&(rays<20)]=[240,210,40];overlay[missing&(rays>=20)]=[230,50,200]
+              heat=np.uint8(np.clip(rays/25,0,1)*255)
+              sheet=Image.new('RGB',(480,206),(30,32,38));draw=ImageDraw.Draw(sheet)
+              draw.text((3,3),case+' / yaw '+str(yaw)+' pitch '+str(pitch)+' / IoU %.3f'%best,fill='white')
+              for i,(name,img) in enumerate([('reference',Image.fromarray(mask.astype(np.uint8)*255)),('max density',Image.fromarray(heat)),('missing by density',Image.fromarray(overlay))]):
+                  sheet.paste(img.convert('RGB'),(i*160,23));draw.text((i*160+2,184),name,fill='white')
+              sheet.save(root/(case+'-diagnostic.png'))
+              del planes
+          assert len(rows)==4
+          (root/'report.json').write_text(json.dumps({'cases':rows,'diagnostic_only':True,'synthetic_ray_check':True,'reference_pose_approximate':True,'physical_android':False,'quality_approved':False},indent=2))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-density-ray-diagnostic
+          path: evidence/
+          retention-days: 7
