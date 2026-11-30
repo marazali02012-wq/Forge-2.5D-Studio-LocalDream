@@ -441,3 +441,6 @@ Kullanıcı AMD başvurusunun onaylanmayabileceğini bildirdi; yanlış adres/ba
 
 
 30 Kasım — CI 46453499457/job 141970072114: Initialized durumu, özel ücretsiz CPU ve kota önkontrolü geçti; POST deploy çağrısı yapıldı, fakat dönen active_config.hardware beklenen değerle doğrulanamadı. Başarı veya başarısız dağıtım iddiası yok. 310f1e3 sonraki workflow'u salt okunur durum incelemesine çevirdi: yeni POST yok; mevcut runtime, aktif ücretsiz CPU eşleşmesi ve sınırlı hata kategorisi kontrol edilecek. CPU/GPU hesaplama, görsel QA henüz yok. Ücretli kaynak talep edilmedi; F02 ve ana dal değişmedi.
+
+
+30 Kasım — salt okunur CI 46453603182/job 141970444391: Studio ve runtime Building, istenen özel ücretsiz CPU konfigürasyonu ve ücretsiz kaynak teklifi tekrar doğrulandı. Aktif donanım bilgisi henüz yok, runtime error_message yok. Önceki deploy isteğinin ardından kurulum başlamış; yeni deploy yapılmadı. Aynı salt okunur iş yeniden çalıştırıldı; gerçek CPU hesaplama, GPU ve görsel QA henüz doğrulanmadı.
