@@ -1,0 +1,99 @@
+name: Forge F01 Pixal3D single public fixture quality trial
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-pixal3d-single-trial.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-six-object-quality-ceiling
+          run-id: 46487879664
+          github-token: ${{ github.token }}
+          path: fixtures
+      - name: One official demo trial, no credentials, no retries
+        run: |
+          mkdir -p evidence
+          python3 -m venv /tmp/pixal
+          /tmp/pixal/bin/pip install 'gradio_client>=2,<3' Pillow==11.3.0 numpy==1.26.4 trimesh==4.7.4
+          /tmp/pixal/bin/python - <<'PY'
+          import json,hashlib,time,uuid,shutil
+          from pathlib import Path
+          from importlib.metadata import version
+          from gradio_client import Client,handle_file
+          from PIL import Image
+          import trimesh,numpy as np
+          root=Path('evidence')
+          image=Path('fixtures/horse-predicted/input-rgba.png')
+          assert image.is_file()
+          assert Image.open(image).mode=='RGBA'
+          shutil.copyfile(image,root/'source.png')
+          report={'case':'horse-predicted','public_test_fixture':True,'source_sha256':hashlib.sha256(image.read_bytes()).hexdigest(),'client_version':version('gradio_client'),'seed':42,'resolution':1024,'decimation_target':100000,'texture_size':1024,'attempts':[],'actual_full_3d':False,'physical_android':False,'quality_approved':False}
+          def save():(root/'report.json').write_text(json.dumps(report,indent=2))
+          save()
+          try:
+              client=Client('https://tencentarc-pixal3d.hf.space/',verbose=False)
+              session=uuid.uuid4().hex
+              def call(endpoint,seconds,**kw):
+                  t=time.monotonic()
+                  row={'endpoint':endpoint,'status':'submitted'}
+                  report['attempts'].append(row);save()
+                  try:
+                      job=client.submit(api_name=endpoint,**kw)
+                      result=job.result(timeout=seconds)
+                      row['status']='success';return result
+                  except Exception as e:
+                      row['status']='blocked_or_failed'
+                      row['error_type']=type(e).__name__
+                      row['message']=str(e)[:1200]
+                      raise
+                  finally:
+                      row['seconds']=time.monotonic()-t;save()
+              processed=call('/preprocess',150,image=handle_file(str(image)))
+              assert isinstance(processed,str) and Path(processed).is_file()
+              shutil.copyfile(processed,root/'preprocessed.png')
+              result=call('/generate_3d',360,image=handle_file(processed),seed=42,resolution=1024,session_id=session)
+              assert isinstance(result,dict) and isinstance(result.get('state_path'),str)
+              # Pass back only the server-issued state for this request; never guess a path.
+              state=result['state_path']
+              assert state.endswith('.npz')
+              glb=call('/extract_glb_api',420,state_path=state,decimation_target=100000,texture_size=1024,session_id=session)
+              assert isinstance(glb,str) and Path(glb).is_file()
+              p=Path(glb);assert 20<p.stat().st_size<30*1024*1024
+              assert p.open('rb').read(4)==b'glTF'
+              m=trimesh.load(p,force='mesh',process=False)
+              assert len(m.faces)>0 and np.isfinite(m.vertices).all()
+              shutil.copyfile(p,root/'model.glb')
+              report.update({'actual_full_3d':True,'glb_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size,'faces':len(m.faces),'vertices':len(m.vertices),'watertight':bool(m.is_watertight)})
+          except Exception as e:
+              report['blocker']={'type':type(e).__name__,'message':str(e)[:1200]}
+              print('No further submissions: quota, access or API failure',flush=True)
+          finally:
+              save();print(json.dumps(report),flush=True)
+          PY
+      - name: Khronos validation when a real GLB exists
+        run: |
+          if test -f evidence/model.glb; then
+            npm install --prefix /tmp/forge-validator --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+            node - <<'JS'
+          const fs=require('fs'),v=require('/tmp/forge-validator/node_modules/gltf-validator');
+          v.validateBytes(new Uint8Array(fs.readFileSync('evidence/model.glb'))).then(r=>{fs.writeFileSync('evidence/khronos.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1;}).catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          else
+            echo 'No actual GLB; quality test not passed.'
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-pixal3d-single-trial
+          path: evidence/
+          retention-days: 7
