@@ -1,0 +1,87 @@
+name: Forge F01 exact orientation GLB validation
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-orientation-turn-validation.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-six-object-quality-ceiling
+          run-id: 46487879664
+          github-token: ${{ github.token }}
+          path: fixtures
+      - name: Reproduce the four visually inspected GLB files byte for byte
+        run: |
+          python3 -m venv /tmp/forge-turn
+          /tmp/forge-turn/bin/pip install numpy==1.26.4
+          mkdir -p evidence
+          /tmp/forge-turn/bin/python - <<'PY'
+          import json,struct,hashlib
+          from pathlib import Path
+          import numpy as np
+          def split(data):
+              assert struct.unpack_from('<4sII',data)==(b'glTF',2,len(data))
+              n,t=struct.unpack_from('<I4s',data,12);assert t==b'JSON'
+              g=json.loads(data[20:20+n]);m,t=struct.unpack_from('<I4s',data,20+n)
+              assert t==b'BIN\0' and 28+n+m==len(data)
+              return g,bytearray(data[28+n:])
+          def pack(g,b):
+              t=json.dumps(g,separators=(',',':')).encode();t+=b' '*(-len(t)%4)
+              b=bytes(b)+b'\0'*(-len(b)%4)
+              return struct.pack('<4sII',b'glTF',2,28+len(t)+len(b))+struct.pack('<I4s',len(t),b'JSON')+t+struct.pack('<I4s',len(b),b'BIN\0')+b
+          def turn(data):
+              g,b=split(data);assert len(g['meshes'])==1 and len(g['meshes'][0]['primitives'])==1
+              attrs=g['meshes'][0]['primitives'][0]['attributes']
+              assert not any(k in attrs for k in ('TANGENT','JOINTS_0','WEIGHTS_0'))
+              assert not g.get('animations') and not g.get('skins')
+              assert not g['meshes'][0]['primitives'][0].get('targets')
+              assert all(not any(k in n for k in ('matrix','rotation','translation','scale')) for n in g['nodes'])
+              for name in ('POSITION','NORMAL'):
+                  if name not in attrs:continue
+                  a=g['accessors'][attrs[name]];v=g['bufferViews'][a['bufferView']]
+                  assert a['type']=='VEC3' and a['componentType']==5126 and not a.get('sparse') and v.get('byteStride',12)==12
+                  off=v.get('byteOffset',0)+a.get('byteOffset',0)
+                  x=np.frombuffer(b,dtype='<f4',count=a['count']*3,offset=off).reshape(-1,3).copy()
+                  assert np.isfinite(x).all()
+                  x[:,[0,2]]*=-1;b[off:off+x.nbytes]=x.tobytes()
+                  if 'min' in a or name=='POSITION':a['min']=x.min(0).tolist();a['max']=x.max(0).tolist()
+              return pack(g,b)
+          expected={
+              'chair-predicted':'1673916ebe46d0c4d54937ef20a154e5ac9ebd4dbf0ec142a74b97e69d8f6a69',
+              'chair-reference':'3b038c07f7046e190c44eb6f1eaaf295a0f8cb1ee688f2e09c9309014ab4ae73',
+              'police_woman-predicted':'403c5cc899ac5e87afed2a9c39f39ca8bb08d0177c7c26bedb181eb25ababa57',
+              'police_woman-reference':'4c6f4b494fdd7d33920aea612073753f1351fa4a73a0d8deb1ba4ae594e1c064'}
+          rows=[]
+          for name,sha in expected.items():
+              original=(Path('fixtures')/name/'model.glb').read_bytes()
+              rotated=turn(original);actual=hashlib.sha256(rotated).hexdigest()
+              assert actual==sha,(name,actual,sha)
+              assert split(turn(rotated))==split(original)
+              (Path('evidence')/(name+'.glb')).write_bytes(rotated)
+              rows.append({'case':name,'sha256':actual,'matches_visual_qa_bytes':True,'roundtrip_equal':True})
+          Path('evidence/byte-audit.json').write_text(json.dumps(rows,indent=2))
+          print(json.dumps(rows),flush=True)
+          PY
+      - name: Validate the exact delivered bytes with Khronos
+        run: |
+          npm install --prefix /tmp/forge-validator --ignore-scripts --no-audit --no-fund gltf-validator@2.0.0-dev.3.10
+          node - <<'JS'
+          const fs=require('fs'),v=require('/tmp/forge-validator/node_modules/gltf-validator');
+          (async()=>{const rows=[];for(const n of fs.readdirSync('evidence').filter(n=>n.endsWith('.glb'))){const r=await v.validateBytes(new Uint8Array(fs.readFileSync('evidence/'+n)),{uri:n,maxIssues:100});rows.push({file:n,issues:r.issues});}fs.writeFileSync('evidence/khronos.json',JSON.stringify(rows,null,2));console.log(JSON.stringify(rows));if(rows.length!==4||rows.some(x=>x.issues.numErrors||x.issues.numWarnings))process.exitCode=1;})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forge-orientation-turn-validation
+          path: evidence/
+          retention-days: 7
