@@ -36,6 +36,14 @@ jobs:
         run: python verification/f01/forge_color_qa.py -v
       - name: Items 15-22 pose rig (arm depth, surface weights, humanoid-only gate, five clips)
         run: python verification/f01/pose_rig_qa.py -v
+      - name: Item 22 actual rigged GLB walk sole contact measurement
+        run: python verification/f01/walk_contact_audit.py verification/f01/evidence/models-rigged/child-rigged.glb walk-contact-qa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-f01-walk-contact
+          path: walk-contact-qa/
+          if-no-files-found: ignore
       - name: No secrets in tracked files
         run: |
           ! git grep -nE 'KGAT_[A-Za-z0-9]{16,}|hf_[A-Za-z0-9]{30,}' -- . ':!*.glb'
