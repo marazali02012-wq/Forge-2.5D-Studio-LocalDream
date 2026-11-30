@@ -338,3 +338,5 @@ F01 yerel: mevcut SAM2 ile EfficientSAM-Ti karşılaştırmalı dokunmalı kesim
 30 Kasım: INT8 tam üretim regresyonu geçti, 6 açı kalite RED. 36 gerçek maske temizleme karşılaştırması yapıldı: close1 12/12 küçük IoU artışı, deneysel; erode1 ve clicked components varsayılan dışı. F01 açık.
 
 30 Kasım: U2NetP gerçek 6 nesne/12 vaka A-B başarıyla ölçüldü, görseller incelendi; 0.162 sn vs 8.599 sn CPU, ortalama IoU .9004 vs .9305. Hızlı isteğe bağlı lab kesim aracı eklendi; gerçek maske PNG export 12/12, kalite varsayılanı korunuyor, CLI tam çıkarım ve fiziksel telefon açık.
+
+30 Kasım: CPU tuning 12/12 GLB validator başarılı, 8192 chunk iki nesnede %1.4–7.7 süre azalması, geometri/renk aynı. 7 açı kalite RED (flamingo kopuk uzuvlar). Bağlantılı yüzey denetimi ve 96/128 çözünürlük A/B, ayrı hızlı U2NetP CLI tekrarı eklendi. F01 açık.

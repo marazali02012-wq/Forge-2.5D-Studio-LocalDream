@@ -1,0 +1,105 @@
+name: Forge F01 portable cutout and detail A-B
+on:
+  push:
+    branches: [forge-f01-local-inference-lab]
+    paths: ['.github/workflows/forge-f01-portable-detail.yml','studio/local-inference/audit_connected_surfaces.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cutout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install isolated runtime
+        run: |
+          python3 -m venv /tmp/forge-cut
+          /tmp/forge-cut/bin/python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0'
+      - name: Actual fast CLI on two distinct objects and backgrounds
+        run: |
+          mkdir -p /tmp/forge-examples fast-cutout
+          p=/tmp/forge-cut/bin/python
+          for obj in chair flamingo horse robot police_woman; do
+            curl --fail --location --max-time 60 -o "/tmp/forge-examples/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+          done
+          "$p" studio/local-inference/compare_portable_cutout.py prepare fast-cutout --sources /tmp/forge-examples/*.png
+          for obj in chair flamingo; do
+            for bg in gradient pattern; do
+              dir="fast-cutout/$obj-$bg"
+              for rep in 1 2; do
+                "$p" studio/local-inference/portable_cutout.py "$dir/input.png" "$dir/fast-$rep.png" --weights /tmp/forge-fast/u2netp.onnx
+              done
+            done
+          done
+          "$p" - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image
+          import numpy as np
+          report={}
+          for name in ('chair-gradient','chair-pattern','flamingo-gradient','flamingo-pattern'):
+              d=Path('fast-cutout')/name
+              src=np.asarray(Image.open(d/'input.png').convert('RGB'))
+              ref=np.asarray(Image.open(d/'truth.png').convert('L'))>=128
+              masks=[];rows=[]
+              sheet=Image.new('RGB',(src.shape[1]*4,src.shape[0]))
+              for i,filename in enumerate(('input.png','truth.png','fast-1.png','fast-2.png')):
+                  im=Image.open(d/filename).convert('RGBA')
+                  if i==1:
+                      im=Image.fromarray(src.copy());im.putalpha(Image.open(d/filename).convert('L'))
+                  tile=Image.new('RGB',im.size,(35,38,45));tile.paste(im,(0,0),im);sheet.paste(tile,(i*im.width,0))
+                  if i<2:continue
+                  arr=np.asarray(im);assert np.array_equal(src,arr[:,:,:3])
+                  m=arr[:,:,3]>=128;masks.append(m)
+                  meta=json.loads((d/(filename+'.json')).read_text())
+                  rows.append({**meta,'iou':float((m&ref).sum()/max(1,(m|ref).sum()))})
+              assert np.array_equal(*masks)
+              sheet.save(d/'cli-views.png');report[name]=rows
+          Path('fast-cutout/cli-report.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-fast-cli
+          path: fast-cutout/
+          if-no-files-found: error
+  detail:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Isolated CPU and render runtime
+        run: |
+          python3 -m venv /tmp/forge-detail
+          /tmp/forge-detail/bin/python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1' 'Pillow==11.3.0' 'scikit-image==0.25.2' 'trimesh==4.7.4'
+          npm install --no-save --ignore-scripts playwright@1.56.1 three@0.170.0 gltf-validator@2.0.0-dev.3.10
+          npx playwright install --with-deps chromium
+      - name: Real detail A-B two objects two resolutions two repetitions
+        run: |
+          mkdir -p detail-ab
+          for obj in chair flamingo; do
+            curl --fail --location --max-time 60 -o "/tmp/$obj.png" "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/examples/$obj.png"
+            rows=()
+            for rep in 1 2; do
+              for n in 96 128; do
+                out="detail-ab/$obj/n$n-r$rep"
+                /tmp/forge-detail/bin/python studio/local-inference/probe_full_int8.py --image "/tmp/$obj.png" --mask "/tmp/$obj.png" --out "$out" --weights /tmp/forge-int8-weights --threads 2 --batch 8192 --resolution "$n"
+                node -e "const fs=require('fs');const p=process.argv[1];require('gltf-validator').validateBytes(new Uint8Array(fs.readFileSync(p+'/model.glb'))).then(r=>{fs.writeFileSync(p+'/validator.json',JSON.stringify(r,null,2));if(r.issues.numErrors)process.exitCode=1})" "$out"
+                rows+=("$n-r$rep|$out/source.png|$out/model.glb")
+              done
+            done
+            FORGE_VIEW_TOP=1 FORGE_VIEW_BOTTOM=1 FORGE_VIEW_COLORS=1 node verification/f01/glb_views.mjs node_modules/three "detail-ab/$obj/views.png" "${rows[@]}"
+          done
+          /tmp/forge-detail/bin/python studio/local-inference/audit_connected_surfaces.py detail-ab
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forge-detail-ab
+          path: detail-ab/
+          if-no-files-found: error
