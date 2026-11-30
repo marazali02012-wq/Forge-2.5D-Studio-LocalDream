@@ -48,13 +48,15 @@ def prepare(source,out,weights,engine,runtime="ort"):
         reviewed_mask(source,mask).save(out)
     print(json.dumps({'engine':engine,'runtime':runtime,'mask':str(out),'review_required':True,'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest()}))
 
-def generate(source,mask,out,weights,detail):
+def generate(source,mask,out,weights,detail,offline=False):
     reviewed_mask(source,mask)
     if out.exists():raise ValueError('output directory exists')
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         work=Path(tmp)/'result'
-        run([sys.executable,HERE/'probe_full_int8.py','--image',source,'--mask',mask,'--out',work,'--weights',weights,'--threads',2,'--batch',8192,'--resolution',128 if detail else 96,'--threshold',20 if detail else 25])
+        cmd=[sys.executable,HERE/'probe_full_int8.py','--image',source,'--mask',mask,'--out',work,'--weights',weights,'--threads',2,'--batch',8192,'--resolution',128 if detail else 96,'--threshold',20 if detail else 25]
+        if offline:cmd.append('--offline')
+        run(cmd)
         raw=work/'raw.glb';(work/'model.glb').rename(raw)
         ori=subprocess.run([sys.executable,str(ORIENT),str(raw),str(mask),str(work/'model.glb')],check=True,capture_output=True,text=True)
         (work/'orientation.json').write_text(ori.stdout)
@@ -68,8 +70,8 @@ def generate(source,mask,out,weights,detail):
 def main():
     p=argparse.ArgumentParser();sub=p.add_subparsers(dest='action',required=True)
     c=sub.add_parser('cutout');c.add_argument('source',type=Path);c.add_argument('out',type=Path);c.add_argument('--weights',type=Path,required=True);c.add_argument('--engine',choices=['quality','fast'],default='quality');c.add_argument('--runtime',choices=['ort','mnn','ncnn'],default='ort')
-    g=sub.add_parser('generate');g.add_argument('source',type=Path);g.add_argument('mask',type=Path);g.add_argument('out',type=Path);g.add_argument('--weights',type=Path,required=True);g.add_argument('--reviewed',action='store_true',required=True);g.add_argument('--detail',action='store_true')
+    g=sub.add_parser('generate');g.add_argument('source',type=Path);g.add_argument('mask',type=Path);g.add_argument('out',type=Path);g.add_argument('--weights',type=Path,required=True);g.add_argument('--reviewed',action='store_true',required=True);g.add_argument('--detail',action='store_true');g.add_argument('--offline',action='store_true')
     a=p.parse_args()
     if a.action=='cutout':prepare(a.source,a.out,a.weights,a.engine,a.runtime)
-    else:generate(a.source,a.mask,a.out,a.weights,a.detail)
+    else:generate(a.source,a.mask,a.out,a.weights,a.detail,a.offline)
 if __name__=='__main__':main()

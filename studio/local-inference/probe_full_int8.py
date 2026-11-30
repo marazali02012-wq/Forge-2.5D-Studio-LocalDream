@@ -13,7 +13,12 @@ import trimesh
 REPO="fernandotonon/QtMeshEditor-triposr-onnx"
 BASE="https://huggingface.co"
 NAMES=("triposr_encoder_int8.onnx","triposr_decoder.onnx")
-def download(rev,item,folder):
+REV="01b2f1add36601f964a89fd8a3159919ced4aa40"
+PINNED={
+    NAMES[0]:{"rfilename":NAMES[0],"size":436065556,"lfs":{"sha256":"0439dd35121fde195e73f93b0d81113be67ef9c1caa1db6498ae6c16e12fe089"}},
+    NAMES[1]:{"rfilename":NAMES[1],"size":180692,"lfs":{"sha256":"68ab06fb5ed4646c6dc15293ec83de62ba11d50294030795e860bea96cd81706"}},
+}
+def download(rev,item,folder,offline=False):
     name=item["rfilename"]
     size=item.get("size")
     expected=(item.get("lfs") or {}).get("sha256")
@@ -26,7 +31,9 @@ def download(rev,item,folder):
             if hashlib.file_digest(f,"sha256").hexdigest()==expected:
                 print("verified cached",name,size,flush=True)
                 return p,{"name":name,"bytes":size,"sha256":expected}
-    with urllib.request.urlopen(f"{BASE}/{REPO}/resolve/{rev}/{name}",timeout=90) as response,p.open("wb") as f:
+    if offline:raise ValueError("offline weight missing or integrity failure: "+name)
+    partial=p.with_suffix(".onnx.part")
+    with urllib.request.urlopen(f"{BASE}/{REPO}/resolve/{rev}/{name}",timeout=90) as response,partial.open("wb") as f:
         while True:
             chunk=response.read(1024*1024)
             if not chunk:break
@@ -34,6 +41,7 @@ def download(rev,item,folder):
             if n>size:raise ValueError("oversized weights")
             digest.update(chunk);f.write(chunk)
     if n!=size or digest.hexdigest()!=expected:raise ValueError("model integrity failure")
+    partial.replace(p)
     print("verified",name,n,flush=True)
     return p,{"name":name,"bytes":n,"sha256":expected}
 def main():
@@ -46,18 +54,14 @@ def main():
     p.add_argument("--threads",type=int,default=2,choices=[1,2,4])
     p.add_argument("--batch",type=int,default=4096,choices=[2048,4096,8192,16384])
     p.add_argument("--threshold",type=float,default=25.0,choices=[15.0,20.0,25.0])
+    p.add_argument("--offline",action="store_true",help="Do not contact network; require verified cached weights")
     a=p.parse_args()
     a.out.mkdir(parents=True,exist_ok=True);a.weights.mkdir(parents=True,exist_ok=True)
     started=time.monotonic()
-    with urllib.request.urlopen(f"{BASE}/api/models/{REPO}?blobs=true",timeout=60) as response:
-        meta=json.loads(response.read(2_000_000))
-    rev="01b2f1add36601f964a89fd8a3159919ced4aa40"
-    if meta["sha"]!=rev:raise ValueError("upstream model revision changed; review before updating")
-    if not re.fullmatch(r"[0-9a-f]{40}",rev):raise ValueError("invalid revision")
-    items={x["rfilename"]:x for x in meta["siblings"]}
+    rev=REV
     files=[]; records=[]
     for n in NAMES:
-        f,info=download(rev,items[n],a.weights);files.append(f);records.append(info)
+        f,info=download(rev,PINNED[n],a.weights,offline=a.offline);files.append(f);records.append(info)
     downloaded=time.monotonic()
     original=ImageOps.exif_transpose(Image.open(a.image)).convert("RGBA")
     im=Image.open(a.mask).convert("RGBA") if a.mask else original
@@ -116,7 +120,7 @@ def main():
     mesh.export(a.out/"model.glb")
     model=trimesh.load(a.out/"model.glb",force="mesh",process=False)
     if len(model.faces)==0 or len(model.vertices)==0 or not np.isfinite(model.vertices).all():raise ValueError("GLB reimport failed")
-    report={"revision":rev,"weights":records,"source_sha256":hashlib.sha256(a.image.read_bytes()).hexdigest(),"mask_sha256":hashlib.sha256(a.mask.read_bytes()).hexdigest() if a.mask else None,"resolution":n,"density_threshold":a.threshold,"threads":a.threads,"batch":batch,"encoder_seconds":encode_seconds,"density_seconds":density_seconds,"mesh_and_color_seconds":time.monotonic()-t,"end_to_end_seconds_excluding_download":time.monotonic()-downloaded,"peak_rss_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,"vertices":len(model.vertices),"triangles":len(model.faces),"watertight":bool(model.is_watertight),"glb_bytes":(a.out/"model.glb").stat().st_size,"actual_image_to_3d":True,"physical_android":False,"quality_approved":False}
+    report={"revision":rev,"offline":a.offline,"weights":records,"source_sha256":hashlib.sha256(a.image.read_bytes()).hexdigest(),"mask_sha256":hashlib.sha256(a.mask.read_bytes()).hexdigest() if a.mask else None,"resolution":n,"density_threshold":a.threshold,"threads":a.threads,"batch":batch,"encoder_seconds":encode_seconds,"density_seconds":density_seconds,"mesh_and_color_seconds":time.monotonic()-t,"end_to_end_seconds_excluding_download":time.monotonic()-downloaded,"peak_rss_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,"vertices":len(model.vertices),"triangles":len(model.faces),"watertight":bool(model.is_watertight),"glb_bytes":(a.out/"model.glb").stat().st_size,"actual_image_to_3d":True,"physical_android":False,"quality_approved":False}
     (a.out/"full-report.json").write_text(json.dumps(report,indent=2))
     print(json.dumps(report),flush=True)
 if __name__=="__main__":main()
