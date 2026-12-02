@@ -1,4 +1,6 @@
 """Private single-worker image-to-GLB API. Requires adequate CPU RAM."""
+import atexit,time
+from inference_worker import InferenceWorker
 import hmac,io,os,pathlib,subprocess,sys,tempfile,threading,struct,json
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from PIL import Image,ImageOps
@@ -7,6 +9,9 @@ TOKEN=os.environ.get("FORGE_API_TOKEN","")
 if len(TOKEN)<32:raise RuntimeError("Set a strong FORGE_API_TOKEN")
 ORIGINS=set(os.environ.get("FORGE_ALLOWED_ORIGINS","").split(","))-{""}
 LOCK=threading.Lock()
+MESH_WORKER=InferenceWorker()
+atexit.register(MESH_WORKER.close)
+REQUIRED_CLIPS={"idle","walk","attack","hurt","death"}
 LIMIT=5*1024*1024
 Image.MAX_IMAGE_PIXELS=12_000_000
 class BoundedServer(ThreadingHTTPServer):
@@ -29,7 +34,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin",origin);self.send_header("Vary","Origin")
     def respond(self,status,body,typ="application/json"):
         if isinstance(body,dict):body=json.dumps(body).encode()
-        self.send_response(status);self.cors();self.send_header("Content-Type",typ);self.send_header("Content-Length",str(len(body)));self.send_header("Cache-Control","no-store");self.end_headers()
+        self.send_response(status);self.cors()
+        if getattr(self, "timings", None):
+            self.send_header("Server-Timing", ", ".join(self.timings))
+            self.send_header("Access-Control-Expose-Headers", "Server-Timing")
+        self.send_header("Content-Type",typ);self.send_header("Content-Length",str(len(body)));self.send_header("Cache-Control","no-store");self.end_headers()
         try:self.wfile.write(body)
         except (BrokenPipeError,ConnectionResetError):pass
     def do_OPTIONS(self):
@@ -39,6 +48,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=="/health":self.respond(200,{"service":"forge-triposr-cpu","version":"R70.34","busy":LOCK.locked()})
         else:self.respond(404,{"error":"not found"})
     def do_POST(self):
+        self.timings = []
         self.connection.settimeout(20)
         # Preserve the existing endpoint and rig behavior. Opt-in static
         # high-detail extraction uses the same real model and safety limits.
@@ -70,17 +80,23 @@ class Handler(BaseHTTPRequestHandler):
                 env=dict(os.environ,FORGE_IMAGE=str(path/"input.png"),FORGE_OUTPUT=str(path/"result"),FORGE_RESOLUTION=resolution)
                 env.pop("FORGE_API_TOKEN",None)
                 env["FORGE_RELAX"]="1" if self.path.endswith("-rig") else "0"
-                r=subprocess.run([sys.executable,str(ROOT/"cpu_probe.py")],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=300)
-                if r.returncode:raise RuntimeError("generation failed")
+                started = time.monotonic()
+                stats = MESH_WORKER.generate(path/"result", path/"input.png", int(resolution), self.path.endswith("-rig"))
+                self.timings = [f'mesh;dur={(time.monotonic()-started)*1000:.1f}',
+                                f'load;dur={stats["load_seconds"]*1000:.1f}',
+                                'model-cache;desc="' + ('hit' if stats["model_reused"] else 'miss') + '"']
                 if self.path=="/v1/generate-rig":
                     mesh=path/"result/relaxed.glb"
                     if not mesh.exists():mesh=path/"result/generated.glb"
+                    rig_started = time.monotonic()
                     proc=subprocess.run([sys.executable,str(ROOT/"rig_adaptive.py"),str(mesh),str(path/"rig"),"--texture","--no-poses"],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=100)
+                    self.timings.append(f"rig;dur={(time.monotonic()-rig_started)*1000:.1f}")
                     if proc.returncode:
                         self.respond(422,{"error":"Bu model için iskelet oluşturulamadı. Statik üretimi kullanabilirsin."});return
                     rig=path/"rig"
                     metrics=json.loads((rig/"report.json").read_text())
-                    if not all(c["accepted"] for c in metrics["clips"].values()):
+                    if (metrics.get("joints") != 26 or set(metrics.get("clips", {})) != REQUIRED_CLIPS
+                            or not all(c.get("accepted") is True for c in metrics["clips"].values())):
                         self.respond(422,{"error":"Animasyon deformasyon sınırını geçti."});return
                     output=rig/"robot_rig_candidate.glb"
                     if output.stat().st_size>32*1024*1024:
@@ -107,8 +123,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not fits_editor(data):
                     self.respond(422,{"error":"Model düzenleyici sınırını aştı. Standart çözünürlük (128) ile yeniden deneyin."});return
                 self.respond(200,data,"model/gltf-binary")
+        except (subprocess.TimeoutExpired,TimeoutError):self.respond(504,{"error":"generation timed out"})
         except (ValueError,OSError,Image.DecompressionBombError):self.respond(400,{"error":"invalid image or upload"})
-        except subprocess.TimeoutExpired:self.respond(504,{"error":"generation timed out"})
         except Exception:self.respond(500,{"error":"generation failed"})
         finally:LOCK.release()
 if __name__=="__main__":BoundedServer((os.getenv("FORGE_BIND","127.0.0.1"),int(os.getenv("PORT","8765"))),Handler).serve_forever()
