@@ -7,11 +7,15 @@ key=os.environ['FORGE_API_TOKEN']
 api=os.environ.get('FORGE_QA_API','http://127.0.0.1:8785')
 editor=os.environ.get('FORGE_QA_EDITOR','http://127.0.0.1:8788/Forge_R70_34_Studio.html')
 inputs=Path(os.environ.get('FORGE_QA_IMAGES','cases'))
-assert len(list(inputs.glob('*.png')))==10,'Provide all ten original character PNGs'
+sources = sorted(inputs.glob('*.png'))
+if os.environ.get('FORGE_QA_SUITE') == 'six-characters':
+ assert {p.stem for p in sources} == {'swordsman','armored','archer','mage','healer','monster'}, 'Missing character input'
+else:
+ assert len(sources)==10,'Provide all ten original character PNGs'
 report={}
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.environ.get('FORGE_QA_CHROMIUM'),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
- for i,src in enumerate(sorted(inputs.glob('*.png'))):
+ for i,src in enumerate(sources):
   w,h=[(800,360),(740,360),(667,375)][i%3]
   page=browser.new_page(viewport={'width':w,'height':h},has_touch=True,is_mobile=True)
   errors=[]
@@ -25,8 +29,9 @@ with sync_playwright() as pw:
    start=time.monotonic()
    with page.expect_response(lambda r:r.url.endswith('/generate-rig') and r.request.method=='POST',timeout=430000) as req:fc.value.set_files(src)
    r=req.value;row.update(status=r.status,seconds=round(time.monotonic()-start,2),input_sha256=hashlib.sha256(src.read_bytes()).hexdigest())
+   row['server_timing']=r.headers.get('server-timing','')
    if r.status!=200:
-    row['error']=page.locator('#msg').inner_text();raise RuntimeError('HTTP '+str(r.status))
+    row['error']=r.json().get('error', '');raise RuntimeError('HTTP '+str(r.status))
    page.wait_for_function("document.querySelector('#rigClip').length===5",timeout=20000)
    view=page.locator('#animatedModel')
    for clip in ['idle','walk','attack','hurt','death']:
@@ -35,13 +40,16 @@ with sync_playwright() as pw:
     view.evaluate('e=>{e.pause();e.currentTime=e.duration/2}')
     page.screenshot(path=str(out/f'{src.stem}_clip_{clip}.jpg'),type='jpeg',quality=80)
    view.evaluate('e=>{e.pause();e.currentTime=0}')
+   page.select_option('#rigClip','idle')
+   view.evaluate('e=>{e.pause();e.currentTime=0}')
    for angle in [0,90,180,270,45]:
     view.evaluate("(e,a)=>{e.cameraOrbit=a+'deg 85deg auto';e.jumpCameraToGoal()}",angle)
     page.wait_for_timeout(140)
     page.screenshot(path=str(out/f'{src.stem}_{angle}.jpg'),type='jpeg',quality=82)
    with page.expect_download() as dl:page.click('#saveRig')
    data=dl.value.path().read_bytes()
-   assert len(data)==int(r.headers['content-length']) and data[:4]==b'glTF'
+   assert data==r.body() and len(data)==int(r.headers['content-length']) and data[:4]==b'glTF'
+   row['glb_sha256']=hashlib.sha256(data).hexdigest()
    (out/f'{src.stem}.glb').write_bytes(data)
    row.update(animations=5,angles=5,bytes=len(data),viewport=[w,h],overflow=page.evaluate('document.documentElement.scrollWidth>innerWidth'))
   except Exception as e:row['failure']=str(e)

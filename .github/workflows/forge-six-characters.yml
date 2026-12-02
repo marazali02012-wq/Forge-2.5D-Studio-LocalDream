@@ -1,0 +1,95 @@
+name: Six character image uploads to animated GLB
+on:
+  push:
+    branches: [forge-r70-surface-lab]
+    paths: ['verification/f01/character_*.py', 'verification/r70_34/browser_chain.py', 'verification/r70_34/check_poses.py', 'studio/cloud-ai/inference_worker.py', 'studio/cloud-ai/rig_adaptive.py', '.github/workflows/forge-six-characters.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-uploads:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      FORGE_QA_API: http://127.0.0.1:8765
+      FORGE_QA_EDITOR: http://127.0.0.1:8788/Forge_R70_34_Studio.html
+      FORGE_ALLOWED_ORIGINS: http://127.0.0.1:8788
+      FORGE_QA_IMAGES: cases
+      FORGE_QA_OUTPUT: evidence34
+      FORGE_QA_SUITE: six-characters
+      PYTHONPATH: /tmp/triposr
+      OPENBLAS_NUM_THREADS: 1
+      FORGE_CPU_THREADS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch upstream and install CPU-only dependencies
+        run: |
+          git init /tmp/triposr
+          git -C /tmp/triposr fetch --depth 1 https://github.com/VAST-AI-Research/TripoSR.git 107cefdc244c39106fa830359024f6a2f1c78871
+          git -C /tmp/triposr checkout FETCH_HEAD
+          pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy==1.26.4 scipy==1.13.1 scikit-image==0.24.0 omegaconf==2.3.0 Pillow==10.4.0 einops==0.7.0 transformers==4.46.3 tokenizers==0.20.3 trimesh==4.4.9 networkx==3.4.2 shapely==2.0.6 huggingface-hub==0.26.5 'rembg[cpu]==2.0.61' opencv-python-headless==4.10.0.84 onnxruntime==1.20.1 numba==0.60.0 imageio==2.36.0 imageio-ffmpeg==0.5.1 playwright==1.56.0
+          # Only substitute the CPU marching cubes implementation, not model inference.
+          printf 'def marching_cubes(*args, **kwargs):\n    raise RuntimeError("CPU backend not installed")\n' > /tmp/triposr/torchmcubes.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install independent viewers and validator
+        run: |
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends blender
+          npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+      - name: Build existing studio and prepare six source images
+        run: |
+          node studio/cloud-ai/ai_import_patch.mjs
+          node studio/cloud-ai/connected_patch.mjs
+          python verification/f01/character_cases.py cases
+      - name: Upload each PNG, inspect animation, orbit and download
+        id: browser
+        run: |
+          key=$(python -c 'import secrets; print(secrets.token_hex(32))')
+          echo "::add-mask::$key"
+          export FORGE_API_TOKEN="$key"
+          python studio/cloud-ai/private_api.py > /tmp/forge-api.log 2>&1 &
+          api_pid=$!
+          python -m http.server 8788 --bind 127.0.0.1 > /tmp/forge-editor.log 2>&1 &
+          web_pid=$!
+          trap 'kill "$api_pid" "$web_pid" || true' EXIT
+          curl --retry 12 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8765/health
+          result=0
+          python verification/r70_34/browser_chain.py || result=$?
+          python verification/f01/character_evidence.py
+          exit "$result"
+      - name: Validate all available files independently
+        if: always() && hashFiles('evidence34/**/*.glb') != ''
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'; import path from 'node:path'; import validator from 'gltf-validator';
+          const out={};
+          for(const name of fs.readdirSync('evidence34',{recursive:true}).filter(n=>n.endsWith('.glb'))){
+            const r=await validator.validateBytes(new Uint8Array(fs.readFileSync(path.join('evidence34',name))));
+            out[name]={errors:r.issues.numErrors,warnings:r.issues.numWarnings,infos:r.issues.numInfos};
+          }
+          console.log(JSON.stringify(out));
+          fs.writeFileSync('evidence34/khronos.json',JSON.stringify(out,null,2));
+          if(Object.values(out).some(v=>v.errors||v.warnings))process.exitCode=1;
+          JS
+      - name: Independently import in Blender
+        if: always() && hashFiles('evidence34/**/*.glb') != ''
+        run: blender -b --python-exit-code 1 -P verification/f01/character_blender.py
+      - name: Measure skinned animation between keyframes
+        if: always() && hashFiles('evidence34/*.glb') != ''
+        run: python verification/r70_34/check_poses.py
+      - name: Save per-character evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: six-character-production-evidence
+          path: |
+            cases/
+            evidence34/
+          if-no-files-found: warn
+          retention-days: 14
