@@ -1,0 +1,53 @@
+[
+  {
+    "subject": "warrior",
+    "raw_sha": "03ea95967b89b992e43dc7cb3fc319be0a758bf2edc4ccf5d368cb280741279f",
+    "export_sha": "59b55d988e56d9e815d9e42556630b6d29481b7559ea20de1d8574638e97375d",
+    "triangles": 14810,
+    "raw_unique_vertices": 7405,
+    "export_vertices": 7405,
+    "raw_color_type": 5123,
+    "export_color_type": 5126,
+    "raw_material": null,
+    "export_material": {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.8
+      }
+    },
+    "importColor": 0,
+    "importPos": 0,
+    "exportCornerColorMax": 2.9671807899589453e-8,
+    "exportCornerPosMax": 5.9564198240380506e-8,
+    "gpuVertexColorMax": 2.9671807899589453e-8,
+    "camera": [
+      0,
+      1.3119701357225755,
+      2.797760298650738
+    ],
+    "drawingSize": [
+      1100,
+      607
+    ],
+    "tone": 4,
+    "stock_restored_pixel_sha": "0c0ad970946b401b014dfaafdf964e0f8aee89f0f33be474b081cedbaebb9bcb",
+    "legacy_restored_exact": true,
+    "rawCheck": [
+      0,
+      0
+    ],
+    "expCheck": [
+      0,
+      0
+    ],
+    "jsErrors": 0,
+    "externalRequests": 0
+  }
+]

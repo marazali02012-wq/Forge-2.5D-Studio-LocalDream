@@ -1,0 +1,86 @@
+{
+  "warrior": {
+    "status": "rendered",
+    "alignment_iou": 0.9314878327617181,
+    "chosen_pitch": -6,
+    "pitches": [
+      [
+        0.9303952395096121,
+        -12
+      ],
+      [
+        0.9314878327617181,
+        -6
+      ],
+      [
+        0.9204645114464572,
+        0
+      ],
+      [
+        0.9181590835753469,
+        6
+      ],
+      [
+        0.9051266176705544,
+        12
+      ]
+    ],
+    "vertices": 7405,
+    "eligible_vertices": 2555,
+    "back_or_hidden_unchanged": 4850,
+    "triangles": 14810,
+    "glb_bytes": 445724,
+    "source_sha": "d815e721967ea3d6163823e518bfc9edb03d3ba7ae33fbf1e3c1c760cc1b5550",
+    "base_sha": "391fd2d535fc98714eb04a4c9c2052866256b0adccd0a3a8d3aec5422edba665",
+    "candidate_sha": "03ea95967b89b992e43dc7cb3fc319be0a758bf2edc4ccf5d368cb280741279f",
+    "views": {
+      "photo-side": {
+        "masked_mean_rgb_change_255": 17.485321158458433,
+        "silhouette_exact": true
+      },
+      "oblique": {
+        "masked_mean_rgb_change_255": 15.197259988624225,
+        "silhouette_exact": true
+      },
+      "left": {
+        "masked_mean_rgb_change_255": 5.475987776433323,
+        "silhouette_exact": true
+      },
+      "rear": {
+        "masked_mean_rgb_change_255": 0.0,
+        "silhouette_exact": true
+      },
+      "right": {
+        "masked_mean_rgb_change_255": 3.8762630399167786,
+        "silhouette_exact": true
+      }
+    },
+    "vertex_geometry_exact": true
+  },
+  "mercury": {
+    "status": "rejected by silhouette anchor prior to coloring",
+    "fit": 0.7009956351810116,
+    "pitches": [
+      [
+        0.6776599921476246,
+        -12
+      ],
+      [
+        0.7009956351810116,
+        -6
+      ],
+      [
+        0.6731070350072699,
+        0
+      ],
+      [
+        0.5942334554463274,
+        6
+      ],
+      [
+        0.5422625480684645,
+        12
+      ]
+    ]
+  }
+}
