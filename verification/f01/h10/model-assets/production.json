@@ -1,0 +1,9 @@
+{
+  "cpu_weights_loader": "mmap",
+  "worker_wall_seconds": 50.92183518899992,
+  "network_guard": "Linux seccomp AF_INET/AF_INET6 self-check passed",
+  "real_generation": true,
+  "device": "cpu",
+  "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+  "bytes": 326964
+}

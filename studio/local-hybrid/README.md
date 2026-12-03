@@ -92,3 +92,15 @@ python3.11 pkg/launch.py --runtime ./forge-runtime --assets ./varliklar \
   --wheelhouse ./wheelhouse --check-only
 python3.11 pkg/launch.py --runtime ./forge-runtime
 ```
+
+## Dört model dosyasını hazırla
+
+İlk kez resmî kaynaklardan yaklaşık 1,68 GB model dosyasını hazırla:
+
+```bash
+python3 pkg/prepare_assets.py --destination ./varliklar --download
+```
+
+Daha önce alınmış aynı sürümü ağsız kopyalamak için `--from-directory`,
+yalnız SHA ve boyut denetimi için `--verify-only` kullan. Yarım veya bozuk
+dosya asıl ada konmaz, mevcut dosya ezilmez. Ağırlıklar ZIP'e dahil değildir.
