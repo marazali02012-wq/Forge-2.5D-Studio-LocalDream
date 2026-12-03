@@ -1,0 +1,14 @@
+{
+  "commit": "2cc888f088edf50c16e5b1e76674587863cf2504",
+  "hardware": "Tesla T4",
+  "queue_worker_seconds": 95.18352746963501,
+  "sha256": "56257133a75d0d0199b380c8d7b11bc05f7d299cf9b78b406227277d5cb99b2e",
+  "bytes": 513464,
+  "worker": {
+    "device": "cuda:0",
+    "real": true,
+    "sha256": "56257133a75d0d0199b380c8d7b11bc05f7d299cf9b78b406227277d5cb99b2e",
+    "bytes": 513464,
+    "cpu_weights_loader": "stock"
+  }
+}
