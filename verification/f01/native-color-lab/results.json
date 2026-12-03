@@ -1,0 +1,62 @@
+[
+  {
+    "subject": "horse",
+    "degrees": 0,
+    "glb_sha256": "bc9a824fd802608dda6c7906097aa9d18d4d39941a6eb4fb35b8156491d3172b",
+    "interior_pixels": 2021,
+    "screen_mae_stock": 84.189,
+    "screen_mae_decode_before_export": 17.707,
+    "stock_inner_6px": 86.419,
+    "decode_inner_6px": 17.456
+  },
+  {
+    "subject": "horse",
+    "degrees": 90,
+    "glb_sha256": "bc9a824fd802608dda6c7906097aa9d18d4d39941a6eb4fb35b8156491d3172b",
+    "interior_pixels": 648,
+    "screen_mae_stock": 81.015,
+    "screen_mae_decode_before_export": 15.189,
+    "stock_inner_6px": 83.806,
+    "decode_inner_6px": 15.879
+  },
+  {
+    "subject": "horse",
+    "degrees": 180,
+    "glb_sha256": "bc9a824fd802608dda6c7906097aa9d18d4d39941a6eb4fb35b8156491d3172b",
+    "interior_pixels": 1669,
+    "screen_mae_stock": 81.048,
+    "screen_mae_decode_before_export": 13.599,
+    "stock_inner_6px": 84.017,
+    "decode_inner_6px": 12.876
+  },
+  {
+    "subject": "bust",
+    "degrees": 0,
+    "glb_sha256": "83d67e61b7e8efff385326ecac403c0c8d44ac02745c66a18eb15e1edce65d2c",
+    "interior_pixels": 2014,
+    "screen_mae_stock": 61.017,
+    "screen_mae_decode_before_export": 11.59,
+    "stock_inner_6px": 60.498,
+    "decode_inner_6px": 11.241
+  },
+  {
+    "subject": "bust",
+    "degrees": 90,
+    "glb_sha256": "83d67e61b7e8efff385326ecac403c0c8d44ac02745c66a18eb15e1edce65d2c",
+    "interior_pixels": 1166,
+    "screen_mae_stock": 72.555,
+    "screen_mae_decode_before_export": 12.425,
+    "stock_inner_6px": 74.504,
+    "decode_inner_6px": 13.309
+  },
+  {
+    "subject": "bust",
+    "degrees": 180,
+    "glb_sha256": "83d67e61b7e8efff385326ecac403c0c8d44ac02745c66a18eb15e1edce65d2c",
+    "interior_pixels": 1919,
+    "screen_mae_stock": 74.377,
+    "screen_mae_decode_before_export": 9.185,
+    "stock_inner_6px": 75.27,
+    "decode_inner_6px": 9.35
+  }
+]
