@@ -1,0 +1,98 @@
+[
+  {
+    "file": "lock-19.glb",
+    "input": {
+      "sha": "3816f7fc4185e77f1f61aaaecf0d3c5c74ae5aac2cf26f47c8de36a0dd0b61ef",
+      "bytes": 496224,
+      "vertexCount": 9518,
+      "triangleCount": 19036,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 19036
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "632d3955827b32590e7616d6f7e73919477f7695a48dee89d115a15691e23b24",
+      "bytes": 457980,
+      "vertexCount": 9518,
+      "triangleCount": 19036,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "chandelier-20.glb",
+    "input": {
+      "sha": "8fb7bf2d1607763a6c1946f02ccec3579229e7e217b3bf845014bf02037990a9",
+      "bytes": 681724,
+      "vertexCount": 13087,
+      "triangleCount": 26166,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 26166
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "3c5e8774be6b00c725023e50d5efbbf59f5bc913827b0f661ddca354abdb5c29",
+      "bytes": 629248,
+      "vertexCount": 13087,
+      "triangleCount": 26166,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]
