@@ -56,7 +56,7 @@ def install(a):
      shutil.copyfileobj(incoming,out,1024*1024)
    check_file(dest,digest)
   refs=stage/"hf/hub/models--facebook--dino-vitb16/refs"; refs.mkdir();(refs/"main").write_text(DINO)
-  for name in ["runtime.py","worker.py","cpu_probe.py","torchmcubes.py","requirements.txt"]:
+  for name in ["runtime.py","worker.py","cpu_probe.py","torchmcubes.py","requirements.txt","manager.py","hardware.py"]:
    shutil.copyfile(ROOT/name,stage/name)
   # Build venv at its final path because virtualenv scripts embed absolute paths.
   stage.rename(rt)
@@ -73,15 +73,16 @@ def install(a):
  except Exception:
   shutil.rmtree(rt);raise
  print(str(rt))
-def run(a):
+def run(a, device='cpu', interpreter=None):
  rt=a.runtime.resolve(); metadata=json.loads((rt/"runtime.json").read_text())
  if metadata.get("engine")!=ENGINE or metadata.get("weights")!=WEIGHTS: raise ValueError("Unexpected runtime revision")
  image=a.image.resolve()
  if not image.is_file() or not (0<image.stat().st_size<=20*1024*1024): raise ValueError("Image missing or exceeds 20 MiB")
  for digest,_,rel in ASSETS.values(): check_file(rt/rel,digest)
  output=a.output.resolve();output.mkdir(exist_ok=False)
- env=dict(os.environ,HF_HOME=str(rt/"hf"),HF_HUB_CACHE=str(rt/"hf/hub"),HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",FORGE_MODEL_PATH=str(rt/"model"),U2NET_HOME=str(rt/"mask"),FORGE_CPU_THREADS=str(a.threads),OMP_NUM_THREADS=str(a.threads),OPENBLAS_NUM_THREADS="1",CUDA_VISIBLE_DEVICES="",NUMBA_CACHE_DIR=str(rt/"numba"))
- subprocess.run([metadata["python"],"-I",str(rt/"worker.py"),str(rt),str(image),str(output),str(a.resolution)],env=env,check=True)
+ env=dict(os.environ,HF_HOME=str(rt/"hf"),HF_HUB_CACHE=str(rt/"hf/hub"),HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",FORGE_MODEL_PATH=str(rt/"model"),U2NET_HOME=str(rt/"mask"),FORGE_CPU_THREADS=str(a.threads),OMP_NUM_THREADS=str(a.threads),OPENBLAS_NUM_THREADS="1",NUMBA_CACHE_DIR=str(rt/"numba"))
+ if device=="cpu": env["CUDA_VISIBLE_DEVICES"]=""
+ subprocess.run([interpreter or metadata["python"],"-I",str(rt/"worker.py"),str(rt),str(image),str(output),str(a.resolution),device],env=env,check=True)
 def main():
  a=parse()
  try: (install if a.command=="install" else run)(a)

@@ -1,0 +1,32 @@
+"""One local job entry point for verified CPU runtime or a separately provided CUDA environment."""
+import argparse,json,tempfile
+from pathlib import Path
+from hardware import inspect_gpu
+from runtime import run
+def choose_device(preference, probe):
+ if preference=="cpu":return "cpu"
+ available=[] if probe.get("backend")!="cuda" else [d for d in probe.get("devices",[]) if d.get("usable") is True and type(d.get("index")) is int and d["index"]>=0]
+ if available:return "cuda:"+str(max(available,key=lambda d:d.get("free_bytes",0))["index"])
+ if preference=="cuda":raise ValueError("CUDA was requested but no functioning CUDA device was detected")
+ return "cpu"
+def main():
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument("--runtime",required=True,type=Path);p.add_argument("--image",required=True,type=Path);p.add_argument("--output",required=True,type=Path)
+ p.add_argument("--device",choices=("auto","cpu","cuda"),default="auto");p.add_argument("--gpu-python",help="Existing local Python with CUDA-enabled PyTorch and matching dependencies")
+ p.add_argument("--resolution",type=int,choices=(128,192),default=128);p.add_argument("--threads",type=int,choices=(1,2,3,4),default=4);a=p.parse_args()
+ out=a.output.resolve()
+ try:
+  if out.exists():raise FileExistsError("Output already exists")
+  metadata=json.loads((a.runtime.resolve()/"runtime.json").read_text()); candidate=a.gpu_python or metadata["python"]
+  probe={"backend":"not_probed","devices":[]} if a.device=="cpu" else inspect_gpu(candidate)
+  device=choose_device(a.device,probe)
+  out.parent.mkdir(parents=True,exist_ok=True)
+  with tempfile.TemporaryDirectory(prefix=".forge-job-",dir=out.parent) as t:
+   a.output=Path(t)/"result"
+   run(a,device,candidate if device.startswith("cuda:") else None)
+   result=json.loads((a.output/"report.json").read_text())
+   if result.get("device")!=device or result.get("real_generation") is not True:raise ValueError("Backend report does not match requested real production")
+   (a.output/"manager.json").write_text(json.dumps({"requested":a.device,"selected":device,"gpu_probe":probe,"actual_production":True},indent=2)+"\n")
+   if out.exists():raise FileExistsError("Output became occupied")
+   a.output.rename(out)
+ except (OSError,ValueError) as e:raise SystemExit(str(e)) from None
+if __name__=="__main__":main()

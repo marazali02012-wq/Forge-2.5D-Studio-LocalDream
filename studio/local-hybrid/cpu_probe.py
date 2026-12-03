@@ -18,12 +18,12 @@ TRIPOSR_REVISION = "5b521936b01fbe1890f6f9baed0254ab6351c04a"
 
 
 @lru_cache(maxsize=1)
-def load_model(source):
+def load_model(source, device='cpu'):
     if source == "stabilityai/TripoSR":
         config = hf_hub_download(source, "config.yaml", revision=TRIPOSR_REVISION)
         hf_hub_download(source, "model.ckpt", revision=TRIPOSR_REVISION)
         source = str(pathlib.Path(config).parent)
-    model = TSR.from_pretrained(source, config_name="config.yaml", weight_name="model.ckpt").eval().to("cpu")
+    model = TSR.from_pretrained(source, config_name="config.yaml", weight_name="model.ckpt").eval().to(device)
     model.renderer.set_chunk_size(4096)
     return model
 
@@ -34,12 +34,12 @@ def mask_session():
     return rembg.new_session("u2netp")
 
 
-def generate(out, sample, resolution, relax):
+def generate(out, sample, resolution, relax, device='cpu'):
     out = pathlib.Path(out).resolve()
     out.mkdir(exist_ok=True)
     if resolution not in (128, 192, 256):
         raise ValueError("unsupported mesh resolution")
-    report = {"device": "cpu", "real_generation": False, "model": "stabilityai/TripoSR", "resolution": resolution}
+    report = {"device": device, "real_generation": False, "model": "stabilityai/TripoSR", "resolution": resolution}
     try:
         torch.set_num_threads(max(1,min(4,int(os.getenv("FORGE_CPU_THREADS","4")))))
         im=Image.new("RGB",(384,384),(128,128,128));d=ImageDraw.Draw(im)
@@ -81,12 +81,12 @@ def generate(out, sample, resolution, relax):
         im.save(out/"input.png")
         start=time.monotonic()
         before = load_model.cache_info().hits
-        model = load_model(os.getenv("FORGE_MODEL_PATH", "stabilityai/TripoSR"))
+        model = load_model(os.getenv("FORGE_MODEL_PATH", "stabilityai/TripoSR"), device)
         report["model_reused"] = load_model.cache_info().hits > before
         report["load_seconds"]=time.monotonic()-start
         inference_start = time.monotonic()
         with torch.inference_mode():
-            z=model([im],device="cpu")
+            z=model([im],device=device)
             assert torch.isfinite(z).all()
             mesh=model.extract_mesh(z,True,resolution=resolution)[0]
         report["inference_seconds"] = time.monotonic() - inference_start

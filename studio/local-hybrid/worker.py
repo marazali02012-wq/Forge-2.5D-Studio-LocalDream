@@ -25,7 +25,8 @@ def no_inet():
   except PermissionError: continue
   raise RuntimeError("Internet socket isolation self-check failed")
 
-rt,image,out,res=sys.argv[1:]
+rt,image,out,res,*args=sys.argv[1:]
+device=args[0] if args else 'cpu'
 no_inet()
 start=time.monotonic()
 sys.path[:0]=[rt,str(Path(rt)/"vendor")]
@@ -35,7 +36,7 @@ with Image.open(image) as src:
  if src.format not in ("PNG","JPEG","WEBP") or src.width*src.height>20000000: raise ValueError("Expected PNG, JPEG or WebP up to 20 MP")
  src.verify()
 from cpu_probe import generate
-result=generate(out,image,int(res),False)
+result=generate(out,image,int(res),False,device=device)
 if result.get("real_generation") is not True: raise RuntimeError("No real GLB was generated")
 result.update(network_guard="Linux seccomp AF_INET/AF_INET6 self-check passed",engine="TripoSR",worker_wall_seconds=time.monotonic()-start)
 (Path(out)/"report.json").write_text(json.dumps(result,indent=2)+"\n")
