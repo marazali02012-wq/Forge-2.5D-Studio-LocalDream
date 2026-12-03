@@ -1,0 +1,32 @@
+{
+  "status": "candidate",
+  "iou": 0.911788216485635,
+  "guard": 0.83,
+  "painted": 3829,
+  "vertices": 13308,
+  "ring": 1202,
+  "second": 748,
+  "core": 1879,
+  "back_exact": true,
+  "unpainted_exact": true,
+  "variants": {
+    "hard": {
+      "crossing_median": 0.3535415828227997,
+      "crossing_p95": 0.6405745148658755,
+      "near_boundary_p95": 0.5135789483785628,
+      "sha256": "17f490b1c000d5a4a233d6a02b0052d1de768bb5e50ea71840ef606ab967032f"
+    },
+    "one": {
+      "crossing_median": 0.24597913026809692,
+      "crossing_p95": 0.4767452657222748,
+      "near_boundary_p95": 0.3792981654405593,
+      "sha256": "f0e554fc2545b7df2e1c54564b4a37fe10aebdf28fed436a7c4dbc9102df537b"
+    },
+    "two": {
+      "crossing_median": 0.1927741914987564,
+      "crossing_p95": 0.39741863608360295,
+      "near_boundary_p95": 0.3202926829457282,
+      "sha256": "896038329f4ff6f5bfc3882efb73981b13f661ebfb68a066dfe4346b49c5db39"
+    }
+  }
+}

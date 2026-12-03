@@ -1,0 +1,14 @@
+{
+  "hard": {
+    "max_triangle_corner_color_delta": 0.0,
+    "corners": 79860
+  },
+  "one": {
+    "max_triangle_corner_color_delta": 0.0,
+    "corners": 79860
+  },
+  "two": {
+    "max_triangle_corner_color_delta": 0.0,
+    "corners": 79860
+  }
+}

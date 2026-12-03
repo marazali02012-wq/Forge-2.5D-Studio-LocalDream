@@ -1,0 +1,149 @@
+[
+  {
+    "file": "teapot-hard.glb",
+    "input": {
+      "sha": "17f490b1c000d5a4a233d6a02b0052d1de768bb5e50ea71840ef606ab967032f",
+      "bytes": 853188,
+      "vertexCount": 13308,
+      "triangleCount": 26620,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING",
+        "UNUSED_OBJECT"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 26620
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "025e3625f6d7c8f662b4582a77bb4dae6d3123e60d147e32db03bad23d7e51c1",
+      "bytes": 639928,
+      "vertexCount": 13308,
+      "triangleCount": 26620,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "teapot-one.glb",
+    "input": {
+      "sha": "f0e554fc2545b7df2e1c54564b4a37fe10aebdf28fed436a7c4dbc9102df537b",
+      "bytes": 853188,
+      "vertexCount": 13308,
+      "triangleCount": 26620,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING",
+        "UNUSED_OBJECT"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 26620
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "f51ab108c662bed434a59bb5b3ed75781792d3c176a26b586e67ff31fb5f2e66",
+      "bytes": 639928,
+      "vertexCount": 13308,
+      "triangleCount": 26620,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "teapot-two.glb",
+    "input": {
+      "sha": "896038329f4ff6f5bfc3882efb73981b13f661ebfb68a066dfe4346b49c5db39",
+      "bytes": 853188,
+      "vertexCount": 13308,
+      "triangleCount": 26620,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING",
+        "UNUSED_OBJECT"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 26620
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "f55d251adab27ce5e729d4e9ed1ad15b7dfed0a827a9a85543b08ed701554de7",
+      "bytes": 639928,
+      "vertexCount": 13308,
+      "triangleCount": 26620,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]
