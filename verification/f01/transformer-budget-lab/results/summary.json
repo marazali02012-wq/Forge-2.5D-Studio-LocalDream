@@ -1,0 +1,33 @@
+{
+  "aggregate": {
+    "4": {
+      "seconds": 66.59599447999994,
+      "worker_cpu_s": 177.009705996,
+      "pss_gib": 3.6573877334594727,
+      "rss_gib": 3.6878013610839844
+    },
+    "6": {
+      "seconds": 54.445857109000144,
+      "worker_cpu_s": 198.574241929,
+      "pss_gib": 3.6578550338745117,
+      "rss_gib": 3.6882896423339844
+    }
+  },
+  "warm_medians_s": {
+    "4": {
+      "self_attention": 4.041543901,
+      "cross_attention": 1.8333008345,
+      "feed_forward": 5.248483549,
+      "normalization_residual_other": 0.23607945099999927
+    },
+    "6": {
+      "self_attention": 3.125882281,
+      "cross_attention": 1.4142208805,
+      "feed_forward": 3.4923267570000003,
+      "normalization_residual_other": 0.24465708049999968
+    }
+  },
+  "dominant": "feed_forward",
+  "latency_change_pct": 18.244546786742134,
+  "worker_cpu_cost_change_pct": 12.182685583064746
+}
