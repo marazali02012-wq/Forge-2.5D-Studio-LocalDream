@@ -541,15 +541,30 @@ async function advance(env, kaggle, job) {
     job.message = 'Önceki gönderim belirsiz; otomatik yeniden gönderim güvenlik nedeniyle kapalı.';
     return save(env, job);
   }
+  let justCompleted = false;
   if (job.state === 'submitted' || job.state === 'running') {
     const status = await kaggle.status(job.slug, job.mode);
-    if (status === 'complete') { job.state = 'verifying'; return save(env, job); }
-    if (status === 'error' || status === 'cancelled') return finish(env, job, 'error', 'Kaggle oturumu hata verdi veya iptal edildi.');
-    if (status === 'running' && job.state !== 'running') { job.state = 'running'; return save(env, job); }
-    return job;
+    if (status !== 'complete') {
+      if (status === 'error' || status === 'cancelled') return finish(env, job, 'error', 'Kaggle oturumu hata verdi veya iptal edildi.');
+      if (status === 'running' && job.state !== 'running') { job.state = 'running'; return save(env, job); }
+      return job;
+    }
+    job.state = 'verifying';
+    await save(env, job); // keep a durable retry point; never resubmit a completed kernel
+    if (env.COORDINATED !== true || job.mode !== 'animated' || env.FAST_ANIMATED_DELIVERY !== '1') return job;
+    justCompleted = true;
   }
   if (job.state === 'verifying') {
-    const result = await kaggle.mobileOutput(job.slug, job.inference_id || job.id, job.source_sha256 || job.id, job.mode);
+    let result;
+    try {
+      result = await kaggle.mobileOutput(job.slug, job.inference_id || job.id, job.source_sha256 || job.id, job.mode);
+    } catch (error) {
+      // A completed notebook can briefly have no listing. Yield once from the fused poll;
+      // the next request applies the original verification/error handling.
+      if (justCompleted && error instanceof HttpError && error.status === 502 &&
+          ['Rapor bulunamadı','Mobil model bulunamadı'].includes(error.message)) return job;
+      throw error;
+    }
     if (result.rejected) {
       job.gates = result.gates;
       return finish(env, job, 'rejected', result.legacy ? 'Bu oturum mobil model üretmeyen eski şablonla çalıştı; model teslim edilmedi.' : MESSAGES.rejected);
