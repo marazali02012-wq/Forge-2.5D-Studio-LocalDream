@@ -1,0 +1,32 @@
+[
+  {
+    "subject": "teapot",
+    "degrees": 0,
+    "glb_sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778",
+    "interior_pixels": 2006,
+    "screen_mae_stock": 67.131,
+    "screen_mae_decode_before_export": 7.991,
+    "stock_inner_6px": 67.664,
+    "decode_inner_6px": 8.331
+  },
+  {
+    "subject": "teapot",
+    "degrees": 90,
+    "glb_sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778",
+    "interior_pixels": 1680,
+    "screen_mae_stock": 68.818,
+    "screen_mae_decode_before_export": 6.656,
+    "stock_inner_6px": 69.344,
+    "decode_inner_6px": 7.131
+  },
+  {
+    "subject": "teapot",
+    "degrees": 180,
+    "glb_sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778",
+    "interior_pixels": 1984,
+    "screen_mae_stock": 66.059,
+    "screen_mae_decode_before_export": 5.223,
+    "stock_inner_6px": 66.184,
+    "decode_inner_6px": 4.621
+  }
+]

@@ -344,3 +344,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-03: **F01 renk zinciri: editör veriyi koruyor; GLB ışık olmadan da soluk.** [At ve büst renk denetimi](FORGE_F01_RENK_ZINCIRI_2026-12-03.md). 2/2 içe/dışa aktarım, 4 Khronos 0/0, 14 gerçek WebGL2/Three.js ekranı; maksimum dışa aktarma RGB farkı 2,97e-8. Varsayılan korunur. Sırada TripoSR radyans PNG ile GLB renk kodlaması kontrolü; F01 açık.
 
 - 2026-12-03: **F01 TripoSR yerel renk kodlaması adayı.** [İki gerçek GLB, altı ortak açıda native renk kıyası](FORGE_F01_NATIVE_RENK_2026-12-03.md). Stok SHA exact; RGB farkı 61–84→9–18. İki SHA ile sınırlı float renk adayı, geometri korunuyor, 2/2 gerçek editör ve Khronos 4×0/0. Dosya artışı ~%31; varsayılan ve canlı değişmedi. Sırada üçüncü nesne ve daha küçük aday; F01 açık.
+
+- 2026-12-03: **F01 küçük renk adayı: 16 bit.** [Üç nesne, dokuz açı](FORGE_F01_KUCUK_RENK_2026-12-03.md). Demlik stok exact; float yakını maksimum 0,021/255, dosya +%7,7. Geometri ve alfa exact, 12 Khronos 0/0 ve 3 gerçek editör içe/dışa aktarım. Aday yalnız deneyde. Sırada varsayılanı kapalı TripoSR CPU statik yol testi. F01 açık.

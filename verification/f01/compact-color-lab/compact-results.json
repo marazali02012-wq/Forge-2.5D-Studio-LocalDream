@@ -1,0 +1,62 @@
+[
+  {
+    "bits": 8,
+    "sha256": "b9dfe3473cc08a9a8353d41fd05a769a57503db896b37489dacb723ff7df1544",
+    "max_linear_quantization": 0.0019556799785801597,
+    "max_srgb_255_quantization": 6.0,
+    "mean_srgb_255_quantization": 0.7730773000961298,
+    "subject": "horse",
+    "old_bytes": 394988,
+    "bytes": 394984
+  },
+  {
+    "bits": 16,
+    "sha256": "6b3fba7ebf6f60fe089b82743884cc8e4a6c290501f96686c5bda9311f5af8a8",
+    "max_linear_quantization": 7.603962993790736e-06,
+    "max_srgb_255_quantization": 0.02303501945525227,
+    "mean_srgb_255_quantization": 0.0031529801105663695,
+    "subject": "horse",
+    "old_bytes": 394988,
+    "bytes": 425288
+  },
+  {
+    "bits": 8,
+    "sha256": "3fd9770500dce1fcfe51d33884387178fdcd6de26a8cd6f2448a62411fcf7db9",
+    "max_linear_quantization": 0.0019556799785801597,
+    "max_srgb_255_quantization": 6.0,
+    "mean_srgb_255_quantization": 0.44716295077382917,
+    "subject": "bust",
+    "old_bytes": 428724,
+    "bytes": 428724
+  },
+  {
+    "bits": 16,
+    "sha256": "ecd44750dc68792dadb87e51523532a85ae971864f22534e8d39ddc9a7313f9a",
+    "max_linear_quantization": 7.603962993790736e-06,
+    "max_srgb_255_quantization": 0.02303501945525227,
+    "mean_srgb_255_quantization": 0.0018856885866479819,
+    "subject": "bust",
+    "old_bytes": 428724,
+    "bytes": 461620
+  },
+  {
+    "bits": 8,
+    "sha256": "424d1cd7d3c36f41b0d25daa5f6047b5ab4a74a9d74bce333a1d716621263407",
+    "max_linear_quantization": 0.0019556799785801597,
+    "max_srgb_255_quantization": 6.0,
+    "mean_srgb_255_quantization": 0.6486668542892239,
+    "subject": "teapot",
+    "old_bytes": 513496,
+    "bytes": 513496
+  },
+  {
+    "bits": 16,
+    "sha256": "8089377efa2ea9ce966edad1bdbd771bb494c1d63f731bcacd72be47883d2c90",
+    "max_linear_quantization": 7.603962993790736e-06,
+    "max_srgb_255_quantization": 0.02303501945525227,
+    "mean_srgb_255_quantization": 0.002606560278507437,
+    "subject": "teapot",
+    "old_bytes": 513496,
+    "bytes": 552908
+  }
+]
