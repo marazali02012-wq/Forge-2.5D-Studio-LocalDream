@@ -1,0 +1,21 @@
+{
+  "clips": [
+    "attack",
+    "death",
+    "hurt",
+    "idle",
+    "walk"
+  ],
+  "views": 5,
+  "rig_download_sha256_matches": true,
+  "static_editor": {
+    "triangles": 19700,
+    "valid": true
+  },
+  "khronos": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "runtimeErrors": [],
+  "network": []
+}

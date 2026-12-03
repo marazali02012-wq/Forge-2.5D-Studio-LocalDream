@@ -1,0 +1,70 @@
+{
+  "actual_os_budget": {
+    "affinity": 2,
+    "cpu_quota_threads": null,
+    "ram_ceiling": null,
+    "ram_headroom": null
+  },
+  "lab_opt_in": true,
+  "operator_verified_host": false,
+  "chosen": {
+    "threads": 2,
+    "loader": "stock",
+    "reason": "host_not_verified"
+  },
+  "worker": [
+    {
+      "threads": 2,
+      "affinity": 2
+    },
+    {
+      "threads": 2,
+      "affinity": 2
+    }
+  ],
+  "jobs": [
+    {
+      "sha256": "811566a25ec857f233bc1e9038e870737e92333521d20637a3f087eca845feff",
+      "bytes": 1221392,
+      "vertices": 9101,
+      "triangles": 14076,
+      "joints": 26,
+      "clips": [
+        "idle",
+        "walk",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "mesh_ms": 35845.8,
+      "inference_ms": 19188.6,
+      "load_ms": 13431.3,
+      "cache": "miss",
+      "rig_ms": 5179.7,
+      "post_to_headers_s": 41.04848782300019,
+      "download_s": 0.006878892999793607,
+      "verify_write_s": 0.003202533000148833,
+      "input_sha256": "db07070ca003b2de04d839928eedabcfed23945da60487557c4ff2ab082150e6",
+      "output": "archer.glb",
+      "route": "rig"
+    },
+    {
+      "sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778",
+      "bytes": 513496,
+      "vertices": 9850,
+      "triangles": 19700,
+      "joints": 0,
+      "clips": [],
+      "mesh_ms": 23861.0,
+      "inference_ms": 23267.8,
+      "load_ms": 0.2,
+      "cache": "hit",
+      "post_to_headers_s": 23.989337525000337,
+      "download_s": 0.003913452999768197,
+      "verify_write_s": 0.002872836999813444,
+      "input_sha256": "66b0b8f7dd759e97d20665999885e0548f96c95dadee6bf9762ccd877c596b8c",
+      "output": "teapot.glb",
+      "route": "static"
+    }
+  ]
+}
