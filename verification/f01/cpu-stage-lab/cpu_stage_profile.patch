@@ -1,0 +1,79 @@
+--- a/studio/cloud-ai/cpu_probe.py
++++ b/studio/cloud-ai/cpu_probe.py
+@@ -1,4 +1,5 @@
+ import hashlib,json,pathlib,struct,time,os,resource
++_import_start = time.monotonic()
+ from math import ceil as np_ceil
+ import torch
+ from PIL import Image,ImageDraw
+@@ -17,6 +18,9 @@
+ TRIPOSR_REVISION = "5b521936b01fbe1890f6f9baed0254ab6351c04a"
+ 
+ 
++_import_seconds = time.monotonic() - _import_start
++
++
+ @lru_cache(maxsize=1)
+ def load_model(source):
+     if source == "stabilityai/TripoSR":
+@@ -35,6 +39,8 @@
+ 
+ 
+ def generate(out, sample, resolution, relax):
++    lab_start = time.monotonic()
++    stages = {"imports": _import_seconds}
+     out = pathlib.Path(out).resolve()
+     out.mkdir(exist_ok=True)
+     if resolution not in (128, 192, 256):
+@@ -80,16 +86,22 @@
+             report["input"]="synthetic blue cube"
+         im.save(out/"input.png")
+         start=time.monotonic()
++        stages["prepare"] = start - lab_start
+         before = load_model.cache_info().hits
+         model = load_model(os.getenv("FORGE_MODEL_PATH", "stabilityai/TripoSR"))
+         report["model_reused"] = load_model.cache_info().hits > before
+         report["load_seconds"]=time.monotonic()-start
+         inference_start = time.monotonic()
++        stages["load"] = inference_start - start
+         with torch.inference_mode():
+             z=model([im],device="cpu")
+             assert torch.isfinite(z).all()
++            extract_start = time.monotonic()
++            stages["forward"] = extract_start - inference_start
+             mesh=model.extract_mesh(z,True,resolution=resolution)[0]
+         report["inference_seconds"] = time.monotonic() - inference_start
++        post_start = time.monotonic()
++        stages["extract"] = post_start - extract_start
+         assert len(mesh.vertices)>100 and len(mesh.faces)>100
+         # Correct winding if closed component volume indicates inversion.
+         if mesh.is_watertight and mesh.volume<0:mesh.invert()
+@@ -97,6 +109,8 @@
+         # Preserve actual AI geometry and per-vertex colors; test a conservative
+         # surface relaxation with explicit orientation and topology gates.
+         mesh.export(out/"generated.glb",include_normals=True)
++        relax_start = time.monotonic()
++        stages["winding_and_export"] = relax_start - post_start
+         if resolution>128 or relax:
+             from trimesh.smoothing import filter_taubin
+             original=mesh.copy()
+@@ -119,6 +133,8 @@
+                 assert len(check.faces)==len(original.faces)
+                 assert np.isfinite(check.vertex_normals).all() and check.visual.kind=="vertex"
+ 
++        check_start = time.monotonic()
++        stages["relax_and_check"] = check_start - relax_start
+         # A real mesh and its color attributes must survive export/import.
+         import trimesh,numpy as np
+         restored=trimesh.load(out/"generated.glb",force="mesh")
+@@ -131,6 +147,10 @@
+         data=(out/"generated.glb").read_bytes()
+         assert struct.unpack_from("<4sII",data)==(b"glTF",2,len(data))
+         report.update(real_generation=True,vertices=len(mesh.vertices),faces=len(mesh.faces),watertight=bool(mesh.is_watertight),bytes=len(data),seconds=time.monotonic()-start)
++        done = time.monotonic()
++        stages["reimport_and_check"] = done - check_start
++        stages["generate_total"] = done - lab_start
++        report["lab_stage_seconds"] = stages
+     except Exception as error:
+         report["error"] = repr(error)
+         raise

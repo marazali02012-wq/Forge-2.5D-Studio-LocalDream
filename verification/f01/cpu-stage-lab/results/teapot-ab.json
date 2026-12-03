@@ -1,0 +1,20 @@
+{
+  "identical_sha256": {
+    "input.png": "3e4bb2d1b45c4a9583ca8fb22e7e5921c54d16e729ce284dfa9333d929c6b541",
+    "generated.glb": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778",
+    "relaxed.glb": "c3e70b23e058c1bc11cd98b1c00be0c2d2589ef6de9cd2e7f31006cde44514fd"
+  },
+  "stages_seconds": {
+    "imports": 1.890294792000077,
+    "prepare": 0.4227956429999722,
+    "load": 9.874561426000128,
+    "forward": 13.679057959999682,
+    "extract": 2.1714029720001236,
+    "winding_and_export": 0.03143520699995861,
+    "relax_and_check": 0.10237654799993834,
+    "reimport_and_check": 0.04241820300012478,
+    "generate_total": 26.324047958999927
+  },
+  "vertices": 9850,
+  "faces": 19700
+}
