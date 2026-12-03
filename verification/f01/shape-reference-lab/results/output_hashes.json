@@ -1,0 +1,18 @@
+{
+  "baseline": {
+    "bust.glb": "83d67e61b7e8efff385326ecac403c0c8d44ac02745c66a18eb15e1edce65d2c",
+    "horse.glb": "bc9a824fd802608dda6c7906097aa9d18d4d39941a6eb4fb35b8156491d3172b"
+  },
+  "yup": {
+    "bust.glb": "c04f17c6b7f26b8d36cb4096a27b6842e185b3d2507e9e8855e49fcc08999126",
+    "horse.glb": "8135869190c6ff8f27f245e99f1d2a5e113b1feb5e173eee847f42f8d017f45e"
+  },
+  "editor": {
+    "bust-export.glb": "4182d741e49625ca1d861e82a4a0c607bff129dbe3079c74db8a21e7178fdae5",
+    "horse-export.glb": "a169e48e61f5cbc7a313869e992777a860baa6a709c7c6edfd664e41171437ee"
+  },
+  "yup-editor": {
+    "bust-export.glb": "ee1d008442fccd15681b6816beda18e8eb2d01f6a8bd1b185c679b94167da19a",
+    "horse-export.glb": "37a8f3ec7b01cab82adc0242e039f5d3495f4af8076ec86834c140407ce6fd41"
+  }
+}

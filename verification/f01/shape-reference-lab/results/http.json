@@ -1,0 +1,54 @@
+[
+  {
+    "sha256": "83d67e61b7e8efff385326ecac403c0c8d44ac02745c66a18eb15e1edce65d2c",
+    "bytes": 428724,
+    "vertices": 8221,
+    "triangles": 16438,
+    "joints": 0,
+    "clips": [],
+    "mesh_ms": 31740.6,
+    "inference_ms": 13416.5,
+    "load_ms": 13809.3,
+    "cache": "miss",
+    "post_to_headers_s": 31.810847018999993,
+    "download_s": 0.0006748709997737024,
+    "verify_write_s": 0.0026923039999928733,
+    "input_sha256": "d856be83082d69635d67330d59287a1bafa9662442f7a6ac584ed6849a5ce446",
+    "output": "bust.glb",
+    "route": "static",
+    "source_sha256": "5f008775e037176b3f25ccbae185949320d0d1e0bae47465cc43cf28d303e1b5",
+    "input_pixels": [
+      491,
+      624
+    ],
+    "label": "bust",
+    "resolution": 128,
+    "forced_rig": false
+  },
+  {
+    "sha256": "bc9a824fd802608dda6c7906097aa9d18d4d39941a6eb4fb35b8156491d3172b",
+    "bytes": 394988,
+    "vertices": 7572,
+    "triangles": 15140,
+    "joints": 0,
+    "clips": [],
+    "mesh_ms": 13764.5,
+    "inference_ms": 13432.8,
+    "load_ms": 0.0,
+    "cache": "hit",
+    "post_to_headers_s": 13.835892109999804,
+    "download_s": 0.0003990000000158034,
+    "verify_write_s": 0.0012974159999430412,
+    "input_sha256": "ba55cd724e2a4d4ca011a3aae40e0abfe192d38e8f0fccc8d8dd9e16fc9f15d9",
+    "output": "horse.glb",
+    "route": "static",
+    "source_sha256": "fbe600139a792bfb93f20bcc85f815654dd4bdb046abc5482eb8ce1857902370",
+    "input_pixels": [
+      468,
+      624
+    ],
+    "label": "horse",
+    "resolution": 128,
+    "forced_rig": false
+  }
+]

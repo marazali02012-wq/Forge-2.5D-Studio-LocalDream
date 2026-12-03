@@ -1,0 +1,94 @@
+[
+  {
+    "fixture": "bust",
+    "object_id": 207699,
+    "title": "Cosimo I de' Medici (1519–1574), Duke of Florence",
+    "object_number": "1987.280",
+    "public_domain": true,
+    "license": "CC0 (Met Open Access)",
+    "credit": "The Metropolitan Museum of Art, New York, Wrightsman Fund, 1987",
+    "page": "https://www.metmuseum.org/art/collection/search/207699",
+    "metadata": "https://collectionapi.metmuseum.org/public/collection/v1/objects/207699",
+    "photos": [
+      {
+        "file": "bust-input.jpg",
+        "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP242104.jpg",
+        "sha256": "5f008775e037176b3f25ccbae185949320d0d1e0bae47465cc43cf28d303e1b5",
+        "model_input": true
+      },
+      {
+        "file": "bust-DP242105.jpg",
+        "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP242105.jpg",
+        "sha256": "232094b81787f71addc9dea5f4289436a71742b98eb414652e65cd3dc54536f6",
+        "model_input": false
+      },
+      {
+        "file": "bust-DP242106.jpg",
+        "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP242106.jpg",
+        "sha256": "335b5995e3f1f2ac3abc6560430882a2e23808fd13b45a47ddcdcb3201b92c56",
+        "model_input": false
+      },
+      {
+        "file": "bust-DP236925.jpg",
+        "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP236925.jpg",
+        "sha256": "8acfcf4bb8182191d544041181b989b665be251626d4d5e4e6f2e3cdbca6c3e5",
+        "model_input": false
+      },
+      {
+        "file": "bust-DT5748.jpg",
+        "url": "https://images.metmuseum.org/CRDImages/es/web-large/DT5748.jpg",
+        "sha256": "c961d817cfc4905b5f4934be0b1a82d5385020e348e2433c119b570660e6d553",
+        "model_input": false
+      }
+    ]
+  },
+  {
+    "fixture": "horse",
+    "object_id": 251268,
+    "title": "Bronze statuette of a horse",
+    "object_number": "23.69",
+    "public_domain": true,
+    "license": "CC0 (Met Open Access)",
+    "credit": "The Metropolitan Museum of Art, New York, Fletcher Fund, 1923",
+    "page": "https://www.metmuseum.org/art/collection/search/251268",
+    "metadata": "https://collectionapi.metmuseum.org/public/collection/v1/objects/251268",
+    "photos": [
+      {
+        "file": "horse-input.jpg",
+        "url": "https://images.metmuseum.org/CRDImages/gr/web-large/TOAH_DP120127.jpg",
+        "sha256": "fbe600139a792bfb93f20bcc85f815654dd4bdb046abc5482eb8ce1857902370",
+        "model_input": true
+      },
+      {
+        "file": "horse-DP120123.jpg",
+        "url": "https://images.metmuseum.org/CRDImages/gr/web-large/DP120123.jpg",
+        "sha256": "f6be633bbf890568cc279bfa740836b52ef782a09464f8921c806bc875e777f7",
+        "model_input": false
+      },
+      {
+        "file": "horse-DP120124.jpg",
+        "url": "https://images.metmuseum.org/CRDImages/gr/web-large/DP120124.jpg",
+        "sha256": "16fcac2c595d343032fb818ac0162a07effa5768ff258e6ae02a9b39c4d91eef",
+        "model_input": false
+      },
+      {
+        "file": "horse-DP120125.jpg",
+        "url": "https://images.metmuseum.org/CRDImages/gr/web-large/DP120125.jpg",
+        "sha256": "54fc7a16f9f533d71c0afcb380d3988cab5500681c0b2d59ac28d717f6a53919",
+        "model_input": false
+      },
+      {
+        "file": "horse-DP120126.jpg",
+        "url": "https://images.metmuseum.org/CRDImages/gr/web-large/DP120126.jpg",
+        "sha256": "0ffe273c3c3fb56a480a5e92288d2418845d0c8c9dad77a55e9cd8275f7492be",
+        "model_input": false
+      },
+      {
+        "file": "horse-DP120127.jpg",
+        "url": "https://images.metmuseum.org/CRDImages/gr/web-large/DP120127.jpg",
+        "sha256": "ae8ad2696ec406821eb313c4c5d1bd20f8b9b281174c1b25161baac4537a9504",
+        "model_input": false
+      }
+    ]
+  }
+]
