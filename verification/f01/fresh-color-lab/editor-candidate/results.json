@@ -1,0 +1,104 @@
+[
+  {
+    "subject": "iso_house",
+    "raw_sha": "4ef82debf540ac2b7316d939b39872758abd1e4410e797acf7accac533f4e5b7",
+    "export_sha": "0d38c8ab5ae2ad3cc095d4485d1d74f69b6152e8d42aaafb6f977a2cfcd747d5",
+    "triangles": 24364,
+    "raw_unique_vertices": 12168,
+    "export_vertices": 12168,
+    "raw_color_type": 5123,
+    "export_color_type": 5126,
+    "raw_material": null,
+    "export_material": {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.8
+      }
+    },
+    "importColor": 0,
+    "importPos": 0,
+    "exportCornerColorMax": 2.8746837688053972e-8,
+    "exportCornerPosMax": 1.1847972958278774e-7,
+    "gpuVertexColorMax": 2.8746837688053972e-8,
+    "camera": [
+      0,
+      1.3119701357225755,
+      2.797760298650738
+    ],
+    "drawingSize": [
+      1100,
+      607
+    ],
+    "tone": 4,
+    "stock_restored_pixel_sha": "f24760eb2504e1efa7e29e5c0f163ce73d1346c6dfabc15bfcc743592fde3c7a",
+    "legacy_restored_exact": true,
+    "rawCheck": [
+      0,
+      0
+    ],
+    "expCheck": [
+      0,
+      0
+    ],
+    "jsErrors": 0,
+    "externalRequests": 0
+  },
+  {
+    "subject": "flamingo",
+    "raw_sha": "a784a274ccfc03f3e1bf2b58b00068e5b6083b0784cea4d3db1c77ea0f36308c",
+    "export_sha": "f32986f0eb723777f0026e373f71029cd2d84a9b406ad70eed2e4c19b0d84f92",
+    "triangles": 10728,
+    "raw_unique_vertices": 5386,
+    "export_vertices": 5386,
+    "raw_color_type": 5123,
+    "export_color_type": 5126,
+    "raw_material": null,
+    "export_material": {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.8
+      }
+    },
+    "importColor": 0,
+    "importPos": 0,
+    "exportCornerColorMax": 2.8801408147316465e-8,
+    "exportCornerPosMax": 5.957326409955499e-8,
+    "gpuVertexColorMax": 2.8801408147316465e-8,
+    "camera": [
+      0,
+      1.3119701357225755,
+      2.797760298650738
+    ],
+    "drawingSize": [
+      1100,
+      607
+    ],
+    "tone": 4,
+    "stock_restored_pixel_sha": "69d7478af94a155291d44c7acd958b268f080732a297a9864bf7398ea07c755c",
+    "legacy_restored_exact": true,
+    "rawCheck": [
+      0,
+      0
+    ],
+    "expCheck": [
+      0,
+      0
+    ],
+    "jsErrors": 0,
+    "externalRequests": 0
+  }
+]

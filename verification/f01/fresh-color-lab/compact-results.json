@@ -1,0 +1,44 @@
+[
+  {
+    "subject": "iso_house",
+    "azimuth": 0,
+    "pixels": 2682,
+    "mae_stock": 54.618,
+    "mae_16": 18.722
+  },
+  {
+    "subject": "iso_house",
+    "azimuth": 90,
+    "pixels": 1219,
+    "mae_stock": 65.678,
+    "mae_16": 11.365
+  },
+  {
+    "subject": "iso_house",
+    "azimuth": 180,
+    "pixels": 2566,
+    "mae_stock": 57.788,
+    "mae_16": 19.84
+  },
+  {
+    "subject": "flamingo",
+    "azimuth": 0,
+    "pixels": 616,
+    "mae_stock": 54.139,
+    "mae_16": 12.805
+  },
+  {
+    "subject": "flamingo",
+    "azimuth": 90,
+    "pixels": 383,
+    "mae_stock": 49.041,
+    "mae_16": 11.143
+  },
+  {
+    "subject": "flamingo",
+    "azimuth": 180,
+    "pixels": 582,
+    "mae_stock": 55.658,
+    "mae_16": 12.358
+  }
+]

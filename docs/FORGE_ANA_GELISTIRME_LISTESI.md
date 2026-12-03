@@ -348,3 +348,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-03: **F01 küçük renk adayı: 16 bit.** [Üç nesne, dokuz açı](FORGE_F01_KUCUK_RENK_2026-12-03.md). Demlik stok exact; float yakını maksimum 0,021/255, dosya +%7,7. Geometri ve alfa exact, 12 Khronos 0/0 ve 3 gerçek editör içe/dışa aktarım. Aday yalnız deneyde. Sırada varsayılanı kapalı TripoSR CPU statik yol testi. F01 açık.
 
 - 2026-12-03: **F01 yerel HTTP renk regresyonu.** [Kapalı 3/3 stok, açık 3/3 16-bit SHA](FORGE_F01_HTTP_RENK_2026-12-03.md). Altı gerçek üretim; editörde 6/6, Khronos 12×0/0. Üç hash/127.0.0.1/128 static deney kapısı varsayılan kapalı; rig/192 yalnız dal testi. Canlı değişmedi; F01 açık. Sırada yeni girdilerde kapsam ve köken koruması.
+
+- 2026-12-03: **F01 renk adayı ev ve flamingoda doğrulandı.** [İki yeni girdi, altı açı](FORGE_F01_YENI_RENK_2026-12-03.md). Motor renk farkı 49–66→11–20; geometri/indeks/alfa exact, 8 Khronos 0/0 ve editörde 4/4. Varsayılan ve canlı değişmedi. Flamingo ince bacaklar kopuk; sırada sabit 128 ağ çıkarım eşiği. F01 açık.

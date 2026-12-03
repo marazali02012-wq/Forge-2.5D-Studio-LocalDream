@@ -1,0 +1,68 @@
+[
+  {
+    "subject": "iso_house",
+    "photo_sha256": "b6063cbbc55b9aa4a4785ddbfcd13ca86fb07eca5a4ea7f9dda5eebcf7c17765",
+    "degrees": 0,
+    "glb_sha256": "b5b46b919e6a2f1ae6fedf1162389a51d4f14c2e56ac9c5d2c9e2d4013529e57",
+    "interior_pixels": 2682,
+    "screen_mae_stock": 54.626,
+    "screen_mae_decode_before_export": 18.807,
+    "stock_inner_6px": 55.927,
+    "decode_inner_6px": 18.009
+  },
+  {
+    "subject": "iso_house",
+    "photo_sha256": "b6063cbbc55b9aa4a4785ddbfcd13ca86fb07eca5a4ea7f9dda5eebcf7c17765",
+    "degrees": 90,
+    "glb_sha256": "b5b46b919e6a2f1ae6fedf1162389a51d4f14c2e56ac9c5d2c9e2d4013529e57",
+    "interior_pixels": 1219,
+    "screen_mae_stock": 65.69,
+    "screen_mae_decode_before_export": 11.35,
+    "stock_inner_6px": 66.698,
+    "decode_inner_6px": 11.31
+  },
+  {
+    "subject": "iso_house",
+    "photo_sha256": "b6063cbbc55b9aa4a4785ddbfcd13ca86fb07eca5a4ea7f9dda5eebcf7c17765",
+    "degrees": 180,
+    "glb_sha256": "b5b46b919e6a2f1ae6fedf1162389a51d4f14c2e56ac9c5d2c9e2d4013529e57",
+    "interior_pixels": 2566,
+    "screen_mae_stock": 57.794,
+    "screen_mae_decode_before_export": 20.061,
+    "stock_inner_6px": 59.72,
+    "decode_inner_6px": 19.561
+  },
+  {
+    "subject": "flamingo",
+    "photo_sha256": "962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274",
+    "degrees": 0,
+    "glb_sha256": "761a6f94fde183294807fe0ed2e1f304ae0c1ff99edaea7d25744682d3cb11cc",
+    "interior_pixels": 616,
+    "screen_mae_stock": 54.146,
+    "screen_mae_decode_before_export": 12.657,
+    "stock_inner_6px": 54.678,
+    "decode_inner_6px": 13.917
+  },
+  {
+    "subject": "flamingo",
+    "photo_sha256": "962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274",
+    "degrees": 90,
+    "glb_sha256": "761a6f94fde183294807fe0ed2e1f304ae0c1ff99edaea7d25744682d3cb11cc",
+    "interior_pixels": 383,
+    "screen_mae_stock": 49.029,
+    "screen_mae_decode_before_export": 10.981,
+    "stock_inner_6px": 51.251,
+    "decode_inner_6px": 9.85
+  },
+  {
+    "subject": "flamingo",
+    "photo_sha256": "962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274",
+    "degrees": 180,
+    "glb_sha256": "761a6f94fde183294807fe0ed2e1f304ae0c1ff99edaea7d25744682d3cb11cc",
+    "interior_pixels": 582,
+    "screen_mae_stock": 55.657,
+    "screen_mae_decode_before_export": 12.211,
+    "stock_inner_6px": 55.004,
+    "decode_inner_6px": 11.715
+  }
+]
