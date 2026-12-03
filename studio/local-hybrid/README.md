@@ -50,3 +50,10 @@ Yarım iş ikinci kez otomatik başlatılmaz. Önceki üretim süreci hâlâ ça
 kuyruk tek işçi kilidini bekler; o süreç bitince yarım iş "Üretilemedi" görünür
 ve sıra devam eder. Eski sürümden güncellerken önce yerel servisi normal kapat.
 Bu davranış gerçek elektrik/disk kesintisi garantisi değildir.
+
+## CPU RAM ölçümü
+
+`benchmark_queue.py` Linux'ta gerçek model işçisi dahil bellek ölçer.
+Doğrulanmış iki fotoğraf denemesinde süreç ağacı yaklaşık 3,94 GiB PSS
+ve 3,95 GiB RSS gördü. Bu bir cihazın toplam RAM gereksinimi değildir.
+Detaylar ve tekrar komutu: ZIP içindeki `evidence/cpu-memory/README.md`.
