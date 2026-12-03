@@ -1,0 +1,6 @@
+{"file":"../http-ab-v2/cold/0-archer.glb","errors":0,"warnings":0,"infos":0,"triangles":14076,"vertices":9101}
+{"file":"../http-ab-v2/cold/1-teapot.glb","errors":0,"warnings":0,"infos":0,"triangles":19700,"vertices":9850}
+{"file":"../http-ab-v2/cold/2-archer.glb","errors":0,"warnings":0,"infos":0,"triangles":14076,"vertices":9101}
+{"file":"../http-ab-v2/warm/0-archer.glb","errors":0,"warnings":0,"infos":0,"triangles":14076,"vertices":9101}
+{"file":"../http-ab-v2/warm/1-teapot.glb","errors":0,"warnings":0,"infos":0,"triangles":19700,"vertices":9850}
+{"file":"../http-ab-v2/warm/2-archer.glb","errors":0,"warnings":0,"infos":0,"triangles":14076,"vertices":9101}
