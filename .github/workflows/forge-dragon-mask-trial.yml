@@ -1,0 +1,50 @@
+name: F01 dragon foreground and genuine TripoSR geometry
+on:
+  push:
+    branches: [forge-r70-surface-lab]
+    paths: ['.github/workflows/forge-dragon-mask-trial.yml','verification/f01/dragon_mask_trial.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-triposr-dragon-alpha
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: /tmp/triposr
+      OPENBLAS_NUM_THREADS: 1
+      FORGE_CPU_THREADS: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare pinned CPU inference and the existing public comparison inputs
+        run: |
+          git init -q /tmp/triposr
+          git -C /tmp/triposr fetch -q --depth 1 https://github.com/VAST-AI-Research/TripoSR.git 107cefdc244c39106fa830359024f6a2f1c78871
+          git -C /tmp/triposr checkout -q --detach FETCH_HEAD
+          cp studio/torchmcubes.py /tmp/triposr/torchmcubes.py
+          pip install -q torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r studio/cloud-ai/space/requirements-cpu.txt
+          curl -fsSL 'https://raw.githubusercontent.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/cfc806f14c3bd4f291404f2157937dc237771acd/verification/f01/evidence/masks/dragon.png' -o /tmp/dragon.png
+          curl -fsSL 'https://raw.githubusercontent.com/marazali02012-wq/Forge-2.5D-Studio-LocalDream/63ebd10b88950cd5e19e55fe203e30613712c20f/verification/f01/detail_resolution_trial.py' -o /tmp/forge_quality.py
+      - name: Compare actual geometry on the original RGB and three foregrounds
+        run: python verification/f01/dragon_mask_trial.py /tmp/dragon.png dragon-evidence /tmp/forge_quality.py
+      - name: Independently validate every real GLB
+        run: |
+          set -o pipefail
+          npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+          test -s dragon-evidence/filled/generated.glb
+          find dragon-evidence -name '*.glb' -print0 | xargs -0 node verification/f01/khronos_check.mjs | tee dragon-evidence/khronos.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: three-dragon-geometries-and-views
+          path: dragon-evidence/
+          retention-days: 14
