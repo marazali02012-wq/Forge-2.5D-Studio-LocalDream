@@ -35,8 +35,12 @@ python3 pkg/local_link.py --runtime ./forge-runtime --queue-directory ./forge-lo
 
 Tarayıcıda `http://127.0.0.1:8765/` adresini aç. İşler tek üretim işçisinde sırayla çalışır.
 Aynı tarayıcı profilinin sekmeleri aynı oturumu paylaşır; ayrı profiller farklı oturumdur.
-İndirme tamamlanana kadar sayfayı kapatma. Sunucu yeniden başlatılırsa oturumlar değişir;
-önceki sekmelerden teslimat devam etmez. Tamamlanan kayıtlar yaklaşık 24 saat saklanır.
-Devam eden tek üretim varsa Ctrl+C kapanışı onun tamamlanmasını bekleyebilir.
+Aynı tarayıcı profili, adres/port ve kuyruk diziniyle **Yerel işlerim** üzerinden
+sayfa/sekme kapansa veya servis yeniden başlasa da işine dön. Tamamlanan işler yaklaşık
+24 saat saklanır. Çerez temizlenirse önceki oturum açılamaz; eski sürümde açılmış işler
+yeni oturuma taşınmaz. Ctrl+C veya SIGTERM sonrasında o anda çalışan tek üretim
+tamamlanabilir; sırada kalanlar yeniden başlatmada ele alınır. Ani süreç/elektrik
+kesintisinde yarım inferansın kaldığı adımdan devam etmesi bu özelliğe dahil değildir.
+`session.key` özel kuyruk dizininde kalmalı; paylaşma, dışa aktarma veya ZIP'e ekleme.
 Kuyruk dizini Linux dosya izinleriyle de özel tutulmalıdır. Bu seçenek internetten,
 ağdaki başka cihazlardan veya telefondan bağlantı sağlamaz.

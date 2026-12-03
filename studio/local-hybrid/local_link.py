@@ -4,8 +4,8 @@ from hashlib import sha256
 from http.cookies import SimpleCookie, CookieError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from tempfile import TemporaryDirectory
-import hmac,json,os,re,secrets,signal,socket,sqlite3,struct,subprocess,sys,threading,time
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+import hmac,json,os,re,secrets,signal,socket,sqlite3,stat,struct,subprocess,sys,threading,time
 from local_queue import Queue, CapacityError, work
 MAX_UPLOAD=20*1024*1024
 MAX_GLB=8*1024*1024
@@ -22,6 +22,20 @@ def check_upload(origin,expected,token,expected_token,media,length,transfers):
  if media not in MIME:return 415,"Yalnız PNG, JPEG veya WebP kabul edilir."
  return None
 
+def queue_key(directory):
+ path=directory/"session.key"
+ if not path.exists():
+  with NamedTemporaryFile(dir=directory,prefix=".session-") as tmp:
+   tmp.write(secrets.token_bytes(32));tmp.flush();os.fsync(tmp.fileno())
+   try:os.link(tmp.name,path)
+   except FileExistsError:pass
+ fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+ with os.fdopen(fd,"rb") as key:
+  info=os.fstat(key.fileno())
+  if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or info.st_mode&0o077 or info.st_size!=32:
+   raise ValueError("Kuyruk oturum anahtarı geçersiz: özel, 32 baytlık bir dosya gerekli.")
+  return key.read(32)
+
 class LocalServer(ThreadingHTTPServer):
  daemon_threads=True
  request_queue_size=8
@@ -33,11 +47,15 @@ class LocalServer(ThreadingHTTPServer):
   self.job=threading.BoundedSemaphore(1)
   self.connections=threading.BoundedSemaphore(8)
   self.queue=None
+  self.session_key=None
   self.cookie_name=f"forge_owner_{self.server_port}"
   self.worker_stop=threading.Event()
  def enable_queue(self,directory):
   directory.mkdir(parents=True,exist_ok=True,mode=0o700)
-  if directory.stat().st_mode&0o077:raise ValueError("Kuyruk dizini özel olmalı (chmod 700).")
+  folder=directory.stat()
+  if folder.st_uid!=os.getuid() or folder.st_mode&0o077:
+   raise ValueError("Kuyruk dizini bu kullanıcının özel dizini olmalı (chmod 700).")
+  self.session_key=queue_key(directory)
   self.queue=Queue(directory/"jobs.sqlite3")
  def serve_jobs(self):
   prune_at=0
@@ -51,7 +69,7 @@ class LocalServer(ThreadingHTTPServer):
     print(f"Yerel kuyruk: {error}",file=sys.stderr)
    self.worker_stop.wait(0.5)
  def sign(self,purpose,owner):
-  return hmac.new(self.token.encode(),(purpose+":"+owner).encode(),sha256).hexdigest()
+  return hmac.new(self.session_key,(f"{self.origin}:{purpose}:{owner}").encode(),sha256).hexdigest()
  def process_request(self,request,client_address):
   if not self.connections.acquire(blocking=False):self.shutdown_request(request);return
   try:super().process_request(request,client_address)
@@ -90,6 +108,11 @@ class Handler(BaseHTTPRequestHandler):
   if owner and len(tokens)==1 and hmac.compare_digest(tokens[0].encode(),self.server.sign("request",owner).encode()):return owner
  def json_reply(self,status,data):
   return self.reply(status,"application/json; charset=utf-8",json.dumps(data).encode())
+ def own_jobs(self):
+  owner=self.check_queue_owner()
+  if not owner:return self.error_json(403,"Yerel Forge oturumu gerekli.")
+  try:return self.json_reply(200,{"jobs":self.server.queue.list_owned(owner)})
+  except sqlite3.Error:return self.error_json(503,"Kuyruk geçici olarak erişilemiyor.")
  def job_get(self,match):
   owner=self.check_queue_owner()
   if not owner:return self.error_json(403,"Yerel Forge oturumu gerekli.")
@@ -113,10 +136,11 @@ class Handler(BaseHTTPRequestHandler):
     mode="queue";owner=self.owner()
     if not owner:
      owner=secrets.token_hex(32);sig=self.server.sign("cookie",owner)
-     headers["Set-Cookie"]=f"{self.server.cookie_name}={owner}.{sig}; Path=/; HttpOnly; SameSite=Strict"
+     headers["Set-Cookie"]=f"{self.server.cookie_name}={owner}.{sig}; Path=/; Max-Age=86400; HttpOnly; SameSite=Strict"
     token=self.server.sign("request",owner)
    data=(BASE/"local_ui.html").read_text().replace("__FORGE_LOCAL_TOKEN__",token).replace("__FORGE_LOCAL_MODE__",mode)
    return self.reply(200,"text/html; charset=utf-8",data.encode(),headers)
+  if self.server.queue is not None and self.path=="/jobs":return self.own_jobs()
   match=re.fullmatch(r"/jobs/([0-9a-f]{32})(/download)?",self.path)
   if self.server.queue is not None and match:return self.job_get(match)
   if self.path=="/app.js":return self.reply(200,"text/javascript; charset=utf-8",(BASE/"local_ui.js").read_bytes())
@@ -187,6 +211,8 @@ def main():
     os.umask(0o077);srv.enable_queue(a.queue_directory.resolve())
     worker=threading.Thread(target=srv.serve_jobs,name="forge-queue")
     worker.start()
+    def stop_gracefully(_signal,_frame):raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM,stop_gracefully)
    print(srv.origin,flush=True)
    srv.serve_forever()
   except KeyboardInterrupt:pass

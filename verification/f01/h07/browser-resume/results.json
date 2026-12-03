@@ -1,0 +1,47 @@
+{
+  "external_requests": 0,
+  "outputs": [
+    {
+      "name": "resumed-teapot",
+      "sha256": "51554d5e90c677b3e1494443970bca57fbc0e75ab0b736051e4da4140c214669",
+      "bytes": 606584,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "resumed-turtle",
+      "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+      "bytes": 326964,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "direct-turtle",
+      "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+      "bytes": 326964,
+      "errors": 0,
+      "warnings": 0
+    }
+  ],
+  "reload_visible": true,
+  "cross_before": [
+    404,
+    404,
+    404,
+    404
+  ],
+  "before_restart": [
+    "running",
+    "pending"
+  ],
+  "after_restart": [
+    "done",
+    "running"
+  ],
+  "cross_after": [
+    404,
+    404,
+    404,
+    404
+  ]
+}
