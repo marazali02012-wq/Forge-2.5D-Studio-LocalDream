@@ -1,0 +1,92 @@
+[
+  {
+    "file": "warrior-forge-smooth-mobile.glb",
+    "input": {
+      "sha": "f9ac2a42aa3faff62fd70d885559493f780af5f51f8eb88b5254cf385a9ccecc",
+      "bytes": 648748,
+      "vertexCount": 17994,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 36000
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "4c4f3b9e693745fcc5484f06ec680d76bc923442e6a48ec4e58fc4b0bde2585f",
+      "bytes": 864908,
+      "vertexCount": 17994,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "mercury-forge-smooth-mobile.glb",
+    "input": {
+      "sha": "1e98941a6302ab65de0096398c3a258c4431f8af4ed0e8a7acfa67b74bdbfd0c",
+      "bytes": 648748,
+      "vertexCount": 17994,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 36000
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "6dd36c2982c2786df74334bb093b1005fb620b677916787e0857f1bb2f631073",
+      "bytes": 864908,
+      "vertexCount": 17994,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]

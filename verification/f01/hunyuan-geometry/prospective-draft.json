@@ -1,0 +1,684 @@
+{
+  "status": "partial_only",
+  "target_count": 50,
+  "verified_selected": 28,
+  "categories": {
+    "insan": 10,
+    "hayvan": 10,
+    "ev_esyasi": 8
+  },
+  "items": [
+    {
+      "group": "insan",
+      "slot": 1,
+      "keyword": "standing man",
+      "id": 548487,
+      "title": "Standing Man",
+      "kind": "Statue, man",
+      "license": "CC0",
+      "credit": "Purchase, Frederick P. Huntley Bequest, 1959",
+      "link": "https://www.metmuseum.org/art/collection/search/548487",
+      "url": "https://images.metmuseum.org/CRDImages/eg/web-large/59.50.1_01.jpg",
+      "sha256": "1c3040502ed52a1b64ea4b8f76b54e58e380f1aaf9ac273b956514bf8bc62921",
+      "size": [
+        350,
+        625
+      ],
+      "photo": "insan-01-548487.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "İnce dik duruş ve belirgin baş",
+        "Gövdenin dik kat çizgileri"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "insan",
+      "slot": 2,
+      "keyword": "standing woman",
+      "id": 199445,
+      "title": "Standing woman",
+      "kind": "Figure",
+      "license": "CC0",
+      "credit": "Gift of Mrs. Russell S. Carter, 1944",
+      "link": "https://www.metmuseum.org/art/collection/search/199445",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP-1372-064.jpg",
+      "sha256": "f5cfd74ecb05ebebc0fecf79dc3347790e8fbc764827e9e18f80b4f0a5e367bb",
+      "size": [
+        500,
+        625
+      ],
+      "photo": "insan-02-199445.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Ayaktaki duruş ve ayrı kollar",
+        "Uzun giysinin dış kıvrımı"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "insan",
+      "slot": 3,
+      "keyword": "kneeling figure",
+      "id": 75914,
+      "title": "Kneeling Figure",
+      "kind": "Figure",
+      "license": "CC0",
+      "credit": "Purchase, Anonymous Gift and Gift of Mrs. Jacob M. Kaplan, by exchange, 2011",
+      "link": "https://www.metmuseum.org/art/collection/search/75914",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/DP248238.jpg",
+      "sha256": "19914c22a6430c18d12ed7f432ee9714336d5ff2b7cbb2c8c55e06a3f5ca54fa",
+      "size": [
+        468,
+        625
+      ],
+      "photo": "insan-03-75914.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Diz üstü duruş ve giysi biçimi",
+        "Ellerin gövdeden ayrılan birleşik şekli"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "insan",
+      "slot": 4,
+      "keyword": "seated figure",
+      "id": 310244,
+      "title": "Seated Figure",
+      "kind": "Figure",
+      "license": "CC0",
+      "credit": "Gift of Stephen Wobido, 1976",
+      "link": "https://www.metmuseum.org/art/collection/search/310244",
+      "url": "https://images.metmuseum.org/CRDImages/ao/web-large/DP104850.jpg",
+      "sha256": "806638259c8bd97f771037e6277f4d1755f75931184094c6094bf076f4d78de8",
+      "size": [
+        600,
+        606
+      ],
+      "photo": "insan-04-310244.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Yukarı kalkık kol ve oturan beden",
+        "Yüz çerçevesi ve alttaki bacak biçimi"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "insan",
+      "slot": 5,
+      "keyword": "dancer",
+      "id": 206039,
+      "title": "Dancer",
+      "kind": "Figure",
+      "license": "CC0",
+      "credit": "The Lesley and Emma Sheafer Collection, Bequest of Emma A. Sheafer, 1973",
+      "link": "https://www.metmuseum.org/art/collection/search/206039",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/ES4511.jpg",
+      "sha256": "217688473b5687cf62e81531ebe4bf6d147ba8fc1c0762c6421741da6f58ee97",
+      "size": [
+        487,
+        624
+      ],
+      "photo": "insan-05-206039.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Yana açık kollar ve etek",
+        "Çiçekli etek kabartması"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "insan",
+      "slot": 6,
+      "keyword": "bust",
+      "id": 231134,
+      "title": "Bust",
+      "kind": "Bust",
+      "license": "CC0",
+      "credit": "Purchase, Friends of European Sculpture and Decorative Arts Gifts, Edward J. Gallagher Jr. Bequest, in memory of his father, Edward Joseph Gallagher, his mother, Ann Hay Gallagher, and his son, Edward Gallagher III, and The Isak and Rose Weinman Foundation Inc. Gift, 2005",
+      "link": "https://www.metmuseum.org/art/collection/search/231134",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP116788.jpg",
+      "sha256": "2e8cab06879b5dcb265e043b42a59e08b0944a1fd96059e04eb0a9ac87153290",
+      "size": [
+        600,
+        600
+      ],
+      "photo": "insan-06-231134.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Yüz ve kabarık saç sınırı",
+        "Omuz ve ayrı koyu kaide"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "insan",
+      "slot": 7,
+      "keyword": "head of",
+      "id": 12003,
+      "title": "Head of Victory",
+      "kind": "Bust",
+      "license": "CC0",
+      "credit": "Rogers Fund, 1907",
+      "link": "https://www.metmuseum.org/art/collection/search/12003",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DT2584.jpg",
+      "sha256": "2e5749c504ded76beedc847cb78413b123e5f1736e6fc369caf45774659dac56",
+      "size": [
+        471,
+        625
+      ],
+      "photo": "insan-07-12003.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Sivri taç uçları",
+        "Merkezde yüz ve düz kaide"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "insan",
+      "slot": 8,
+      "keyword": "warrior figure",
+      "id": 310257,
+      "title": "Warrior Figure",
+      "kind": "Male figure",
+      "license": "CC0",
+      "credit": "Purchase, Edith Perry Chapman Fund, Rogers, Pfeiffer, Fletcher, and Dodge Funds; Gift of Humanities Fund Inc., by exchange; Mrs. Donald M. Oenslager Gift, in memory of her husband; Geert C. E. Prins Gift, and funds from various donors, 1977",
+      "link": "https://www.metmuseum.org/art/collection/search/310257",
+      "url": "https://images.metmuseum.org/CRDImages/ao/web-large/DT5129.jpg",
+      "sha256": "25740d241374f98d61bbaae439342604c32280d8dcce444a81d6fe06b60c8803",
+      "size": [
+        499,
+        624
+      ],
+      "photo": "insan-08-310257.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Geniş yüz ve belirgin başlık",
+        "Çıkıntılı kol ve gövde silüeti"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "insan",
+      "slot": 9,
+      "keyword": "horseman",
+      "id": 241207,
+      "title": "Horseman",
+      "kind": "Statue of a warrior",
+      "license": "CC0",
+      "credit": "The Cesnola Collection, Purchased by subscription, 1874–76",
+      "link": "https://www.metmuseum.org/art/collection/search/241207",
+      "url": "https://images.metmuseum.org/CRDImages/gr/web-large/DP101710.jpg",
+      "sha256": "091e3bd587bb3ef12da9a31cccc6710cd4b013eacfdcd715c28b3be510da0da6",
+      "size": [
+        600,
+        600
+      ],
+      "photo": "insan-09-241207.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Yana uzanan kol ve başlık",
+        "Giyimin önden görünen kenarı"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "insan",
+      "slot": 10,
+      "keyword": "child figure",
+      "id": 317881,
+      "title": "Mother and Child Figure",
+      "kind": "Figure",
+      "license": "CC0",
+      "credit": "Purchase, Arthur M. Bullowa Bequest, 1998",
+      "link": "https://www.metmuseum.org/art/collection/search/317881",
+      "url": "https://images.metmuseum.org/CRDImages/ao/web-large/hz1998_242.jpg",
+      "sha256": "761e0e4b2bb0c61149277b235e9676d1ee6fc51349cce5faede603e25d66d474",
+      "size": [
+        468,
+        624
+      ],
+      "photo": "insan-10-317881.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Yetişkin ile çocuğun ayrı silüeti",
+        "Yetişkinin yüzü ve oturan duruş"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "hayvan",
+      "slot": 1,
+      "keyword": "eagle",
+      "id": 12539,
+      "title": "Eagle",
+      "kind": "Eagle",
+      "license": "CC0",
+      "credit": "Gift of Mrs. Robert W. de Forest, 1933",
+      "link": "https://www.metmuseum.org/art/collection/search/12539",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP255758.jpg",
+      "sha256": "02481ee4a0ac33b8e080c634c9e78de7f8522eb7e3a92a8cbc26af4c7cc1f421",
+      "size": [
+        600,
+        444
+      ],
+      "photo": "hayvan-01-12539.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "İki açık kanat ve kanat uçları",
+        "Ortada kartal başı ve gaga"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "hayvan",
+      "slot": 2,
+      "keyword": "frog",
+      "id": 307751,
+      "title": "Frog",
+      "kind": "Figure",
+      "license": "CC0",
+      "credit": "Museum Purchase, 1900",
+      "link": "https://www.metmuseum.org/art/collection/search/307751",
+      "url": "https://images.metmuseum.org/CRDImages/ao/web-large/vs00_5_1239.jpg",
+      "sha256": "32f058bc3f8e9251c3f32b59fab33b511a64890228add6883a20f96edb76d10b",
+      "size": [
+        600,
+        401
+      ],
+      "photo": "hayvan-02-307751.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Yere yakın gövde ve kabarık üst hat",
+        "Öndeki bacak çıkıntısı"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "hayvan",
+      "slot": 3,
+      "keyword": "turtle",
+      "id": 54293,
+      "title": "Turtle",
+      "kind": "Ornament",
+      "license": "CC0",
+      "credit": "Edward C. Moore Collection, Bequest of Edward C. Moore, 1891",
+      "link": "https://www.metmuseum.org/art/collection/search/54293",
+      "url": "https://images.metmuseum.org/CRDImages/as/web-large/DP-18771-001.jpg",
+      "sha256": "49c6d70b24859af16eee93d9a5c9a0f26e0576323019d2794f6a8ad6d037665e",
+      "size": [
+        600,
+        450
+      ],
+      "photo": "hayvan-03-54293.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Kabuğun bombeli hacmi ve ayrı kenar çizgisi",
+        "İnce kuyruk ve ayaklar gövdeden ayrılır"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "hayvan",
+      "slot": 4,
+      "keyword": "cat",
+      "id": 191965,
+      "title": "Cat",
+      "kind": "Figure",
+      "license": "CC0",
+      "credit": "Rogers Fund, 1912",
+      "link": "https://www.metmuseum.org/art/collection/search/191965",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP-17550-003.jpg",
+      "sha256": "4e677e15658695bece4c086304fdb6c0f1f4c2978564542792cd9c3f77bd35c8",
+      "size": [
+        500,
+        625
+      ],
+      "photo": "hayvan-04-191965.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Dik kulaklar ve oturan gövde",
+        "Öndeki ayrı ayak çizgileri"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "hayvan",
+      "slot": 5,
+      "keyword": "lion",
+      "id": 199513,
+      "title": "Lion",
+      "kind": "Figure",
+      "license": "CC0",
+      "credit": "Gift of Mrs. Russell S. Carter, 1945",
+      "link": "https://www.metmuseum.org/art/collection/search/199513",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP-23634-079.jpg",
+      "sha256": "f84ab1a009cd8e5879a9956d5cf17bc580147a68fe794e06145a8680ec9fe868",
+      "size": [
+        600,
+        600
+      ],
+      "photo": "hayvan-05-199513.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Başı çeviren aslan ve yele",
+        "Renkli yüzey üzerindeki kabartma"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "hayvan",
+      "slot": 6,
+      "keyword": "elephant",
+      "id": 205490,
+      "title": "Elephant",
+      "kind": "Crèche figure",
+      "license": "CC0",
+      "credit": "Gift of Loretta Hines Howard, 1972",
+      "link": "https://www.metmuseum.org/art/collection/search/205490",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/LC-1972_282_4.jpg",
+      "sha256": "73ddffce72e90f8c14f1e8ae0502398bc2272cfbab49e0f4f2db94bc2ff52b8a",
+      "size": [
+        600,
+        450
+      ],
+      "photo": "hayvan-06-205490.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Yukarı kıvrılan hortum",
+        "Yük/örtü ve dört ayak silüeti"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "hayvan",
+      "slot": 7,
+      "keyword": "fish",
+      "id": 475427,
+      "title": "Fish",
+      "kind": "Statuette",
+      "license": "CC0",
+      "credit": "Rogers Fund, 1925",
+      "link": "https://www.metmuseum.org/art/collection/search/475427",
+      "url": "https://images.metmuseum.org/CRDImages/md/web-large/cop0642s2.jpg",
+      "sha256": "993ff56635897becc9701527b4406e81dff1a0d3660b883e026f312c5c4e1a41",
+      "size": [
+        599,
+        327
+      ],
+      "photo": "hayvan-07-475427.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Belirgin balık kuyruğu",
+        "Yeşil yüzey ve gövde dış çizgisi"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "hayvan",
+      "slot": 8,
+      "keyword": "dragon",
+      "id": 197234,
+      "title": "Dragon",
+      "kind": "Figure",
+      "license": "CC0",
+      "credit": "The Friedsam Collection, Bequest of Michael Friedsam, 1931",
+      "link": "https://www.metmuseum.org/art/collection/search/197234",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/LC-32_100_386.jpg",
+      "sha256": "a13681a0c053cc22267399bed4e41f1364af3f451d3319358ef5817a71cdd979",
+      "size": [
+        599,
+        610
+      ],
+      "photo": "hayvan-08-197234.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Ortadaki halka boşluğu",
+        "Uzayan baş ve kıvrımlı gövde"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "hayvan",
+      "slot": 9,
+      "keyword": "monkey",
+      "id": 189673,
+      "title": "Monkey",
+      "kind": "Statuette",
+      "license": "CC0",
+      "credit": "Gift of J. Pierpont Morgan, 1906",
+      "link": "https://www.metmuseum.org/art/collection/search/189673",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP274040.jpg",
+      "sha256": "aa56d2da414e2aab32bb050330964b975430bbe316864e6822817e1a8bd40b44",
+      "size": [
+        599,
+        457
+      ],
+      "photo": "hayvan-09-189673.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Oturmuş maymun ve ayrı baş",
+        "Destek üzerindeki kol çizgisi"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "hayvan",
+      "slot": 10,
+      "keyword": "stag",
+      "id": 191986,
+      "title": "Virginia Stag",
+      "kind": "Plaquette",
+      "license": "CC0",
+      "credit": "Rogers Fund, 1912",
+      "link": "https://www.metmuseum.org/art/collection/search/191986",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/14077.jpg",
+      "sha256": "219847a903ef1cd098b7156f28a3a7d34c3080e80be9391bf144612f0f87a4d6",
+      "size": [
+        600,
+        389
+      ],
+      "photo": "hayvan-10-191986.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Dört ayak açıklığı ve boynuz",
+        "Levha üzerindeki koşu kabartması"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "ev_esyasi",
+      "slot": 1,
+      "keyword": "teapot",
+      "id": 14358,
+      "title": "Teapot",
+      "kind": "Teapot",
+      "license": "CC0",
+      "credit": "The Florence I. Balasny-Barnes Collection, Gift of Florence I. Balasny-Barnes, 1991",
+      "link": "https://www.metmuseum.org/art/collection/search/14358",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/ADA6051.jpg",
+      "sha256": "220c80c249259258ffc6c23d00ad0d74c6a2ca0db97e4b82c8509d65c04f4700",
+      "size": [
+        599,
+        403
+      ],
+      "photo": "ev_esyasi-01-14358.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Dışa uzayan emzik ve ayrı kulp",
+        "Yeşil kapak ve sarı gövde"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "ev_esyasi",
+      "slot": 2,
+      "keyword": "ewer",
+      "id": 15549,
+      "title": "Ewer",
+      "kind": "Ewer",
+      "license": "CC0",
+      "credit": "Friends of the American Wing Fund, 1996",
+      "link": "https://www.metmuseum.org/art/collection/search/15549",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP208423.jpg",
+      "sha256": "626e82b28e54b928ad3f10df8d4609266bce4f413b8b830172203268891c4cfe",
+      "size": [
+        468,
+        624
+      ],
+      "photo": "ev_esyasi-02-15549.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Kulpla gövde arasındaki boşluk açık",
+        "Ağız çıkıntısı ve yeşil yaprak motifleri okunur"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "ev_esyasi",
+      "slot": 3,
+      "keyword": "bowl",
+      "id": 14511,
+      "title": "Bowl",
+      "kind": "Bowl",
+      "license": "CC0",
+      "credit": "Gift of Alice Cooney Frelinghuysen, 1992",
+      "link": "https://www.metmuseum.org/art/collection/search/14511",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/ADA6111.jpg",
+      "sha256": "e1efc16d07124d69c0eb1b56ba7c7334f67535dc675a5040270d7a93beebd676",
+      "size": [
+        599,
+        398
+      ],
+      "photo": "ev_esyasi-03-14511.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Dalgalı tabak ağzı",
+        "İç çukur ve geniş oturuş"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "ev_esyasi",
+      "slot": 4,
+      "keyword": "pitcher",
+      "id": 14494,
+      "title": "Pitcher",
+      "kind": "Pitcher",
+      "license": "CC0",
+      "credit": "Gift of Maude B. Feld and Samuel B. Feld, 1992",
+      "link": "https://www.metmuseum.org/art/collection/search/14494",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DT159.jpg",
+      "sha256": "7a5404a91a350fe5025653039d74d34fcd6a07fb20502e3070c9dab99391f0e9",
+      "size": [
+        496,
+        625
+      ],
+      "photo": "ev_esyasi-04-14494.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Kavisli kulp ve boşluğu",
+        "Ağız beşiği ve desenli gövde"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "ev_esyasi",
+      "slot": 5,
+      "keyword": "vase",
+      "id": 202191,
+      "title": "Vase (vase hollandais)",
+      "kind": "Vase",
+      "license": "CC0",
+      "credit": "Gift of Samuel H. Kress Foundation, 1958",
+      "link": "https://www.metmuseum.org/art/collection/search/202191",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/ES6200.jpg",
+      "sha256": "6783d7e5fac96c069c85cf41ffdd4a0100a2f0e3da113ae3219c239782d9efe8",
+      "size": [
+        599,
+        484
+      ],
+      "photo": "ev_esyasi-05-202191.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Çıkıntılı ayaklar ve köşeler",
+        "Ortadaki boyalı kartuş"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "ev_esyasi",
+      "slot": 6,
+      "keyword": "basket",
+      "id": 186467,
+      "title": "Basket",
+      "kind": "Basket",
+      "license": "CC0",
+      "credit": "Gift of Henry G. Marquand, 1883",
+      "link": "https://www.metmuseum.org/art/collection/search/186467",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP-23964-001.jpg",
+      "sha256": "3665a5cde0cb53f24d7e9333a746ab061361bce99f8b0d43d74d3d0c8419e4c3",
+      "size": [
+        600,
+        448
+      ],
+      "photo": "ev_esyasi-06-186467.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Sepet ağzının açık olması",
+        "Ağ örgüsünün gerçek delikleri"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "ev_esyasi",
+      "slot": 7,
+      "keyword": "kettle",
+      "id": 207823,
+      "title": "Kettle",
+      "kind": "Kettle",
+      "license": "CC0",
+      "credit": "Purchase, Robert L. Isaacson Gift, 1990",
+      "link": "https://www.metmuseum.org/art/collection/search/207823",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP-13486-036.jpg",
+      "sha256": "3310b710c0544d0aceeeffc0e6cc1d0cae0707b206342182e37c3730c839ac8c",
+      "size": [
+        500,
+        625
+      ],
+      "photo": "ev_esyasi-07-207823.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Üst kulpun iç boşluğu",
+        "İnce uzun emzik ve oval gövde"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "ev_esyasi",
+      "slot": 8,
+      "keyword": "box",
+      "id": 187267,
+      "title": "Box",
+      "kind": "Box",
+      "license": "CC0",
+      "credit": "Edward C. Moore Collection, Bequest of Edward C. Moore, 1891",
+      "link": "https://www.metmuseum.org/art/collection/search/187267",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP-32982-001.jpg",
+      "sha256": "f55a84e5cedbc6caa464a96bcc90c3eae6b5d84d9261750805802c2600f4f6c7",
+      "size": [
+        500,
+        625
+      ],
+      "photo": "ev_esyasi-08-187267.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Kalp biçimindeki dış kenar",
+        "Kapak üzerindeki kabartmalar"
+      ],
+      "quality_result": null
+    }
+  ]
+}
