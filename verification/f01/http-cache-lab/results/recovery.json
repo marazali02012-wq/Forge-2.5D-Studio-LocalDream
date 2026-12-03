@@ -1,0 +1,114 @@
+{
+  "local_api_restarted": false,
+  "interrupted": {
+    "status": 500,
+    "seconds": 0.649977429000046,
+    "glb_delivered": false
+  },
+  "output_rows": [
+    {
+      "sha256": "811566a25ec857f233bc1e9038e870737e92333521d20637a3f087eca845feff",
+      "bytes": 1221392,
+      "vertices": 9101,
+      "triangles": 14076,
+      "joints": 26,
+      "clips": [
+        "idle",
+        "walk",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "mesh_ms": 22752.7,
+      "inference_ms": 13002.9,
+      "load_ms": 7114.5,
+      "cache": "miss",
+      "rig_ms": 4985.6,
+      "post_to_headers_s": 27.777904240999987,
+      "download_s": 0.0032250159999875905,
+      "verify_write_s": 0.005104731000074025,
+      "input_sha256": "db07070ca003b2de04d839928eedabcfed23945da60487557c4ff2ab082150e6",
+      "output": "01-archer.glb",
+      "route": "rig"
+    },
+    {
+      "sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778",
+      "bytes": 513496,
+      "vertices": 9850,
+      "triangles": 19700,
+      "joints": 0,
+      "clips": [],
+      "mesh_ms": 24257.8,
+      "inference_ms": 13873.8,
+      "load_ms": 7110.7,
+      "cache": "miss",
+      "post_to_headers_s": 24.40616966399989,
+      "download_s": 0.0019790349999766477,
+      "verify_write_s": 0.0009306419999575155,
+      "input_sha256": "66b0b8f7dd759e97d20665999885e0548f96c95dadee6bf9762ccd877c596b8c",
+      "output": "02-teapot-recovered.glb",
+      "route": "static"
+    },
+    {
+      "sha256": "811566a25ec857f233bc1e9038e870737e92333521d20637a3f087eca845feff",
+      "bytes": 1221392,
+      "vertices": 9101,
+      "triangles": 14076,
+      "joints": 26,
+      "clips": [
+        "idle",
+        "walk",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "mesh_ms": 16353.2,
+      "inference_ms": 16206.5,
+      "load_ms": 0.5,
+      "cache": "hit",
+      "rig_ms": 4680.0,
+      "post_to_headers_s": 21.056424983999932,
+      "download_s": 0.001444154999944658,
+      "verify_write_s": 0.002838039000153003,
+      "input_sha256": "db07070ca003b2de04d839928eedabcfed23945da60487557c4ff2ab082150e6",
+      "output": "03-archer-recovered.glb",
+      "route": "rig"
+    }
+  ],
+  "events": [
+    {
+      "call": 1,
+      "event": "generated",
+      "new_worker": true,
+      "model_reused": false,
+      "worker_peak_rss_kib": 3804480
+    },
+    {
+      "call": 2,
+      "event": "controlled_stop",
+      "seconds_after_pipe_send": 0.4541352020000886,
+      "worker_peak_rss_kib": 3804480
+    },
+    {
+      "call": 2,
+      "event": "normal_api_error_path",
+      "worker_cleared": true
+    },
+    {
+      "call": 3,
+      "event": "generated",
+      "new_worker": true,
+      "model_reused": false,
+      "worker_peak_rss_kib": 4108592
+    },
+    {
+      "call": 4,
+      "event": "generated",
+      "new_worker": false,
+      "model_reused": true,
+      "worker_peak_rss_kib": 4108592
+    }
+  ],
+  "no_job_directories_remained": true,
+  "sha256_matches_prior_real_runs": true
+}
