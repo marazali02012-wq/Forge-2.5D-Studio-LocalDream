@@ -21,3 +21,7 @@ Ham dosyalar NORMAL içermediği için stok Forge editörü ikisini de reddetti;
 ## Kanıt bütünlüğü
 
 Özel Drive ZIP'i yerel ve uzak SHA-256 eşleşti: `95dedc8eccc0d15cf7c31de212c679c2152150b4da068b885d2a54e0fea476da`.
+
+## Dokulu mod ek kontrolü
+
+Aynı savaşçı kesiti, aynı ayarlarla resmî ücretsiz `generation_all` çağrısı HTTP 200 ve gerçek iş kimliği verdi; olay akışı `error` (neden belirtilmedi). Dokulu GLB çıkmadı. Şekil modu başarısı doku başarısı değildir; ücretli yükseltme yapılmadı.
