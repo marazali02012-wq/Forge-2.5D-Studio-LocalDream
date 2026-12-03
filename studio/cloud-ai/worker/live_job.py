@@ -115,7 +115,11 @@ def main():
         report["seconds_since_admission"] = round((datetime.now(timezone.utc)-datetime.fromisoformat(job["created"].replace("Z","+00:00"))).total_seconds(),2)
     report["minutes"] = round((time.monotonic() - start) / 60, 1)
     if job.get("state") == "ready":
+        transfer_start = time.monotonic()
+        report["submit_to_ready_observed_seconds"] = round(transfer_start - admission_start, 3)
         status, data, headers = call(url, f"/v1/jobs/{job['id']}/model", access)
+        transfer_end = time.monotonic()
+        report["model_download_seconds"] = round(transfer_end - transfer_start, 3)
         summary = job.get("model") or {}
         ok = (status == 200 and headers.get("Content-Type") == "model/gltf-binary"
               and hashlib.sha256(data).hexdigest() == summary.get("sha256"))
@@ -123,6 +127,9 @@ def main():
                       model_summary=summary, model_verified=ok)
         if ok:
             (out / "model.glb").write_bytes(data)
+            written = time.monotonic()
+            report["model_verify_write_seconds"] = round(written - transfer_end, 3)
+            report["submit_to_verified_file_seconds"] = round(written - admission_start, 3)
     if report.get("model_verified"):
         report["result"] = "MODEL_READY"
     elif job.get("state") in TERMINAL:
