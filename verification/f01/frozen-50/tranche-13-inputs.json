@@ -1,0 +1,50 @@
+[
+  {
+    "id": "W16923612",
+    "title": "File:Balance scale IMGP9755.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Balance_scale_IMGP9755.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Balance_scale_IMGP9755.jpg/960px-Balance_scale_IMGP9755.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "credit": "Nikodem Nijaki",
+    "source": "Wikimedia Commons",
+    "group": "mekanik",
+    "slot": 6,
+    "size": [
+      960,
+      645
+    ],
+    "sha256": "b64c747389a5aaea72e78dc74dad319cacc25cd5035cb1b92ec36857d6c85753",
+    "photo": "mekanik-06-W16923612.jpg",
+    "visible_features": [
+      "İki ayrı yuvarlak sarı kefe",
+      "Bağlantı çubuğu ve tartı ağırlıkları"
+    ],
+    "quality_result": null,
+    "case": "scale-29"
+  },
+  {
+    "id": "W60187639",
+    "title": "File:Pair of candlesticks MET DP166683.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Pair_of_candlesticks_MET_DP166683.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Pair_of_candlesticks_MET_DP166683.jpg/960px-Pair_of_candlesticks_MET_DP166683.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "credit": "Viennese Porcelain Manufactory / Claudius Innocentius du Paquier",
+    "source": "Wikimedia Commons",
+    "group": "bilesik_ve_ince",
+    "slot": 6,
+    "size": [
+      960,
+      739
+    ],
+    "sha256": "d83e6b275a24a0c35f2f69ed4a76ee68e4822ff123af61a898396a99489b030f",
+    "photo": "bilesik_ve_ince-06-W60187639.jpg",
+    "visible_features": [
+      "İki ayrı şamdan",
+      "İnce gövde, ağız ve geniş taban"
+    ],
+    "quality_result": null,
+    "case": "candles-30"
+  }
+]

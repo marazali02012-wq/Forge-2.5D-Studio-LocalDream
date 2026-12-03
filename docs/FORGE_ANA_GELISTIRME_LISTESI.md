@@ -410,3 +410,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-03: **27 fil ve 28 cam sepet ret; stok 4/28, 22 denenmedi.** [Beş açı ve teknik kayıt](../verification/f01/frozen-50/RESULTS-012.md). Filin bacakları yapışık, sepet örgü boşlukları kapalı. 2/2 gerçek editör, 4 GLB Khronos 0/0. F01 açık; sırada 29–30, kontrollü ince parça/boşluk deneyi.
 
 - 2026-12-03: **F01 boşluk A/B: 192 örnekleme fil ayaklarını veya sepet örgüsünü kurtarmadı.** [Maske, aynı latent, gerçek editör](../verification/f01/gap-stage/README.md). Sepet maskesinde dört örnek boşluk 254/255; elle 0'lanan kısmi kontrol de delikleri geri getirmedi. Sepet 16→121 parça ve 40.678→104.546 üçgen. 5/5 editör, 10 Khronos 0/0. 128 varsayılan kaldı, stok görsel skor değişmedi, F01 açık.
+
+- 2026-12-03: **29 terazi ret, 30 iki şamdan kabul; stok 5/30, 20 denenmedi.** [Görsel ve teknik kanıt](../verification/f01/frozen-50/RESULTS-013.md). Terazide bağlantı ve ağırlıklar karıştı; şamdan gövdeleri ve tabanları ayrıldı. 2/2 editör, 4 Khronos 0/0. F01 açık; sırada 31–32.

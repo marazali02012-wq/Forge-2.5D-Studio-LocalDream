@@ -1,0 +1,48 @@
+[
+  {
+    "case": "scale-29",
+    "input": {
+      "triangles": 38692,
+      "vertices": 19318,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "28839f3d218e47f95d164ae841f39547db54dc4709b26231ba3a755266b817f3"
+    },
+    "imported": true,
+    "alerts": [
+      "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+    ],
+    "errs": [],
+    "external": [],
+    "output": {
+      "triangles": 38692,
+      "vertices": 19318,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "7ca6f8f5dfd5e3c3bb55bf66557eac0b191cc9031ec1105590ee28074f5eb1fa"
+    }
+  },
+  {
+    "case": "candles-30",
+    "input": {
+      "triangles": 15336,
+      "vertices": 7672,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "ea152408745cb6a78c53fa9a1ff55346a4a7f75898cc17388ef741b6a2a30551"
+    },
+    "imported": true,
+    "alerts": [
+      "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+    ],
+    "errs": [],
+    "external": [],
+    "output": {
+      "triangles": 15336,
+      "vertices": 7672,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "ba1fa9973bf6eb668c4d9ebe10c8725889a806af9cc201e423e33d5b2c2567e2"
+    }
+  }
+]
