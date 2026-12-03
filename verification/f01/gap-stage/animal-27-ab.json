@@ -1,0 +1,34 @@
+{
+  "case": "animal-27",
+  "source_SHA256": "73ddffce72e90f8c14f1e8ae0502398bc2272cfbab49e0f4f2db94bc2ff52b8a",
+  "input_rgb_SHA256": "f5a3c7ba3966ec974921395c3992dd0c5422708e41a3588b2b8bc87b344f2d6d",
+  "alpha_size": [
+    568,
+    568
+  ],
+  "forward_seconds": 13.71616666700038,
+  "samples": [
+    {
+      "res": 128,
+      "seconds": 2.7940240820003055,
+      "vertices": 10900,
+      "triangles": 21796,
+      "components": 3,
+      "watertight": true,
+      "bytes": 568048,
+      "SHA256": "fad34c21c05185829e1249a678b13c8a1bb2c9102ac5f8b12f97f02438e6eeb7",
+      "exact_previous_stocks": false
+    },
+    {
+      "res": 192,
+      "seconds": 10.354303578000327,
+      "vertices": 25782,
+      "triangles": 51564,
+      "components": 2,
+      "watertight": true,
+      "bytes": 1341964,
+      "SHA256": "55e8a84db40c53b123dcc09611dce8a9edb0234ce7c73f185c3f7059565dccce",
+      "exact_previous_stocks": false
+    }
+  ]
+}

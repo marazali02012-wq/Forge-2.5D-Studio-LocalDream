@@ -1,0 +1,34 @@
+{
+  "case": "object-28",
+  "source_SHA256": "3665a5cde0cb53f24d7e9333a746ab061361bce99f8b0d43d74d3d0c8419e4c3",
+  "input_rgb_SHA256": "d1c3ac76bfc68228b71f381555f5a6feb1b66b91437340582637c938654bc19d",
+  "alpha_size": [
+    569,
+    569
+  ],
+  "forward_seconds": 12.58204288900015,
+  "samples": [
+    {
+      "res": 128,
+      "seconds": 2.203907000000072,
+      "vertices": 20359,
+      "triangles": 40678,
+      "components": 16,
+      "watertight": true,
+      "bytes": 1059488,
+      "SHA256": "6830d802bcf820dd8d72841dcc7d250475e4c5e36609cc5752592bc16cfefd1f",
+      "exact_previous_stocks": false
+    },
+    {
+      "res": 192,
+      "seconds": 7.899322220999693,
+      "vertices": 52449,
+      "triangles": 104546,
+      "components": 121,
+      "watertight": true,
+      "bytes": 2724416,
+      "SHA256": "1beaf4f19894d7288313a90c15c07b12336bed57334f0814d279a8b7a2116342",
+      "exact_previous_stocks": false
+    }
+  ]
+}

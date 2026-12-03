@@ -1,0 +1,14 @@
+[
+  {
+    "case": "animal-27",
+    "index_order_exact": true,
+    "max_abs_position_diff": 2.86102294921875e-06,
+    "max_abs_normal_diff": 0.0013202428817749023
+  },
+  {
+    "case": "object-28",
+    "index_order_exact": true,
+    "max_abs_position_diff": 0.00010585784912109375,
+    "max_abs_normal_diff": 0.1155756413936615
+  }
+]

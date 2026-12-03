@@ -1,0 +1,25 @@
+[
+  {
+    "case": "basket-gap-control",
+    "input": {
+      "triangles": 40878,
+      "vertices": 20463,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "f2579f304da333bf526accba098d0d3bf8e5c52e12566aa74991ee55739a9a0b"
+    },
+    "imported": true,
+    "alerts": [
+      "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+    ],
+    "errs": [],
+    "external": [],
+    "output": {
+      "triangles": 40878,
+      "vertices": 20463,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "fdd4c176096faeaf9dd2449932a212700c084eec7cce718f32e90dd8feb779c2"
+    }
+  }
+]

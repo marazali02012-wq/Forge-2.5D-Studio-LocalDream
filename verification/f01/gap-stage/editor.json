@@ -1,0 +1,94 @@
+[
+  {
+    "case": "animal-27-128",
+    "input": {
+      "triangles": 21796,
+      "vertices": 10900,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "fad34c21c05185829e1249a678b13c8a1bb2c9102ac5f8b12f97f02438e6eeb7"
+    },
+    "imported": true,
+    "alerts": [
+      "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+    ],
+    "errs": [],
+    "external": [],
+    "output": {
+      "triangles": 21796,
+      "vertices": 10900,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "03b0c9932418ba825fe4429c1d96ec2c5ebf7c7f7fb5b4698022656653ac2de3"
+    }
+  },
+  {
+    "case": "animal-27-192",
+    "input": {
+      "triangles": 51564,
+      "vertices": 25782,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "55e8a84db40c53b123dcc09611dce8a9edb0234ce7c73f185c3f7059565dccce"
+    },
+    "imported": true,
+    "alerts": [
+      "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+    ],
+    "errs": [],
+    "external": [],
+    "output": {
+      "triangles": 51564,
+      "vertices": 25782,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "b20035d8a782d96dab06ef5b50e930e7d99df7d9495caa227305bc30efde7c15"
+    }
+  },
+  {
+    "case": "object-28-128",
+    "input": {
+      "triangles": 40678,
+      "vertices": 20359,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "6830d802bcf820dd8d72841dcc7d250475e4c5e36609cc5752592bc16cfefd1f"
+    },
+    "imported": true,
+    "alerts": [
+      "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+    ],
+    "errs": [],
+    "external": [],
+    "output": {
+      "triangles": 40678,
+      "vertices": 20359,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "a75cf80383ee61457b8902859da412ad1c5cde63405555a60d0aa593000d22fb"
+    }
+  },
+  {
+    "case": "object-28-192",
+    "input": {
+      "triangles": 104546,
+      "vertices": 52449,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "1beaf4f19894d7288313a90c15c07b12336bed57334f0814d279a8b7a2116342"
+    },
+    "imported": true,
+    "alerts": [
+      "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+    ],
+    "errs": [],
+    "external": [],
+    "output": {
+      "triangles": 104546,
+      "vertices": 52449,
+      "errors": 0,
+      "warnings": 0,
+      "sha": "210c0afcbf11ae41894a742b4a97e7fb39c9992e3ec4244f02c8e4d77df003a6"
+    }
+  }
+]

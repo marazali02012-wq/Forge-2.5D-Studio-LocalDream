@@ -1,0 +1,46 @@
+{
+  "manual": true,
+  "marks_on_400_square": [
+    [
+      143,
+      140,
+      5,
+      7
+    ],
+    [
+      177,
+      128,
+      5,
+      7
+    ],
+    [
+      212,
+      139,
+      5,
+      6
+    ],
+    [
+      251,
+      128,
+      5,
+      6
+    ]
+  ],
+  "opacity_at_marks_before": [
+    254,
+    254,
+    254,
+    254
+  ],
+  "opacity_at_marks_after": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "changed_mask_pixels": 933,
+  "fraction": 0.00288175536892955,
+  "same_resolution": 128,
+  "glb_SHA256": "f2579f304da333bf526accba098d0d3bf8e5c52e12566aa74991ee55739a9a0b",
+  "triangles": 40878
+}
