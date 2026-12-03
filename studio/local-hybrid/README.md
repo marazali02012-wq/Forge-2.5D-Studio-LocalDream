@@ -104,3 +104,11 @@ python3 pkg/prepare_assets.py --destination ./varliklar --download
 Daha önce alınmış aynı sürümü ağsız kopyalamak için `--from-directory`,
 yalnız SHA ve boyut denetimi için `--verify-only` kullan. Yarım veya bozuk
 dosya asıl ada konmaz, mevcut dosya ezilmez. Ağırlıklar ZIP'e dahil değildir.
+
+## CUDA doğrulama aracı
+
+Kurulu bir CUDA Python ortamında `pkg/gpu_acceptance.py`, zorunlu gerçek
+CUDA GLB ve ayrı yazılım-gizleme sonrası CPU GLB kontrolü yapar.
+CUDA yoksa hata koduyla durur; GPU başarısı yazmaz. Fiziksel kesinti ve
+Khronos/görsel denetim ayrı tutulur. Komut ve kapsam:
+`evidence/gpu-acceptance/README.md`.
