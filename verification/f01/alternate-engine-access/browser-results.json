@@ -1,0 +1,8 @@
+{
+  "input": {"subject": "A Young Warrior", "museum_object": 197033, "license": "Met Open Access CC0", "input_type": "the same U2NetP RGBA cutout as earlier stock quality pilot", "sha256": "9d02346001841817737ea157952d746ed402421f0dce22ce6ee5b9f0063b5883"},
+  "TripoSG": {"official_url": "https://vast-ai-triposg.hf.space/", "public_commit": "d51c5f2f4d5182f925a403b286d1e9faf519aaa2", "attempt": "UI confirmed image upload and Generate Shape submit", "outcome": "ZeroGPU worker error / ValueError", "glb_generated": false, "parameters": {"seed": 0, "randomize": false, "inference_steps": 50, "guidance": 7.0, "target_faces": 60000}},
+  "TRELLIS.2": {"official_url": "https://microsoft-trellis-2.hf.space/", "public_commit": "f345c5274b7c85fdd3ea3031033ec75ae5dd8284", "attempt": "UI confirmed image upload and Generate GLB submit", "outcome": "Requested GPU duration 360 seconds exceeded the maximum allowed by the service. No payment or subscription was opened.", "glb_generated": false},
+  "Mercury": {"tested": false, "reason": "both first input generation flows failed, not counted as a second engine outcome"},
+  "comparison_valid": false,
+  "mobile_live_or_production_changes": false
+}

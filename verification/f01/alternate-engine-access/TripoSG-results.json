@@ -1,0 +1,18 @@
+[
+  {
+    "subject": "warrior",
+    "demo": "VAST-AI/TripoSG",
+    "demo_commit": "d51c5f2f4d5182f925a403b286d1e9faf519aaa2",
+    "input_rgba_sha256": "9d02346001841817737ea157952d746ed402421f0dce22ce6ee5b9f0063b5883",
+    "parameters": {
+      "seed": 0,
+      "steps": 50,
+      "guidance": 7.0,
+      "simplify": true,
+      "target_faces": 60000
+    },
+    "status": "not_generated",
+    "error": "HTTPSConnectionPool(host='vast-ai-triposg.hf.space', port=443): Read timed out. (read timeout=15)",
+    "seconds": 15.03
+  }
+]
