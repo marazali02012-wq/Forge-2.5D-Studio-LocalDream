@@ -1,0 +1,54 @@
+{
+  "cohort_verified": 50,
+  "recovered": [
+    {
+      "group": "hayvan",
+      "slot": 2,
+      "keyword": "frog",
+      "id": 307751,
+      "title": "Frog",
+      "kind": "Figure",
+      "license": "CC0",
+      "credit": "Museum Purchase, 1900",
+      "link": "https://www.metmuseum.org/art/collection/search/307751",
+      "url": "https://images.metmuseum.org/CRDImages/ao/web-large/vs00_5_1239.jpg",
+      "sha256": "32f058bc3f8e9251c3f32b59fab33b511a64890228add6883a20f96edb76d10b",
+      "size": [
+        600,
+        401
+      ],
+      "photo": "hayvan-02-307751.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Yere yakın gövde ve kabarık üst hat",
+        "Öndeki bacak çıkıntısı"
+      ],
+      "quality_result": null
+    },
+    {
+      "group": "ev_esyasi",
+      "slot": 1,
+      "keyword": "teapot",
+      "id": 14358,
+      "title": "Teapot",
+      "kind": "Teapot",
+      "license": "CC0",
+      "credit": "The Florence I. Balasny-Barnes Collection, Gift of Florence I. Balasny-Barnes, 1991",
+      "link": "https://www.metmuseum.org/art/collection/search/14358",
+      "url": "https://images.metmuseum.org/CRDImages/ad/web-large/ADA6051.jpg",
+      "sha256": "220c80c249259258ffc6c23d00ad0d74c6a2ca0db97e4b82c8509d65c04f4700",
+      "size": [
+        599,
+        403
+      ],
+      "photo": "ev_esyasi-01-14358.jpg",
+      "isPublicDomain": true,
+      "visible_features": [
+        "Dışa uzayan emzik ve ayrı kulp",
+        "Yeşil kapak ve sarı gövde"
+      ],
+      "quality_result": null
+    }
+  ],
+  "zip_sha256": "049a6d3b45631a52fecb10f7c43415f96ded3ca9192d531ac1a059a6dd577442"
+}
