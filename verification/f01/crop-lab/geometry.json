@@ -1,0 +1,508 @@
+{
+  "85/bust": {
+    "vertices": 8221,
+    "triangles": 16438,
+    "components": 1,
+    "main_surface_area_share": 1.0,
+    "watertight": true,
+    "dominant_watertight": true,
+    "raw_xyz_over_height": [
+      0.4125,
+      0.81056,
+      1.0
+    ],
+    "dominant_xyz_over_height": [
+      0.4125,
+      0.81056,
+      1.0
+    ],
+    "dominant_cross_section_x_y_over_height": {
+      "0.12": [
+        0.1457,
+        0.1465
+      ],
+      "0.28": [
+        0.3316,
+        0.4167
+      ],
+      "0.48": [
+        0.3479,
+        0.7895
+      ],
+      "0.68": [
+        0.1549,
+        0.1734
+      ],
+      "0.86": [
+        0.2427,
+        0.2527
+      ]
+    },
+    "cross_section_loop_x_y_over_height": {
+      "0.12": [
+        [
+          0.1457,
+          0.1465
+        ]
+      ],
+      "0.28": [
+        [
+          0.3316,
+          0.4167
+        ]
+      ],
+      "0.48": [
+        [
+          0.3479,
+          0.7895
+        ]
+      ],
+      "0.68": [
+        [
+          0.1549,
+          0.1734
+        ]
+      ],
+      "0.86": [
+        [
+          0.2427,
+          0.2527
+        ]
+      ]
+    },
+    "metadata": "Raw TripoSR Z-up. Normalized geometric widths/depths; no absolute real-world size claimed."
+  },
+  "85/horse": {
+    "vertices": 7572,
+    "triangles": 15140,
+    "components": 1,
+    "main_surface_area_share": 1.0,
+    "watertight": true,
+    "dominant_watertight": true,
+    "raw_xyz_over_height": [
+      0.26169,
+      0.88486,
+      1.0
+    ],
+    "dominant_xyz_over_height": [
+      0.26169,
+      0.88486,
+      1.0
+    ],
+    "dominant_cross_section_x_y_over_height": {
+      "0.12": [
+        0.1277,
+        0.781
+      ],
+      "0.28": [
+        0.1768,
+        0.7756
+      ],
+      "0.48": [
+        0.2576,
+        0.7511
+      ],
+      "0.68": [
+        0.1014,
+        0.2424
+      ],
+      "0.86": [
+        0.0905,
+        0.253
+      ]
+    },
+    "cross_section_loop_x_y_over_height": {
+      "0.12": [
+        [
+          0.0218,
+          0.0339
+        ],
+        [
+          0.0362,
+          0.0421
+        ],
+        [
+          0.0414,
+          0.0621
+        ],
+        [
+          0.047,
+          0.0527
+        ]
+      ],
+      "0.28": [
+        [
+          0.0499,
+          0.0744
+        ],
+        [
+          0.0518,
+          0.0838
+        ],
+        [
+          0.0543,
+          0.0619
+        ],
+        [
+          0.0609,
+          0.068
+        ]
+      ],
+      "0.48": [
+        [
+          0.2576,
+          0.7511
+        ]
+      ],
+      "0.68": [
+        [
+          0.1014,
+          0.2424
+        ]
+      ],
+      "0.86": [
+        [
+          0.0905,
+          0.253
+        ]
+      ]
+    },
+    "metadata": "Raw TripoSR Z-up. Normalized geometric widths/depths; no absolute real-world size claimed."
+  },
+  "78/bust": {
+    "vertices": 9336,
+    "triangles": 18668,
+    "components": 1,
+    "main_surface_area_share": 1.0,
+    "watertight": true,
+    "dominant_watertight": true,
+    "raw_xyz_over_height": [
+      0.36543,
+      0.78157,
+      1.0
+    ],
+    "dominant_xyz_over_height": [
+      0.36543,
+      0.78157,
+      1.0
+    ],
+    "dominant_cross_section_x_y_over_height": {
+      "0.12": [
+        0.1274,
+        0.1368
+      ],
+      "0.28": [
+        0.299,
+        0.4038
+      ],
+      "0.48": [
+        0.31,
+        0.7649
+      ],
+      "0.68": [
+        0.1508,
+        0.1693
+      ],
+      "0.86": [
+        0.2201,
+        0.2387
+      ]
+    },
+    "cross_section_loop_x_y_over_height": {
+      "0.12": [
+        [
+          0.1274,
+          0.1368
+        ]
+      ],
+      "0.28": [
+        [
+          0.299,
+          0.4038
+        ]
+      ],
+      "0.48": [
+        [
+          0.31,
+          0.7649
+        ]
+      ],
+      "0.68": [
+        [
+          0.1508,
+          0.1693
+        ]
+      ],
+      "0.86": [
+        [
+          0.2201,
+          0.2387
+        ]
+      ]
+    },
+    "metadata": "Raw TripoSR Z-up. Normalized geometric widths/depths; no absolute real-world size claimed."
+  },
+  "78/horse": {
+    "vertices": 7202,
+    "triangles": 14396,
+    "components": 2,
+    "main_surface_area_share": 0.99976,
+    "watertight": true,
+    "dominant_watertight": true,
+    "raw_xyz_over_height": [
+      0.23551,
+      0.86392,
+      1.0
+    ],
+    "dominant_xyz_over_height": [
+      0.23551,
+      0.86392,
+      1.0
+    ],
+    "dominant_cross_section_x_y_over_height": {
+      "0.12": [
+        0.0971,
+        0.6136
+      ],
+      "0.28": [
+        0.1588,
+        0.7736
+      ],
+      "0.48": [
+        0.2333,
+        0.7246
+      ],
+      "0.68": [
+        0.1118,
+        0.246
+      ],
+      "0.86": [
+        0.1234,
+        0.2468
+      ]
+    },
+    "cross_section_loop_x_y_over_height": {
+      "0.12": [
+        [
+          0.0363,
+          0.038
+        ],
+        [
+          0.0389,
+          0.051
+        ],
+        [
+          0.0404,
+          0.0524
+        ]
+      ],
+      "0.28": [
+        [
+          0.0512,
+          0.0736
+        ],
+        [
+          0.0515,
+          0.0838
+        ],
+        [
+          0.0595,
+          0.0665
+        ],
+        [
+          0.0616,
+          0.0673
+        ]
+      ],
+      "0.48": [
+        [
+          0.2333,
+          0.7246
+        ]
+      ],
+      "0.68": [
+        [
+          0.1118,
+          0.246
+        ]
+      ],
+      "0.86": [
+        [
+          0.1234,
+          0.2468
+        ]
+      ]
+    },
+    "metadata": "Raw TripoSR Z-up. Normalized geometric widths/depths; no absolute real-world size claimed."
+  },
+  "90/bust": {
+    "vertices": 9090,
+    "triangles": 18176,
+    "components": 1,
+    "main_surface_area_share": 1.0,
+    "watertight": true,
+    "dominant_watertight": true,
+    "raw_xyz_over_height": [
+      0.41862,
+      0.81013,
+      1.0
+    ],
+    "dominant_xyz_over_height": [
+      0.41862,
+      0.81013,
+      1.0
+    ],
+    "dominant_cross_section_x_y_over_height": {
+      "0.12": [
+        0.1398,
+        0.1451
+      ],
+      "0.28": [
+        0.355,
+        0.4097
+      ],
+      "0.48": [
+        0.3658,
+        0.7817
+      ],
+      "0.68": [
+        0.1561,
+        0.1705
+      ],
+      "0.86": [
+        0.2384,
+        0.249
+      ]
+    },
+    "cross_section_loop_x_y_over_height": {
+      "0.12": [
+        [
+          0.1398,
+          0.1451
+        ]
+      ],
+      "0.28": [
+        [
+          0.355,
+          0.4097
+        ]
+      ],
+      "0.48": [
+        [
+          0.3658,
+          0.7817
+        ]
+      ],
+      "0.68": [
+        [
+          0.1561,
+          0.1705
+        ]
+      ],
+      "0.86": [
+        [
+          0.2384,
+          0.249
+        ]
+      ]
+    },
+    "metadata": "Raw TripoSR Z-up. Normalized geometric widths/depths; no absolute real-world size claimed."
+  },
+  "90/horse": {
+    "vertices": 6392,
+    "triangles": 12780,
+    "components": 1,
+    "main_surface_area_share": 1.0,
+    "watertight": true,
+    "dominant_watertight": true,
+    "raw_xyz_over_height": [
+      0.25478,
+      0.88304,
+      1.0
+    ],
+    "dominant_xyz_over_height": [
+      0.25478,
+      0.88304,
+      1.0
+    ],
+    "dominant_cross_section_x_y_over_height": {
+      "0.12": [
+        0.1291,
+        0.7817
+      ],
+      "0.28": [
+        0.1796,
+        0.7866
+      ],
+      "0.48": [
+        0.2482,
+        0.7497
+      ],
+      "0.68": [
+        0.0896,
+        0.245
+      ],
+      "0.86": [
+        0.0724,
+        0.2496
+      ]
+    },
+    "cross_section_loop_x_y_over_height": {
+      "0.12": [
+        [
+          0.0389,
+          0.0357
+        ],
+        [
+          0.0402,
+          0.034
+        ],
+        [
+          0.0419,
+          0.0551
+        ],
+        [
+          0.0506,
+          0.0495
+        ]
+      ],
+      "0.28": [
+        [
+          0.0496,
+          0.0739
+        ],
+        [
+          0.0535,
+          0.0838
+        ],
+        [
+          0.0607,
+          0.062
+        ],
+        [
+          0.0619,
+          0.0671
+        ]
+      ],
+      "0.48": [
+        [
+          0.2482,
+          0.7497
+        ]
+      ],
+      "0.68": [
+        [
+          0.0896,
+          0.245
+        ]
+      ],
+      "0.86": [
+        [
+          0.0724,
+          0.2496
+        ]
+      ]
+    },
+    "metadata": "Raw TripoSR Z-up. Normalized geometric widths/depths; no absolute real-world size claimed."
+  }
+}

@@ -1,0 +1,36 @@
+[
+  {
+    "name": "bust",
+    "triangles": 18668,
+    "original_khronos": [
+      0,
+      0
+    ],
+    "export_khronos": [
+      0,
+      0
+    ],
+    "static": true,
+    "export_vertex_color": true,
+    "js_errors": 0,
+    "network": 0,
+    "export_bytes_equal": false
+  },
+  {
+    "name": "horse",
+    "triangles": 14396,
+    "original_khronos": [
+      0,
+      0
+    ],
+    "export_khronos": [
+      0,
+      0
+    ],
+    "static": true,
+    "export_vertex_color": true,
+    "js_errors": 0,
+    "network": 0,
+    "export_bytes_equal": false
+  }
+]
