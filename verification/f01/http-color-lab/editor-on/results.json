@@ -1,0 +1,155 @@
+[
+  {
+    "subject": "horse",
+    "raw_sha": "6b3fba7ebf6f60fe089b82743884cc8e4a6c290501f96686c5bda9311f5af8a8",
+    "export_sha": "ce22feba553a40f98ff6e0d37d94922405fd638db8cf9211ce1f022015c1479b",
+    "triangles": 15140,
+    "raw_unique_vertices": 7572,
+    "export_vertices": 7572,
+    "raw_color_type": 5123,
+    "export_color_type": 5126,
+    "raw_material": null,
+    "export_material": {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.8
+      }
+    },
+    "importColor": 0,
+    "importPos": 0,
+    "exportCornerColorMax": 1.4731310449267454e-8,
+    "exportCornerPosMax": 1.1004600786179708e-7,
+    "gpuVertexColorMax": 1.4731310449267454e-8,
+    "camera": [
+      0,
+      1.3119701357225755,
+      2.797760298650738
+    ],
+    "drawingSize": [
+      1100,
+      607
+    ],
+    "tone": 4,
+    "stock_restored_pixel_sha": "e1abc611d189c5a29e33e2acee4dac2f0698880a47b3df8b86dd7ac7eedda542",
+    "legacy_restored_exact": true,
+    "rawCheck": [
+      0,
+      0
+    ],
+    "expCheck": [
+      0,
+      0
+    ],
+    "jsErrors": 0,
+    "externalRequests": 0
+  },
+  {
+    "subject": "bust",
+    "raw_sha": "ecd44750dc68792dadb87e51523532a85ae971864f22534e8d39ddc9a7313f9a",
+    "export_sha": "d11b8003bcdcc218727c461e68e2cec445dad85484319e3fbcf61b30d875711e",
+    "triangles": 16438,
+    "raw_unique_vertices": 8221,
+    "export_vertices": 8221,
+    "raw_color_type": 5123,
+    "export_color_type": 5126,
+    "raw_material": null,
+    "export_material": {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.8
+      }
+    },
+    "importColor": 0,
+    "importPos": 0,
+    "exportCornerColorMax": 2.8801408147316465e-8,
+    "exportCornerPosMax": 1.0279489082165583e-7,
+    "gpuVertexColorMax": 2.8801408147316465e-8,
+    "camera": [
+      0,
+      1.3119701357225755,
+      2.797760298650738
+    ],
+    "drawingSize": [
+      1100,
+      607
+    ],
+    "tone": 4,
+    "stock_restored_pixel_sha": "703dbbcedbaa801ab89e8c06bf5092bd411ec253f16341699bac900bc35e9a53",
+    "legacy_restored_exact": true,
+    "rawCheck": [
+      0,
+      0
+    ],
+    "expCheck": [
+      0,
+      0
+    ],
+    "jsErrors": 0,
+    "externalRequests": 0
+  },
+  {
+    "subject": "teapot",
+    "raw_sha": "8089377efa2ea9ce966edad1bdbd771bb494c1d63f731bcacd72be47883d2c90",
+    "export_sha": "45630b8de891469455350e333046f09f67a5f8ec0d7be87f29dd1f0583bd9d67",
+    "triangles": 19700,
+    "raw_unique_vertices": 9850,
+    "export_vertices": 9850,
+    "raw_color_type": 5123,
+    "export_color_type": 5126,
+    "raw_material": null,
+    "export_material": {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.8
+      }
+    },
+    "importColor": 0,
+    "importPos": 0,
+    "exportCornerColorMax": 2.8801408147316465e-8,
+    "exportCornerPosMax": 1.1458440329903397e-7,
+    "gpuVertexColorMax": 2.8801408147316465e-8,
+    "camera": [
+      0,
+      1.3119701357225755,
+      2.797760298650738
+    ],
+    "drawingSize": [
+      1100,
+      607
+    ],
+    "tone": 4,
+    "stock_restored_pixel_sha": "39015fb89304c467313d4a1843d88682a26a49380311cb31fb146d7ad5c6be05",
+    "legacy_restored_exact": true,
+    "rawCheck": [
+      0,
+      0
+    ],
+    "expCheck": [
+      0,
+      0
+    ],
+    "jsErrors": 0,
+    "externalRequests": 0
+  }
+]

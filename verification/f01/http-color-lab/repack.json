@@ -1,0 +1,17 @@
+{
+  "horse": {
+    "median_core_repack_ms": 3.011295,
+    "min_ms": 2.198882,
+    "max_ms": 15.87804
+  },
+  "bust": {
+    "median_core_repack_ms": 2.346646,
+    "min_ms": 1.993409,
+    "max_ms": 4.176409
+  },
+  "teapot": {
+    "median_core_repack_ms": 3.909766,
+    "min_ms": 2.53927,
+    "max_ms": 5.97406
+  }
+}
