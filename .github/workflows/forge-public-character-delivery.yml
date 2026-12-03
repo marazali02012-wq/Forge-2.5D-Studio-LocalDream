@@ -1,0 +1,82 @@
+name: F01 public archer live download and six views
+on:
+  push:
+    branches: [forge-r70-surface-lab]
+    paths: ['.github/workflows/forge-public-character-delivery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-live-public-archer
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    environment: forge-kaggle
+    timeout-minutes: 70
+    env:
+      URL: https://forge-f01-proxy.forge-8ebdafe353b8.workers.dev
+      FORGE_LIVE_MODE: animated
+      POLL_SECONDS: '15'
+      WAIT_MINUTES: '50'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check out the deployed delivery code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 009efaaf160cd5b84299e7bf471f4806fcf1e02d
+          path: deployed
+          persist-credentials: false
+      - name: Prepare only the project-owned archer and the viewers
+        run: |
+          python3 -m pip install --quiet Pillow==10.4.0
+          mkdir -p "$RUNNER_TEMP/drawings" public-archer
+          python3 -c 'import sys,os,pathlib; sys.path.insert(0,"studio/cloud-ai"); from character_inputs import draw; draw(pathlib.Path(os.environ["RUNNER_TEMP"])/"drawings")'
+          cp "$RUNNER_TEMP/drawings/archer.png" public-archer/input.png
+          echo "IMAGE=$GITHUB_WORKSPACE/public-archer/input.png" >> "$GITHUB_ENV"
+          echo "OUT=$GITHUB_WORKSPACE/public-archer" >> "$GITHUB_ENV"
+          npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends blender python3-numpy
+      - name: Submit to the free Kaggle CPU worker and time the verified file
+        env:
+          ACCESS: ${{ secrets.FORGE_ACCESS_TOKEN }}
+        run: |
+          python3 deployed/studio/cloud-ai/worker/live_job.py
+          test -s "$OUT/model.glb"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          data=json.loads((Path(os.environ["OUT"])/"report.json").read_text())
+          assert data["model_verified"] and data["model_summary"]["profile"]=="animated"
+          print(json.dumps({key:data.get(key) for key in ["submit_http","admission_wait_seconds","seconds_since_admission","submit_to_ready_observed_seconds","model_download_seconds","model_verify_write_seconds","submit_to_verified_file_seconds","model_summary"]}))
+          PY
+      - name: Independently validate, open the live editor and download the same GLB
+        env:
+          ACCESS: ${{ secrets.FORGE_ACCESS_TOKEN }}
+        run: |
+          set -o pipefail
+          node verification/f01/khronos_check.mjs "$OUT/model.glb" | tee "$OUT/khronos.json"
+          node deployed/verification/f01/live_character_browser.mjs
+          cmp "$OUT/model.glb" "$OUT/browser.glb"
+      - name: Check all five actions and the exported skin in Blender
+        run: |
+          mkdir -p "$RUNNER_TEMP/anim"
+          cp "$OUT/browser.glb" "$RUNNER_TEMP/anim/archer.glb"
+          FORGE_QA_OUTPUT="$RUNNER_TEMP/anim" env -u PYTHONHOME PYTHONPATH=/usr/lib/python3/dist-packages blender -b --python-exit-code 1 -P verification/f01/character_blender.py
+          python3 -c 'import json,os,pathlib; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"anim/blender.json"; d=json.loads(p.read_text())["archer.glb"]; assert d["bones"]==[26] and {a.split("_")[0] for a in d["actions"]}=={"idle","walk","attack","hurt","death"}'
+          cp "$RUNNER_TEMP/anim/blender.json" "$OUT/blender.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-archer-glb-and-views
+          path: |
+            public-archer/input.png
+            public-archer/model.glb
+            public-archer/report.json
+            public-archer/khronos.json
+            public-archer/blender.json
+            public-archer/view-*.png
+          retention-days: 14

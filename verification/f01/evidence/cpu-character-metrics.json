@@ -1,0 +1,541 @@
+{
+  "run": 47039245042,
+  "engine": "TripoSR CPU",
+  "viewport": "Chromium mobile emulation",
+  "physical_android_test": false,
+  "cases": {
+    "archer": {
+      "animated_http": 200,
+      "generation_seconds": 44.98,
+      "server_timing": "mesh;dur=41576.0, inference;dur=11357.9, load;dur=7893.0, model-cache;desc=\"miss\", rig;dur=3370.4",
+      "static_diagnostic_only": false,
+      "mesh": {
+        "triangles": 14076,
+        "unique_vertices": 7040,
+        "extents": [
+          1.1643332242965698,
+          2.0,
+          0.5908836126327515
+        ],
+        "volume": 0.21917754361373057,
+        "closed": true,
+        "consistent_winding": true,
+        "components": 1,
+        "degenerate_triangles": 0,
+        "joints": [
+          26
+        ],
+        "clips": [
+          "idle",
+          "walk",
+          "attack",
+          "hurt",
+          "death"
+        ],
+        "uv_vertices": 9077,
+        "exported_vertices": 9077,
+        "embedded_texture": [
+          1024,
+          1024
+        ],
+        "animated_contract": true,
+        "bytes": 1220148,
+        "sha256": "cf2a1a64f4b04f6b44f9f8fa57a5c5719d280334fabea80d185b9afc49c6bdbd"
+      },
+      "khronos": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "blender": {
+        "vertices_per_mesh": [
+          9077,
+          42
+        ],
+        "bones": [
+          26
+        ],
+        "actions": [
+          "attack_Armature",
+          "death_Armature",
+          "hurt_Armature",
+          "idle_Armature",
+          "walk_Armature"
+        ]
+      },
+      "poses": {
+        "idle": {
+          "p99_edge_ratio_max": 1.0588977780334652,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.02149576751665544,
+          "sampled_frames": 121
+        },
+        "walk": {
+          "p99_edge_ratio_max": 1.2692662483798558,
+          "min_floor_over_height": -0.00016403471779627895,
+          "max_floor_over_height": 0.0015256761516539486,
+          "max_motion_over_height": 0.1621982435817736,
+          "sampled_frames": 121
+        },
+        "attack": {
+          "p99_edge_ratio_max": 1.256998177408422,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.13540236749449938,
+          "sampled_frames": 121
+        },
+        "hurt": {
+          "p99_edge_ratio_max": 1.1198462132492828,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.10164231884552796,
+          "sampled_frames": 121
+        },
+        "death": {
+          "p99_edge_ratio_max": 1.242902763606169,
+          "min_floor_over_height": -1.142486673847584e-05,
+          "max_floor_over_height": 0.00013569192438879396,
+          "max_motion_over_height": 1.292214647430354,
+          "sampled_frames": 121
+        }
+      },
+      "angles_in_animated_editor": 6
+    },
+    "armored": {
+      "animated_http": 200,
+      "generation_seconds": 15.6,
+      "server_timing": "mesh;dur=11285.2, inference;dur=11129.4, load;dur=0.0, model-cache;desc=\"hit\", rig;dur=4274.6",
+      "static_diagnostic_only": false,
+      "mesh": {
+        "triangles": 20656,
+        "unique_vertices": 10330,
+        "extents": [
+          1.5835546255111694,
+          2.0,
+          0.640144944190979
+        ],
+        "volume": 0.5735084946276112,
+        "closed": true,
+        "consistent_winding": true,
+        "components": 1,
+        "degenerate_triangles": 0,
+        "joints": [
+          26
+        ],
+        "clips": [
+          "idle",
+          "walk",
+          "attack",
+          "hurt",
+          "death"
+        ],
+        "uv_vertices": 12522,
+        "exported_vertices": 12522,
+        "embedded_texture": [
+          1024,
+          1024
+        ],
+        "animated_contract": true,
+        "bytes": 1561044,
+        "sha256": "19cc9784f532a193bff999495a1f55a2175706c9905cc782a65cc4d8be8d18ef"
+      },
+      "khronos": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "blender": {
+        "vertices_per_mesh": [
+          12522,
+          42
+        ],
+        "bones": [
+          26
+        ],
+        "actions": [
+          "attack_Armature",
+          "death_Armature",
+          "hurt_Armature",
+          "idle_Armature",
+          "walk_Armature"
+        ]
+      },
+      "poses": {
+        "idle": {
+          "p99_edge_ratio_max": 1.0684377279489221,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.02529596136825289,
+          "sampled_frames": 121
+        },
+        "walk": {
+          "p99_edge_ratio_max": 1.1666432847941866,
+          "min_floor_over_height": -0.0003187996100820896,
+          "max_floor_over_height": 0.00024494458550378974,
+          "max_motion_over_height": 0.23445822347422032,
+          "sampled_frames": 121
+        },
+        "attack": {
+          "p99_edge_ratio_max": 1.1757164520325696,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.08296917120776177,
+          "sampled_frames": 121
+        },
+        "hurt": {
+          "p99_edge_ratio_max": 1.2107137145322548,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.09718031551879226,
+          "sampled_frames": 121
+        },
+        "death": {
+          "p99_edge_ratio_max": 1.0437889564108704,
+          "min_floor_over_height": -2.1709425035850277e-05,
+          "max_floor_over_height": 0.0032317917373412587,
+          "max_motion_over_height": 1.2801467227943097,
+          "sampled_frames": 121
+        }
+      },
+      "angles_in_animated_editor": 6
+    },
+    "healer": {
+      "animated_http": 200,
+      "generation_seconds": 15.18,
+      "server_timing": "mesh;dur=11623.2, inference;dur=11340.2, load;dur=0.0, model-cache;desc=\"hit\", rig;dur=3521.6",
+      "static_diagnostic_only": false,
+      "mesh": {
+        "triangles": 13424,
+        "unique_vertices": 6714,
+        "extents": [
+          1.0076810121536255,
+          2.0,
+          0.5707066655158997
+        ],
+        "volume": 0.2681905154740422,
+        "closed": true,
+        "consistent_winding": true,
+        "components": 1,
+        "degenerate_triangles": 0,
+        "joints": [
+          26
+        ],
+        "clips": [
+          "idle",
+          "walk",
+          "attack",
+          "hurt",
+          "death"
+        ],
+        "uv_vertices": 9148,
+        "exported_vertices": 9148,
+        "embedded_texture": [
+          1024,
+          1024
+        ],
+        "animated_contract": true,
+        "bytes": 1237544,
+        "sha256": "acefee3edac1f41e030cbd56f3e6dbcdb9f37298bb3ffe81a42bc18b23423579"
+      },
+      "khronos": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "blender": {
+        "vertices_per_mesh": [
+          9148,
+          42
+        ],
+        "bones": [
+          26
+        ],
+        "actions": [
+          "attack_Armature",
+          "death_Armature",
+          "hurt_Armature",
+          "idle_Armature",
+          "walk_Armature"
+        ]
+      },
+      "poses": {
+        "idle": {
+          "p99_edge_ratio_max": 1.0640457277332087,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.02553494247564449,
+          "sampled_frames": 121
+        },
+        "walk": {
+          "p99_edge_ratio_max": 1.3412779034860176,
+          "min_floor_over_height": -0.00011529872731668856,
+          "max_floor_over_height": 0.0003360091678444363,
+          "max_motion_over_height": 0.10162416385545962,
+          "sampled_frames": 121
+        },
+        "attack": {
+          "p99_edge_ratio_max": 1.447922721321848,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.11154752427668799,
+          "sampled_frames": 121
+        },
+        "hurt": {
+          "p99_edge_ratio_max": 1.2069508305017185,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.10487653061558258,
+          "sampled_frames": 121
+        },
+        "death": {
+          "p99_edge_ratio_max": 1.2767890808645967,
+          "min_floor_over_height": -7.54667907349978e-09,
+          "max_floor_over_height": 0.0054801817249704905,
+          "max_motion_over_height": 1.3090774061590313,
+          "sampled_frames": 121
+        }
+      },
+      "angles_in_animated_editor": 6
+    },
+    "mage": {
+      "animated_http": 200,
+      "generation_seconds": 14.58,
+      "server_timing": "mesh;dur=11433.2, inference;dur=11340.9, load;dur=0.0, model-cache;desc=\"hit\", rig;dur=3121.2",
+      "static_diagnostic_only": false,
+      "mesh": {
+        "triangles": 11904,
+        "unique_vertices": 5954,
+        "extents": [
+          0.9635963439941406,
+          2.0,
+          0.6529463529586792
+        ],
+        "volume": 0.21216621944771596,
+        "closed": true,
+        "consistent_winding": true,
+        "components": 1,
+        "degenerate_triangles": 0,
+        "joints": [
+          26
+        ],
+        "clips": [
+          "idle",
+          "walk",
+          "attack",
+          "hurt",
+          "death"
+        ],
+        "uv_vertices": 7456,
+        "exported_vertices": 7456,
+        "embedded_texture": [
+          1024,
+          1024
+        ],
+        "animated_contract": true,
+        "bytes": 1080292,
+        "sha256": "2dad9fa4c41f66acd646ccb98bc8f1a67793897196d3b7819fe69aefbb77e63d"
+      },
+      "khronos": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "blender": {
+        "vertices_per_mesh": [
+          7456,
+          42
+        ],
+        "bones": [
+          26
+        ],
+        "actions": [
+          "attack_Armature",
+          "death_Armature",
+          "hurt_Armature",
+          "idle_Armature",
+          "walk_Armature"
+        ]
+      },
+      "poses": {
+        "idle": {
+          "p99_edge_ratio_max": 1.0523035411226023,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.021720407445995824,
+          "sampled_frames": 121
+        },
+        "walk": {
+          "p99_edge_ratio_max": 1.3230128138653503,
+          "min_floor_over_height": -0.00010383287878646919,
+          "max_floor_over_height": 0.00027535106752514017,
+          "max_motion_over_height": 0.08168960777507395,
+          "sampled_frames": 121
+        },
+        "attack": {
+          "p99_edge_ratio_max": 1.2931776077554333,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.07176851721800576,
+          "sampled_frames": 121
+        },
+        "hurt": {
+          "p99_edge_ratio_max": 1.1974249390302423,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.1173535365643107,
+          "sampled_frames": 121
+        },
+        "death": {
+          "p99_edge_ratio_max": 1.2733431306076077,
+          "min_floor_over_height": -5.478567619202475e-09,
+          "max_floor_over_height": 0.0006587865068270406,
+          "max_motion_over_height": 1.3212872706431484,
+          "sampled_frames": 121
+        }
+      },
+      "angles_in_animated_editor": 6
+    },
+    "monster": {
+      "animated_http": 422,
+      "generation_seconds": 12.66,
+      "server_timing": "mesh;dur=12078.9, inference;dur=11415.1, load;dur=0.0, model-cache;desc=\"hit\", rig;dur=465.8",
+      "static_diagnostic_only": true,
+      "mesh": {
+        "triangles": 13564,
+        "unique_vertices": 6784,
+        "extents": [
+          0.45948541164398193,
+          0.9859035313129425,
+          0.5841735601425171
+        ],
+        "volume": 0.034212712768043635,
+        "closed": true,
+        "consistent_winding": true,
+        "components": 2,
+        "degenerate_triangles": 0,
+        "joints": [],
+        "clips": [],
+        "uv_vertices": 0,
+        "exported_vertices": 6784,
+        "embedded_texture": null,
+        "animated_contract": false,
+        "bytes": 354008,
+        "sha256": "b892649956ace82124bbc6db0e47842da595bf78f84c7279b38b2efc80dd2675",
+        "seconds": 11.765
+      },
+      "khronos": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "blender": {
+        "vertices_per_mesh": [
+          6784
+        ],
+        "bones": [],
+        "actions": []
+      },
+      "poses": null,
+      "angles_in_animated_editor": 0
+    },
+    "swordsman": {
+      "animated_http": 200,
+      "generation_seconds": 14.81,
+      "server_timing": "mesh;dur=11411.4, inference;dur=11291.6, load;dur=0.0, model-cache;desc=\"hit\", rig;dur=3370.4",
+      "static_diagnostic_only": false,
+      "mesh": {
+        "triangles": 16192,
+        "unique_vertices": 8096,
+        "extents": [
+          1.3788431882858276,
+          2.0,
+          0.553947925567627
+        ],
+        "volume": 0.33261894710677337,
+        "closed": true,
+        "consistent_winding": true,
+        "components": 1,
+        "degenerate_triangles": 0,
+        "joints": [
+          26
+        ],
+        "clips": [
+          "idle",
+          "walk",
+          "attack",
+          "hurt",
+          "death"
+        ],
+        "uv_vertices": 10344,
+        "exported_vertices": 10344,
+        "embedded_texture": [
+          1024,
+          1024
+        ],
+        "animated_contract": true,
+        "bytes": 1383816,
+        "sha256": "7cd319c465cd09104afb1df0bef493684afc13fec232cd23ac1cbcc724453993"
+      },
+      "khronos": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "blender": {
+        "vertices_per_mesh": [
+          10344,
+          42
+        ],
+        "bones": [
+          26
+        ],
+        "actions": [
+          "attack_Armature",
+          "death_Armature",
+          "hurt_Armature",
+          "idle_Armature",
+          "walk_Armature"
+        ]
+      },
+      "poses": {
+        "idle": {
+          "p99_edge_ratio_max": 1.0618774050762005,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.02204896303671837,
+          "sampled_frames": 121
+        },
+        "walk": {
+          "p99_edge_ratio_max": 1.1615632410152181,
+          "min_floor_over_height": -0.00020052216408216218,
+          "max_floor_over_height": 0.0006042303236686606,
+          "max_motion_over_height": 0.15896019370851897,
+          "sampled_frames": 121
+        },
+        "attack": {
+          "p99_edge_ratio_max": 1.3206639962452604,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.10112105487357474,
+          "sampled_frames": 121
+        },
+        "hurt": {
+          "p99_edge_ratio_max": 1.19828325906783,
+          "min_floor_over_height": 0.0,
+          "max_floor_over_height": 0.0,
+          "max_motion_over_height": 0.09839979296372085,
+          "sampled_frames": 121
+        },
+        "death": {
+          "p99_edge_ratio_max": 1.0473604549554114,
+          "min_floor_over_height": -1.2923065713540534e-05,
+          "max_floor_over_height": 0.003875274049345814,
+          "max_motion_over_height": 1.2795017472930794,
+          "sampled_frames": 121
+        }
+      },
+      "angles_in_animated_editor": 6
+    }
+  }
+}
