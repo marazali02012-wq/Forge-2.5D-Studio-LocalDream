@@ -36,7 +36,21 @@ with Image.open(image) as src:
  if src.format not in ("PNG","JPEG","WEBP") or src.width*src.height>20000000: raise ValueError("Expected PNG, JPEG or WebP up to 20 MP")
  src.verify()
 from cpu_probe import generate
-result=generate(out,image,int(res),False,device=device)
+try:
+ result=generate(out,image,int(res),False,device=device)
+except Exception as exc:
+ # A failed image decode, checksum or arbitrary engine crash must never look like a GPU fallback.
+ if device.startswith('cuda:'):
+  import torch
+  message=str(exc).casefold()
+  oom=isinstance(exc,torch.cuda.OutOfMemoryError) or message.startswith('cuda error: out of memory')
+  unavailable=any(message.startswith(prefix) for prefix in (
+   'cuda error: no cuda-capable device is detected','cuda error: device is busy or unavailable',
+   'found no nvidia driver','no cuda gpus are available','cuda driver version is insufficient',
+   'cuda error: all cuda-capable devices are busy or unavailable','cuda error: device has been lost'))
+  if oom or unavailable:
+   (Path(out)/'backend-failure.json').write_text(json.dumps({'device':device,'reason':'cuda_out_of_memory' if oom else 'cuda_unavailable'}))
+ raise
 if result.get("real_generation") is not True: raise RuntimeError("No real GLB was generated")
 result.update(network_guard="Linux seccomp AF_INET/AF_INET6 self-check passed",engine="TripoSR",worker_wall_seconds=time.monotonic()-start)
 (Path(out)/"report.json").write_text(json.dumps(result,indent=2)+"\n")

@@ -1,0 +1,44 @@
+{
+  "device": "cpu",
+  "real_generation": true,
+  "model": "stabilityai/TripoSR",
+  "resolution": 128,
+  "input_sha256": "49c6d70b24859af16eee93d9a5c9a0f26e0576323019d2794f6a8ad6d037665e",
+  "foreground_bbox": [
+    150,
+    196,
+    513,
+    337
+  ],
+  "foreground_size": [
+    363,
+    141
+  ],
+  "model_reused": false,
+  "load_seconds": 7.24756409299971,
+  "inference_seconds": 10.87495670599992,
+  "components": 1,
+  "vertex_color": true,
+  "normals_exported": true,
+  "vertices": 6264,
+  "faces": 12524,
+  "watertight": true,
+  "bytes": 326964,
+  "seconds": 18.177858090999962,
+  "peak_rss_kib_linux": 4141536,
+  "network_guard": "Linux seccomp AF_INET/AF_INET6 self-check passed",
+  "engine": "TripoSR",
+  "worker_wall_seconds": 22.558357601999887
+}
+{
+  "fault": "injected_cuda_oom_no_physical_GPU",
+  "real_cpu_production": true,
+  "attempts": [
+    "cuda:0",
+    "cpu"
+  ],
+  "fallback_reason": "cuda_out_of_memory",
+  "reference_glb_exact": true,
+  "triangles": 12524,
+  "network_guard": "Linux seccomp AF_INET/AF_INET6 self-check passed"
+}
