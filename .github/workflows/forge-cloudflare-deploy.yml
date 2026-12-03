@@ -2,7 +2,7 @@ name: Forge Cloudflare protected staging deployment
 on:
   push:
     branches: [forge-cloudflare-connection-lab]
-    paths: ['.github/workflows/forge-cloudflare-deploy.yml', 'studio/cloud-ai/worker/**', 'verification/f01/worker_qa.mjs', 'studio/cloud-ai/clean_phone_ui.mjs', 'verification/f01/worker_editor_qa.mjs']
+    paths: ['.github/workflows/forge-cloudflare-deploy.yml', 'studio/cloud-ai/worker/**', 'verification/f01/worker_qa.mjs', 'studio/cloud-ai/clean_phone_ui.mjs', 'studio/cloud-ai/kaggle_dialog.html', 'studio/cloud-ai/kaggle_jobs.js', 'studio/cloud-ai/rig_viewer.js', 'studio/cloud-ai/rig_dialog.html', 'verification/f01/worker_editor_qa.mjs']
   workflow_dispatch:
     inputs:
       max_new_per_day:

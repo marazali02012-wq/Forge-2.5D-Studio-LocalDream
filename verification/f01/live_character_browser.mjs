@@ -17,14 +17,21 @@ try {
   await page.locator('#forgeKaggleServer').fill(home+'/');
   await page.locator('#forgeKaggleAccess').fill(process.env.ACCESS);
   await page.locator('#forgeKaggleStart').click();
-  await page.waitForFunction(()=>document.querySelector('#rigDialog').open && document.querySelector('#animatedModel').loaded,null,{timeout:120000});
+  await page.waitForFunction(()=>document.querySelector('#rigDialog').open && document.querySelector('#animatedModel').loaded && document.querySelector('#rigClip').options.length===5,null,{timeout:120000});
   const view=page.locator('#animatedModel'), select=page.locator('#rigClip');
   const clips=await select.locator('option').evaluateAll(opts=>opts.map(o=>o.value).sort());
   assert.deepEqual(clips,['attack','death','hurt','idle','walk']);
+  const frame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   for(const clip of clips) {
     await select.selectOption(clip);
     await page.waitForFunction(name=>{const v=document.querySelector('#animatedModel');return v.animationName===name && v.duration>0 && v.currentTime>0;},clip,{timeout:10000});
+    await view.evaluate(v=>{v.pause();v.currentTime=v.duration*0.50;});
+    await frame();
+    await view.screenshot({path:path.join(out,'clip-'+clip+'.png')});
   }
+  await select.selectOption('idle');
+  await view.evaluate(v=>{v.pause();v.currentTime=0;});
+  await frame();
   for(const [az,el] of [[0,85],[90,85],[180,85],[270,85],[0,0],[45,65]]) {
     await view.evaluate((v,[az,el])=>{v.cameraOrbit=az+'deg '+el+'deg auto';v.jumpCameraToGoal();},[az,el]);
     await page.waitForTimeout(180);
