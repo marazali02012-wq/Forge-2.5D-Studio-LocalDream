@@ -1,0 +1,40 @@
+{
+  "device": "cpu",
+  "real_generation": true,
+  "model": "stabilityai/TripoSR",
+  "resolution": 128,
+  "input_sha256": "f84ab1a009cd8e5879a9956d5cf17bc580147a68fe794e06145a8680ec9fe868",
+  "foreground_bbox": [
+    89,
+    127,
+    542,
+    524
+  ],
+  "foreground_size": [
+    453,
+    397
+  ],
+  "model_reused": true,
+  "load_seconds": 9.83239997367491e-05,
+  "inference_seconds": 16.28063580600019,
+  "components": 2,
+  "vertex_color": true,
+  "normals_exported": true,
+  "vertices": 14856,
+  "faces": 29704,
+  "watertight": true,
+  "bytes": 773708,
+  "seconds": 16.437144951999926,
+  "lab_stage_seconds": {
+    "imports": 3.6597604119997413,
+    "prepare": 0.3533047640003133,
+    "load": 9.880699963105144e-05,
+    "forward": 13.786325147000298,
+    "extract": 2.494312988999809,
+    "winding_and_export": 0.06107316499992521,
+    "relax_and_check": 3.89300021197414e-06,
+    "reimport_and_check": 0.09533559400006197,
+    "generate_total": 16.79045435900025
+  },
+  "peak_rss_kib_linux": 4104032
+}

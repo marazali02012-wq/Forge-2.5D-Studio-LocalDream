@@ -1,0 +1,52 @@
+[
+  {
+    "group": "insan",
+    "slot": 5,
+    "keyword": "dancer",
+    "id": 206039,
+    "title": "Dancer",
+    "kind": "Figure",
+    "license": "CC0",
+    "credit": "The Lesley and Emma Sheafer Collection, Bequest of Emma A. Sheafer, 1973",
+    "link": "https://www.metmuseum.org/art/collection/search/206039",
+    "url": "https://images.metmuseum.org/CRDImages/es/web-large/ES4511.jpg",
+    "sha256": "217688473b5687cf62e81531ebe4bf6d147ba8fc1c0762c6421741da6f58ee97",
+    "size": [
+      487,
+      624
+    ],
+    "photo": "insan-05-206039.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Yana açık kollar ve etek",
+      "Çiçekli etek kabartması"
+    ],
+    "quality_result": null,
+    "case": "dancer-21"
+  },
+  {
+    "group": "hayvan",
+    "slot": 5,
+    "keyword": "lion",
+    "id": 199513,
+    "title": "Lion",
+    "kind": "Figure",
+    "license": "CC0",
+    "credit": "Gift of Mrs. Russell S. Carter, 1945",
+    "link": "https://www.metmuseum.org/art/collection/search/199513",
+    "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP-23634-079.jpg",
+    "sha256": "f84ab1a009cd8e5879a9956d5cf17bc580147a68fe794e06145a8680ec9fe868",
+    "size": [
+      600,
+      600
+    ],
+    "photo": "hayvan-05-199513.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Başı çeviren aslan ve yele",
+      "Renkli yüzey üzerindeki kabartma"
+    ],
+    "quality_result": null,
+    "case": "lion-22"
+  }
+]
