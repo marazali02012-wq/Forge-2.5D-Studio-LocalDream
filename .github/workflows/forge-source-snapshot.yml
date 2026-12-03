@@ -36,7 +36,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$REF"
           mkdir -p "$RUNNER_TEMP/forge-backup"
           cd "$RUNNER_TEMP/forge-backup"
-          git -C "$GITHUB_WORKSPACE" archive --format=zip -9 -o "$LABEL-$REF.zip" "$REF"
+          git -C "$GITHUB_WORKSPACE" archive --format=zip -9 -o "$RUNNER_TEMP/forge-backup/$LABEL-$REF.zip" "$REF"
           unzip -tq "$LABEL-$REF.zip"
           sha256sum "$LABEL-$REF.zip" > SHA256SUMS.txt
           git -C "$GITHUB_WORKSPACE" ls-tree -r "$REF" > TREE.txt
