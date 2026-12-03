@@ -1,0 +1,56 @@
+name: F01 private warrior through the live animated editor
+on:
+  push:
+    branches: [forge-cloudflare-connection-lab]
+    paths: ['.github/workflows/forge-cloudflare-live-character.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-live-original-warrior
+  cancel-in-progress: false
+jobs:
+  private-character:
+    runs-on: ubuntu-24.04
+    environment: forge-kaggle
+    timeout-minutes: 75
+    env:
+      URL: https://forge-f01-proxy.forge-8ebdafe353b8.workers.dev
+      FORGE_LIVE_MODE: animated
+      WAIT_MINUTES: '55'
+      POLL_SECONDS: '20'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare private temporary output
+        run: |
+          set -eu
+          umask 077
+          mkdir -p "$RUNNER_TEMP/forge-private/out"
+          echo "IMAGE=$RUNNER_TEMP/forge-private/warrior.png" >> "$GITHUB_ENV"
+          echo "OUT=$RUNNER_TEMP/forge-private/out" >> "$GITHUB_ENV"
+      - name: Restore original from its private Kaggle dataset and check its hash
+        env:
+          KAGGLE_JSON: ${{ secrets.KAGGLE_JSON }}
+        run: python3 verification/f01/private_warrior_input.py
+      - name: Install independent validator and browser
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1 gltf-validator@2.0.0-dev.3.10
+          npx playwright install --with-deps chromium
+      - name: Submit original once to the live CPU worker and require a downloaded model
+        env:
+          ACCESS: ${{ secrets.FORGE_ACCESS_TOKEN }}
+        run: |
+          python3 studio/cloud-ai/worker/live_job.py
+          test -s "$OUT/model.glb"
+          python3 -c 'import json,os; r=json.load(open(os.environ["OUT"]+"/report.json")); m=r["model_summary"]; print(json.dumps({k:m[k] for k in ["profile","timings","vertices","triangles","joints","clips","bytes"]})); print("seconds_since_admission",r["seconds_since_admission"])'
+      - name: Validate private GLB and replay its real editor download
+        env:
+          ACCESS: ${{ secrets.FORGE_ACCESS_TOKEN }}
+        run: |
+          node verification/f01/khronos_check.mjs "$OUT/model.glb"
+          node verification/f01/live_character_browser.mjs
+      - name: Clear private files
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/forge-private"

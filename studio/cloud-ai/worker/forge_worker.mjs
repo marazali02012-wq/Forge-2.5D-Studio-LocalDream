@@ -420,7 +420,10 @@ async function createJob(request, env, kaggle, account=null) {
   const mode = new URL(request.url).searchParams.get('mode') ?? 'static';
   if (!['animated','static'].includes(mode)) throw new HttpError(400,'Üretim türü geçersiz');
   const source = await sha256(bytes);
-  const id = mode === 'animated' ? await sha256(new TextEncoder().encode('forge:animated:v1:' + source)) : source;
+  const inputId = mode === 'animated' ? await sha256(new TextEncoder().encode('forge:animated:v1:' + source)) : source;
+  const id = mode === 'animated' && account
+    ? await sha256(new TextEncoder().encode('forge:animated:owner:v1:' + account.user_id + ':' + source))
+    : inputId;
   const existing = await env.JOBS.get(jobKey(id), 'json');
   requireJobOwner(existing, account);
   // Same image: same job, never a new one. Only a job that failed before any
@@ -436,13 +439,13 @@ async function createJob(request, env, kaggle, account=null) {
     throw new HttpError(409, 'Başka bir iş şu an kaydediliyor; birkaç saniye sonra yeniden deneyin');
   }
   try {
-    return await admit(env, kaggle, bytes, kind, id, source, mode, account);
+    return await admit(env, kaggle, bytes, kind, id, inputId, source, mode, account);
   } finally {
     await release();
   }
 }
 
-async function admit(env, kaggle, bytes, kind, id, source, mode, account) {
+async function admit(env, kaggle, bytes, kind, id, inputId, source, mode, account) {
   const again = await env.JOBS.get(jobKey(id), 'json');
   requireJobOwner(again, account);
   if (again && (!(again.state === 'error' && !again.submitted) || (!account && again.owner_id))) return {status: 200, body: publicView(again)};
@@ -456,7 +459,7 @@ async function admit(env, kaggle, bytes, kind, id, source, mode, account) {
   if (account && (!Number.isSafeInteger(userToday) || userToday < 0 || (account.daily_limit !== null && userToday >= account.daily_limit))) throw new HttpError(429,'Hesabının günlük üretim sınırına ulaşıldı');
   if (!await kaggle.admitCpu()) throw new HttpError(503, 'Kaggle hesabında ücretli ölçekleme kapalı olduğu doğrulanamadı; iş başlatılmadı');
   const {slug, dataset} = slugs(id);
-  const job = {id, state: 'reserved', created: new Date().toISOString(), updated: new Date().toISOString(), slug, dataset, kind: kind[0], ...(mode === 'animated' ? {mode,source_sha256:source} : {}), ...(account ? {owner_id:account.user_id} : {})};
+  const job = {id, state: 'reserved', created: new Date().toISOString(), updated: new Date().toISOString(), slug, dataset, kind: kind[0], ...(mode === 'animated' ? {mode,source_sha256:source,inference_id:inputId} : {}), ...(account ? {owner_id:account.user_id} : {})};
   if (env.COORDINATED === true) {
     // Persist reservation + both counters in one atomic storage write before any upstream mutation.
     await env.JOBS.batch({[jobKey(id)]: JSON.stringify(job), active: JSON.stringify([...active,id]), [day]: String(today+1), ...(userDay ? {[userDay]:String(userToday+1)} : {})});
@@ -520,7 +523,7 @@ async function advance(env, kaggle, job) {
         job.submitted = true;
         job.message = undefined;
         await save(env, job);
-        await kaggle.submit(job.slug, job.dataset, job.id, job.source_sha256 || job.id, job.mode, job.created);
+        await kaggle.submit(job.slug, job.dataset, job.inference_id || job.id, job.source_sha256 || job.id, job.mode, job.created);
       } finally {
         await release();
       }
@@ -546,7 +549,7 @@ async function advance(env, kaggle, job) {
     return job;
   }
   if (job.state === 'verifying') {
-    const result = await kaggle.mobileOutput(job.slug, job.id, job.source_sha256 || job.id, job.mode);
+    const result = await kaggle.mobileOutput(job.slug, job.inference_id || job.id, job.source_sha256 || job.id, job.mode);
     if (result.rejected) {
       job.gates = result.gates;
       return finish(env, job, 'rejected', result.legacy ? 'Bu oturum mobil model üretmeyen eski şablonla çalıştı; model teslim edilmedi.' : MESSAGES.rejected);

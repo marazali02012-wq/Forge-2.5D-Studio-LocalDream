@@ -661,7 +661,7 @@ await test('cookie bridge: authenticated generation, missing cookie and cross or
     if(new URL(url).hostname!=='josgrvtrlgkmxtnajqbh.supabase.co')return k.fetch(url,init);
     if(init.headers.Authorization!=='Bearer '+jwt)return new Response('{}',{status:401});
     if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify({id,role:'authenticated',is_anonymous:false}));
-    return new Response(JSON.stringify([{user_id:id,generation_enabled:true,daily_limit:1}]));
+    return new Response(JSON.stringify([{user_id:id,generation_enabled:true,daily_limit:2}]));
   };
   const object=new ForgeCoordinator({storage},env);
   env.COORDINATOR={idFromName:n=>n,get:()=>object};
@@ -678,6 +678,16 @@ await test('cookie bridge: authenticated generation, missing cookie and cross or
     assert.equal((await req('GET','/v1/session/jobs/'+job.id,{Cookie:''})).status,401);
     assert.equal((await req('GET','/v1/session/jobs/'+job.id+'/model',{'Sec-Fetch-Site':'cross-site'})).status,403);
     assert.equal(k.uploads,1);
+    env.MAX_ACTIVE='3'; env.MAX_NEW_PER_DAY='3';
+    const operator=await call(env,k,'POST','/v1/jobs?mode=animated',{body:PNG});
+    assert.equal(operator.status,202);
+    const owned=await req('POST','/v1/session/jobs?mode=animated');
+    assert.equal(owned.status,202);
+    const own=await owned.json(), op=await operator.json();
+    assert.notEqual(own.id,op.id);
+    assert.equal(own.mode,'animated');
+    assert.equal(JSON.parse(data.get('job:'+own.id)).inference_id,op.id);
+    assert.equal((await req('GET','/v1/session/jobs/'+op.id)).status,404);
   }finally{globalThis.fetch=original}
 });
 

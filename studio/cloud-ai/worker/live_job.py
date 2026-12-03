@@ -8,8 +8,7 @@ Kaggle credentials. Each poll advances the Worker's job by one idempotent step.
 
 Env: URL (https://...workers.dev), ACCESS (key, never printed), IMAGE (path),
      WAIT_MINUTES (default 330), POLL_SECONDS (default 120), OUT (folder)
-Writes OUT/report.json and, when ready, OUT/model.glb. Exit 0 with a model or while the job is still
-running (PENDING, not a result); exit 1 when it ended without a model or never started.
+Writes OUT/report.json and, when ready, OUT/model.glb. Exit 0 only after verified download. Exit 2 when still pending and 1 for a terminal failure.
 """
 import hashlib
 import json
@@ -62,14 +61,32 @@ def main():
     def save():
         (out / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
 
-    status, body, _ = call(url, "/v1/jobs", access, "POST", raw, MEDIA[image.suffix.lower()])
+    animated = os.environ.get("FORGE_LIVE_MODE") == "animated"
+    expected = hashlib.sha256(("forge:animated:v1:"+report["image_sha256"]).encode()).hexdigest() if animated else report["image_sha256"]
+    path = "/v1/jobs?mode=animated" if animated else "/v1/jobs"
+    admission_start = time.monotonic()
+    while True:
+        status, body, _ = call(url, path, access, "POST", raw, MEDIA[image.suffix.lower()])
+        if status != 429 or time.monotonic() - admission_start >= 600:
+            break
+        # Only the previously admitted job is running. Its coordinator alarm advances
+        # it independently. Do not retry a daily/account quota refusal.
+        try:
+            full = json.loads(body).get("error", "").startswith("Aynı anda")
+        except ValueError:
+            full = False
+        if not full:
+            break
+        print("LIVE: waiting for the occupied free CPU slot",flush=True)
+        time.sleep(30)
+    report["admission_wait_seconds"] = round(time.monotonic()-admission_start,2)
     report["submit_http"] = status
     try:
         job = json.loads(body)
     except ValueError:
         job = {}
     print(f"LIVE: submit HTTP {status} {json.dumps(job, ensure_ascii=False)[:300]}", flush=True)
-    if status not in (200, 202) or job.get("id") != report["image_sha256"]:
+    if status not in (200, 202) or (job.get("id") != expected or (animated and job.get("mode") != "animated")):
         report["result"] = "NOT_STARTED"
         save()
         raise SystemExit(1)
@@ -93,6 +110,9 @@ def main():
             print(f"LIVE: poll HTTP {status} (attempt {attempt + 1})", flush=True)
             time.sleep(30)
     report["final_state"] = job.get("state")
+    if job.get("created"):
+        from datetime import datetime, timezone
+        report["seconds_since_admission"] = round((datetime.now(timezone.utc)-datetime.fromisoformat(job["created"].replace("Z","+00:00"))).total_seconds(),2)
     report["minutes"] = round((time.monotonic() - start) / 60, 1)
     if job.get("state") == "ready":
         status, data, headers = call(url, f"/v1/jobs/{job['id']}/model", access)
@@ -116,6 +136,7 @@ def main():
     print("LIVE: " + report["result"], flush=True)
     if report["result"].startswith("PENDING"):
         print(f"::warning::Job {job.get('id', '')[:12]} is still {job.get('state')}; no result yet. Run again later to poll it.")
+        raise SystemExit(2)
     elif not report.get("model_verified"):
         raise SystemExit(1)
 
