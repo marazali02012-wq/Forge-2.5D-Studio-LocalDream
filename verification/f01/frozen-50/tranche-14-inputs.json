@@ -1,0 +1,50 @@
+[
+  {
+    "group": "insan",
+    "slot": 7,
+    "keyword": "head of",
+    "id": 12003,
+    "title": "Head of Victory",
+    "kind": "Bust",
+    "license": "CC0",
+    "credit": "Rogers Fund, 1907",
+    "link": "https://www.metmuseum.org/art/collection/search/12003",
+    "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DT2584.jpg",
+    "sha256": "2e5749c504ded76beedc847cb78413b123e5f1736e6fc369caf45774659dac56",
+    "size": [
+      471,
+      625
+    ],
+    "photo": "insan-07-12003.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Sivri taç uçları",
+      "Merkezde yüz ve düz kaide"
+    ],
+    "quality_result": null
+  },
+  {
+    "group": "hayvan",
+    "slot": 7,
+    "keyword": "fish",
+    "id": 475427,
+    "title": "Fish",
+    "kind": "Statuette",
+    "license": "CC0",
+    "credit": "Rogers Fund, 1925",
+    "link": "https://www.metmuseum.org/art/collection/search/475427",
+    "url": "https://images.metmuseum.org/CRDImages/md/web-large/cop0642s2.jpg",
+    "sha256": "993ff56635897becc9701527b4406e81dff1a0d3660b883e026f312c5c4e1a41",
+    "size": [
+      599,
+      327
+    ],
+    "photo": "hayvan-07-475427.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Belirgin balık kuyruğu",
+      "Yeşil yüzey ve gövde dış çizgisi"
+    ],
+    "quality_result": null
+  }
+]

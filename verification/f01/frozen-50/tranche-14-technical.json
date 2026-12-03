@@ -1,0 +1,37 @@
+{
+  "editor_sha256": "1c3cd0cc8ade911e4210f08143c3513862e78fdfea9e00f7feb2f16b93445115",
+  "portfolio": [
+    {
+      "index": 31,
+      "input": {
+        "triangles": 23494,
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "56476646381e4cf8f9ee296d830b77e4910643d055397e053f8abd824af68ec1"
+      },
+      "output": {
+        "triangles": 23494,
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "1f738d4302170cdf254b5833ac7d82ee41945d5d9d79aa6d552e450e9384702a"
+      },
+      "editor_loaded": true
+    },
+    {
+      "index": 32,
+      "input": {
+        "triangles": 9124,
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "d5b5d31c3c7fdbc57d27ba47af778bd69dc4bf51ba8e03093e751ecca9250997"
+      },
+      "output": {
+        "triangles": 9124,
+        "errors": 0,
+        "warnings": 0,
+        "sha256": "b2efb7fe7a3adfffa901637ac7c35c08f4b88d051100d7417bab1530af619703"
+      },
+      "editor_loaded": true
+    }
+  ]
+}

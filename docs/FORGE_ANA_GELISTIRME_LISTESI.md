@@ -412,3 +412,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-03: **F01 boşluk A/B: 192 örnekleme fil ayaklarını veya sepet örgüsünü kurtarmadı.** [Maske, aynı latent, gerçek editör](../verification/f01/gap-stage/README.md). Sepet maskesinde dört örnek boşluk 254/255; elle 0'lanan kısmi kontrol de delikleri geri getirmedi. Sepet 16→121 parça ve 40.678→104.546 üçgen. 5/5 editör, 10 Khronos 0/0. 128 varsayılan kaldı, stok görsel skor değişmedi, F01 açık.
 
 - 2026-12-03: **29 terazi ret, 30 iki şamdan kabul; stok 5/30, 20 denenmedi.** [Görsel ve teknik kanıt](../verification/f01/frozen-50/RESULTS-013.md). Terazide bağlantı ve ağırlıklar karıştı; şamdan gövdeleri ve tabanları ayrıldı. 2/2 editör, 4 Khronos 0/0. F01 açık; sırada 31–32.
+
+- 2026-12-03: **31 Zafer Başı ve 32 Balık görsel ret; stok 5/32, 18 denenmedi.** [Sonuç ve kök neden](../verification/f01/frozen-50/RESULTS-014.md). Balıkta maske boşluğu dolu bıraktı, GLB kapalı Euler 2. İki gerçek CPU GLB ve iki editör dışa aktarımı Khronos 0/0; F01 açık, varsayılan değişmedi.

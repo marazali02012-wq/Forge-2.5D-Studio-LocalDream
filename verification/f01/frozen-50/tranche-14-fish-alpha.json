@@ -1,0 +1,37 @@
+{
+  "hole_center": {
+    "xy": [
+      252,
+      91
+    ],
+    "alpha": 247
+  },
+  "hole_left": {
+    "xy": [
+      248,
+      92
+    ],
+    "alpha": 245
+  },
+  "hole_right": {
+    "xy": [
+      256,
+      91
+    ],
+    "alpha": 246
+  },
+  "fish_surface": {
+    "xy": [
+      280,
+      100
+    ],
+    "alpha": 254
+  },
+  "background": {
+    "xy": [
+      250,
+      20
+    ],
+    "alpha": 0
+  }
+}
