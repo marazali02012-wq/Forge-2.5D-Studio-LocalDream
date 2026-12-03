@@ -1,0 +1,228 @@
+{
+  "field": [
+    {
+      "view": 0,
+      "group": "missing",
+      "n": 32,
+      "peak_gt25": 24,
+      "peak_gt25_stock_corners_le25": 13,
+      "peak_gt25_shift_corners_gt25_with_stock_le25": 13,
+      "peak_median": 31.376245498657227,
+      "stock_corner_median": 24.58724021911621,
+      "shift_corner_median": 36.71096420288086,
+      "ray_total_in_mask": 32
+    },
+    {
+      "view": 0,
+      "group": "hit",
+      "n": 80,
+      "peak_gt25": 79,
+      "peak_gt25_stock_corners_le25": 0,
+      "peak_gt25_shift_corners_gt25_with_stock_le25": 0,
+      "peak_median": 83.54986572265625,
+      "stock_corner_median": 113.19064331054688,
+      "shift_corner_median": 122.63613891601562,
+      "ray_total_in_mask": 233
+    },
+    {
+      "view": 90,
+      "group": "missing",
+      "n": 17,
+      "peak_gt25": 15,
+      "peak_gt25_stock_corners_le25": 3,
+      "peak_gt25_shift_corners_gt25_with_stock_le25": 3,
+      "peak_median": 36.57215118408203,
+      "stock_corner_median": 29.184247970581055,
+      "shift_corner_median": 34.68611526489258,
+      "ray_total_in_mask": 17
+    },
+    {
+      "view": 90,
+      "group": "hit",
+      "n": 80,
+      "peak_gt25": 73,
+      "peak_gt25_stock_corners_le25": 0,
+      "peak_gt25_shift_corners_gt25_with_stock_le25": 0,
+      "peak_median": 77.21961212158203,
+      "stock_corner_median": 95.09032440185547,
+      "shift_corner_median": 99.68070220947266,
+      "ray_total_in_mask": 168
+    },
+    {
+      "view": 180,
+      "group": "missing",
+      "n": 30,
+      "peak_gt25": 23,
+      "peak_gt25_stock_corners_le25": 7,
+      "peak_gt25_shift_corners_gt25_with_stock_le25": 7,
+      "peak_median": 39.25994110107422,
+      "stock_corner_median": 27.402210235595703,
+      "shift_corner_median": 36.889427185058594,
+      "ray_total_in_mask": 30
+    },
+    {
+      "view": 180,
+      "group": "hit",
+      "n": 80,
+      "peak_gt25": 77,
+      "peak_gt25_stock_corners_le25": 0,
+      "peak_gt25_shift_corners_gt25_with_stock_le25": 0,
+      "peak_median": 64.00991821289062,
+      "stock_corner_median": 87.32742309570312,
+      "shift_corner_median": 84.00691986083984,
+      "ray_total_in_mask": 190
+    }
+  ],
+  "meshes": {
+    "flamingo": {
+      "stock": {
+        "vertices": 5386,
+        "triangles": 10728,
+        "bytes": 280836,
+        "components": 13,
+        "main_bottom_z": -0.36784058809280396,
+        "closed": true,
+        "sha256": "761a6f94fde183294807fe0ed2e1f304ae0c1ff99edaea7d25744682d3cb11cc"
+      },
+      "shift": {
+        "vertices": 5550,
+        "triangles": 11064,
+        "bytes": 289456,
+        "components": 11,
+        "main_bottom_z": -0.4187205731868744,
+        "closed": true,
+        "sha256": "0fbe59cf97b1d78e58523cef6402971b3dc2759f45a8b93228d030b6d5ea231c"
+      },
+      "physical_shift_each_axis": 0.0068503934890031815,
+      "max_boundary_density": 0.7553285360336304,
+      "candidate_seconds": 2.6004273379999177
+    },
+    "iso_house": {
+      "stock": {
+        "vertices": 12168,
+        "triangles": 24364,
+        "bytes": 634368,
+        "components": 4,
+        "main_bottom_z": -0.33531153202056885,
+        "closed": true,
+        "sha256": "b5b46b919e6a2f1ae6fedf1162389a51d4f14c2e56ac9c5d2c9e2d4013529e57"
+      },
+      "shift": {
+        "vertices": 12491,
+        "triangles": 24962,
+        "bytes": 650588,
+        "components": 17,
+        "main_bottom_z": -0.341202050447464,
+        "closed": true,
+        "sha256": "93cd5fe61f197f08d164b811ae0e5d41e71590f0a0ef60ca178a17276c3b1d56"
+      },
+      "physical_shift_each_axis": 0.0068503934890031815,
+      "max_boundary_density": 1.1735749244689941,
+      "candidate_seconds": 2.2248453830000017
+    }
+  },
+  "views": [
+    {
+      "subject": "flamingo",
+      "view": 0,
+      "missing_native_lower_pixels": 32,
+      "stock": {
+        "iou": 0.902686567164179,
+        "lower_recall": 0.896774193548387,
+        "previous_gap_hits": 0,
+        "lower_removed": 0
+      },
+      "phase": {
+        "iou": 0.8997655334114889,
+        "lower_recall": 0.9419354838709677,
+        "previous_gap_hits": 29,
+        "lower_removed": 15
+      }
+    },
+    {
+      "subject": "flamingo",
+      "view": 90,
+      "missing_native_lower_pixels": 17,
+      "stock": {
+        "iou": 0.8934198331788693,
+        "lower_recall": 0.9267241379310345,
+        "previous_gap_hits": 0,
+        "lower_removed": 0
+      },
+      "phase": {
+        "iou": 0.9090073529411765,
+        "lower_recall": 0.978448275862069,
+        "previous_gap_hits": 16,
+        "lower_removed": 4
+      }
+    },
+    {
+      "subject": "flamingo",
+      "view": 180,
+      "missing_native_lower_pixels": 30,
+      "stock": {
+        "iou": 0.8994878361075545,
+        "lower_recall": 0.8867924528301887,
+        "previous_gap_hits": 0,
+        "lower_removed": 0
+      },
+      "phase": {
+        "iou": 0.8974197608558842,
+        "lower_recall": 0.9245283018867925,
+        "previous_gap_hits": 24,
+        "lower_removed": 14
+      }
+    },
+    {
+      "subject": "iso_house",
+      "view": 0,
+      "missing_native_lower_pixels": 4,
+      "stock": {
+        "iou": 0.9701200781904495,
+        "lower_recall": 0.9975654290931223,
+        "previous_gap_hits": 0,
+        "lower_removed": 0
+      },
+      "phase": {
+        "iou": 0.964434565156988,
+        "lower_recall": 0.9975654290931223,
+        "previous_gap_hits": 1,
+        "lower_removed": 1
+      }
+    },
+    {
+      "subject": "iso_house",
+      "view": 90,
+      "missing_native_lower_pixels": 3,
+      "stock": {
+        "iou": 0.9617728531855956,
+        "lower_recall": 0.9942307692307693,
+        "previous_gap_hits": 0,
+        "lower_removed": 0
+      },
+      "phase": {
+        "iou": 0.9611327040533038,
+        "lower_recall": 0.9903846153846154,
+        "previous_gap_hits": 0,
+        "lower_removed": 2
+      }
+    },
+    {
+      "subject": "iso_house",
+      "view": 180,
+      "missing_native_lower_pixels": 6,
+      "stock": {
+        "iou": 0.9702503681885125,
+        "lower_recall": 0.9965733866362079,
+        "previous_gap_hits": 0,
+        "lower_removed": 0
+      },
+      "phase": {
+        "iou": 0.9611111111111111,
+        "lower_recall": 0.9960022844089091,
+        "previous_gap_hits": 1,
+        "lower_removed": 2
+      }
+    }
+  ]
+}

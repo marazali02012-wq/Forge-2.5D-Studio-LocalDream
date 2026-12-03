@@ -352,3 +352,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-03: **F01 renk adayı ev ve flamingoda doğrulandı.** [İki yeni girdi, altı açı](FORGE_F01_YENI_RENK_2026-12-03.md). Motor renk farkı 49–66→11–20; geometri/indeks/alfa exact, 8 Khronos 0/0 ve editörde 4/4. Varsayılan ve canlı değişmedi. Flamingo ince bacaklar kopuk; sırada sabit 128 ağ çıkarım eşiği. F01 açık.
 
 - 2026-12-03: **F01 ince geometri eşiği: 25 korundu.** [Flamingo ve ev 20/25/30 karşılaştırması](FORGE_F01_INCE_GEOMETRI_2026-12-03.md). Altı gerçek 128 GLB, 18 nötr render, Khronos 12×0/0 ve editör 6/6. 20 kısmi kapsama fakat çevre gürültüsü; 30 uç kaybı. Canlı değişmedi, F01 açık. Sırada ızgara örnekleme ile sürekli yoğunluk ayrımı.
+
+- 2026-12-03: **F01 128 ızgara konumu ince geometriyi etkiliyor; global kaydırma reddedildi.** [Gerçek yarım hücre deneyi](FORGE_F01_IZGARA_TESHISI_2026-12-03.md). Flamingoda 23/79 eksik ışında stok köşeleri eşiği kaçırdı; aday alt silüette +3,8–5,2 puan, evde bileşen 4→17. Gerçek 4 GLB, editör 4/4, Khronos 8×0/0. Canlı değişmedi; F01 açık. Sırada sınırlı ince bölge örneklemesi.
