@@ -2,7 +2,7 @@
 import argparse,json,tempfile,subprocess,shutil,signal
 from pathlib import Path
 from hardware import inspect_gpu
-from runtime import run
+from runtime import run,CudaWorkerDeadline
 from engine_adapter import asset_paths
 def choose_device(preference, probe):
  if preference=="cpu":return "cpu"
@@ -33,6 +33,10 @@ def reprobe_after_cuda_crash(preference,device,returncode,interpreter):
 def run_attempt(a,device,interpreter):
  try:
   run(a,device,interpreter)
+ except CudaWorkerDeadline:
+  if a.device!="auto" or not device.startswith("cuda:"):
+   raise
+  reason="cuda_worker_timeout"
  except subprocess.CalledProcessError as error:
   f=a.output/"backend-failure.json"
   detail=json.loads(f.read_text()) if f.is_file() and f.stat().st_size<=4096 else None
@@ -42,11 +46,12 @@ def run_attempt(a,device,interpreter):
    reason="cuda_unavailable_after_worker_crash"
   else:
    raise
-  # Clear only the private current job directory before the single real CPU retry.
-  shutil.rmtree(a.output)
-  run(a,"cpu",None)
-  return "cpu",reason
- return device,None
+ else:
+  return device,None
+ # Both paths report a stopped worker before the sole real CPU attempt.
+ shutil.rmtree(a.output)
+ run(a,"cpu",None)
+ return "cpu",reason
 
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument("--runtime",required=True,type=Path);p.add_argument("--image",required=True,type=Path);p.add_argument("--output",required=True,type=Path)

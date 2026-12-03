@@ -135,3 +135,20 @@ klasörü açmaz. Paket kurmaz ve CPU çalışma ortamını değiştirmez.
 Fiziksel kesinti ve
 Khronos/görsel denetim ayrı tutulur. Komut ve kapsam:
 `evidence/gpu-acceptance/README.md`.
+
+### İsteğe bağlı takılan CUDA işçisi sınırı
+
+Linux'ta otomatik CUDA/CPU seçiminde GPU işçisi uzun süre yanıt vermiyorsa
+yalnız GPU işçisi için ayrıca bir süre sınırı seçebilirsin:
+
+```bash
+FORGE_CUDA_TIMEOUT_SECONDS=180 python3 pkg/launch.py --runtime ./forge-runtime --gpu-python /tam/yol/gpu/bin/python --queue-directory ./forge-queue
+```
+
+Varsayılan kapalıdır (0); 1–300 saniye kabul edilir. Bu süre GPU
+işçisinin çalıştırılmasından itibaren model yüklemeyi ve çıkarımı
+kapsar. Süre dolarsa Linux alt süreci durdurulup beklendikten sonra yarım
+sonuç silinir ve otomatik mod CPU'da bir kez dener. Zorunlu CUDA modu
+CPU'ya dönmez. CPU işçisine bu süre uygulanmaz; mevcut tarayıcı/kuyruk
+toplam iş sınırı aynen geçerlidir. Eski çalışma ortamında yeni
+`runtime.py` ve `manager.py` bulunmaz; yeni bir dizine kurmak gerekir.

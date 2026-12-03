@@ -1,0 +1,13 @@
+{
+  "gpu_hang_injected": true,
+  "physical_gpu_tested": false,
+  "worker_reaped": true,
+  "partial_published": false,
+  "fallback_reason": "cuda_worker_timeout",
+  "real_cpu_glb": true,
+  "cuda_deadline_seconds": 2,
+  "cpu_seconds": 45.69220856000004,
+  "sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778",
+  "triangle_count": 19700,
+  "network_guard": "Linux seccomp AF_INET/AF_INET6 self-check passed"
+}

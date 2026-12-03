@@ -89,7 +89,19 @@ def install(a):
  except Exception:
   shutil.rmtree(rt);raise
  print(str(rt))
+class CudaWorkerDeadline(TimeoutError):
+ """The CUDA model-generation subprocess has been terminated and reaped."""
+
+def cuda_worker_timeout(device):
+ if not device.startswith("cuda:"):
+  return None
+ raw=os.environ.get("FORGE_CUDA_TIMEOUT_SECONDS","0")
+ if not raw.isascii() or not raw.isdecimal() or len(raw)>3 or int(raw)>300:
+  raise ValueError("FORGE_CUDA_TIMEOUT_SECONDS must be an integer from 0 to 300")
+ return int(raw) or None
+
 def run(a, device='cpu', interpreter=None):
+ budget=cuda_worker_timeout(device)
  rt=a.runtime.resolve(); metadata=json.loads((rt/"runtime.json").read_text())
  if metadata.get("engine")!=ENGINE or metadata.get("weights")!=WEIGHTS: raise ValueError("Unexpected runtime revision")
  image=a.image.resolve()
@@ -98,7 +110,12 @@ def run(a, device='cpu', interpreter=None):
  output=a.output.resolve();output.mkdir(exist_ok=False)
  env=dict(os.environ,HF_HOME=str(rt/"hf"),HF_HUB_CACHE=str(rt/"hf/hub"),HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",FORGE_MODEL_PATH=str(rt/"model"),U2NET_HOME=str(rt/"mask"),FORGE_CPU_THREADS=str(a.threads),OMP_NUM_THREADS=str(a.threads),OPENBLAS_NUM_THREADS="1",NUMBA_CACHE_DIR=str(rt/"numba"))
  if device=="cpu": env["CUDA_VISIBLE_DEVICES"]=""
- subprocess.run([interpreter or metadata["python"],"-I",str(rt/"worker.py"),str(rt),str(image),str(output),str(a.resolution),device],env=env,check=True)
+ try:
+  subprocess.run([interpreter or metadata["python"],"-I",str(rt/"worker.py"),str(rt),str(image),str(output),str(a.resolution),device],
+                 env=env,check=True,timeout=budget)
+ except subprocess.TimeoutExpired:
+  # subprocess.run kills and waits for this worker before propagating timeout.
+  raise CudaWorkerDeadline(f"CUDA worker exceeded {budget} seconds") from None
 def main():
  a=parse()
  try: (install if a.command=="install" else run)(a)

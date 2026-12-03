@@ -284,3 +284,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 - 2026-12-04: **H08 güncel tek Linux kurulum ZIP’i hazır ve doğrulandı.** [Paket SHA ve test](../verification/f01/h08/linux-install-bundle/README.md). ZIP’ten temiz dizine kurulum, 58 test, gerçek Chromium CPU GLB, Khronos 0/0, beş açı piksel eşit. Ağırlıklar ayrı; fiziksel kesinti ve kalıcı GPU açık.
 
 - 2026-12-04: **H08 için sağlayıcıdan bağımsız tarayıcı kabul aracı ve ücretsiz GPU kaynak değerlendirmesi.** [Resmî kaynaklar ve test](../verification/f01/h08/portable-browser-qa/README.md). CUDA kipi GPU’suz Linux’ta sonuç oluşturmadan reddedildi; CPU kipi gerçek Chromium GLB, Khronos 0/0 ve referans SHA eşit. Lightning yalnızca krediye bağlı aday; bağlantı/ücret açılmadı. Fiziksel kesinti ve kalıcı GPU açık.
+
+- 2026-12-04: **H08 isteğe bağlı CUDA işçisi süre sınırı eklendi.** [Test ve görsel kayıt](../verification/f01/h08/cuda-watchdog/README.md). 62 test, gerçekten bekleyen taklit CUDA alt süreci sürede durdu; CPU gerçek ağsız GLB üretti, Khronos 0/0 ve referans SHA eşit. Varsayılan kapalı, zorunlu CUDA davranışı korunuyor. Fiziksel kesinti ve kalıcı GPU açık.
