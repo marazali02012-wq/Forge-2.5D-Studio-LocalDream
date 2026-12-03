@@ -1,0 +1,277 @@
+{
+  "interpretation": "Positive depth means a panel is farther from the camera than both rim and support in this mesh; values are height ratios, not real-photo accuracy. +/-15 degrees is sensitivity only.",
+  "models": {
+    "prior_front": {
+      "vertices": 8221,
+      "triangles": 16438,
+      "connected_components": 1,
+      "watertight": true,
+      "xyz_over_zheight": [
+        0.4125,
+        0.81056,
+        1.0
+      ],
+      "view_basis_degrees": 180,
+      "camera_uncertainty_scan": {
+        "-15": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": 0.00057,
+            "right": -0.08235
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.02638,
+            "right": -0.07111
+          }
+        ],
+        "0": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": -0.04462,
+            "right": -0.03923
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.05374,
+            "right": -0.0426
+          }
+        ],
+        "15": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": -0.09039,
+            "right": -0.01381
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.08451,
+            "right": -0.02268
+          }
+        ]
+      }
+    },
+    "near_front": {
+      "vertices": 7734,
+      "triangles": 15464,
+      "connected_components": 1,
+      "watertight": true,
+      "xyz_over_zheight": [
+        0.39551,
+        0.7637,
+        1.0
+      ],
+      "view_basis_degrees": 180,
+      "camera_uncertainty_scan": {
+        "-15": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": -0.01964,
+            "right": -0.1632
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.03182,
+            "right": -0.09022
+          }
+        ],
+        "0": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": 0.00281,
+            "right": -0.11112
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.00349,
+            "right": -0.06709
+          }
+        ],
+        "15": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": -0.03554,
+            "right": -0.06031
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.03367,
+            "right": -0.03135
+          }
+        ]
+      }
+    },
+    "side": {
+      "vertices": 9980,
+      "triangles": 19956,
+      "connected_components": 1,
+      "watertight": true,
+      "xyz_over_zheight": [
+        0.48794,
+        0.74574,
+        1.0
+      ],
+      "view_basis_degrees": 180,
+      "camera_uncertainty_scan": {
+        "-15": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": -0.07162,
+            "right": -0.01675
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.07551,
+            "right": -0.03082
+          }
+        ],
+        "0": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": -0.11682,
+            "right": -0.04191
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.09386,
+            "right": -0.02675
+          }
+        ],
+        "15": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": -0.17115,
+            "right": -0.04805
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.11351,
+            "right": -0.0452
+          }
+        ]
+      }
+    },
+    "rear_control": {
+      "vertices": 8588,
+      "triangles": 17172,
+      "connected_components": 1,
+      "watertight": true,
+      "xyz_over_zheight": [
+        0.34001,
+        0.79685,
+        1.0
+      ],
+      "view_basis_degrees": 0,
+      "camera_uncertainty_scan": {
+        "-15": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": -0.00885,
+            "right": -0.01307
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.05907,
+            "right": -0.03513
+          }
+        ],
+        "0": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": 0.02875,
+            "right": 0.0215
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.00868,
+            "right": -0.03187
+          }
+        ],
+        "15": [
+          {
+            "height_band": [
+              0.35,
+              0.48
+            ],
+            "left": 0.00886,
+            "right": -0.01081
+          },
+          {
+            "height_band": [
+              0.48,
+              0.61
+            ],
+            "left": -0.01393,
+            "right": -0.06655
+          }
+        ]
+      }
+    }
+  }
+}

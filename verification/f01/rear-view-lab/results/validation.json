@@ -1,0 +1,42 @@
+[
+  {
+    "name": "prior_front",
+    "sha256": "83d67e61b7e8efff385326ecac403c0c8d44ac02745c66a18eb15e1edce65d2c",
+    "triangles": 16438,
+    "errors": 0,
+    "warnings": 0,
+    "static": true,
+    "vertex_color": true,
+    "previous_reference": true
+  },
+  {
+    "name": "near_front",
+    "sha256": "d54c26b04de7525e44e77198f1c6562cbb1b96c8799046042b2db68e4328acc5",
+    "triangles": 15464,
+    "errors": 0,
+    "warnings": 0,
+    "static": true,
+    "vertex_color": true,
+    "previous_reference": false
+  },
+  {
+    "name": "side",
+    "sha256": "7b3b64d43810ecd7186bde2aff619d67d3345d3a1a7d64ec5aa87d8d223a5761",
+    "triangles": 19956,
+    "errors": 0,
+    "warnings": 0,
+    "static": true,
+    "vertex_color": true,
+    "previous_reference": false
+  },
+  {
+    "name": "rear_control",
+    "sha256": "24c436246f75e3289d347dbceb3cca7b9aac291a58adf4de4d2e9af43fc2ee68",
+    "triangles": 17172,
+    "errors": 0,
+    "warnings": 0,
+    "static": true,
+    "vertex_color": true,
+    "previous_reference": false
+  }
+]

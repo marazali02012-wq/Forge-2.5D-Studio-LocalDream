@@ -1,0 +1,95 @@
+[
+  {
+    "sha256": "d54c26b04de7525e44e77198f1c6562cbb1b96c8799046042b2db68e4328acc5",
+    "bytes": 403396,
+    "vertices": 7734,
+    "triangles": 15464,
+    "joints": 0,
+    "clips": [],
+    "mesh_ms": 25181.8,
+    "inference_ms": 15182.7,
+    "load_ms": 7151.0,
+    "cache": "miss",
+    "post_to_headers_s": 25.24958511800014,
+    "download_s": 0.0013547110002036789,
+    "verify_write_s": 0.0019438239996816264,
+    "input_sha256": "1a2fbfd4f42eb5abe205b06a0635273e19fc90fa41c7b183c390e253958be72b",
+    "output": "near_front.glb",
+    "route": "static",
+    "label": "near_front",
+    "source": {
+      "file": "bust-DP242105.jpg",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP242105.jpg",
+      "sha256": "232094b81787f71addc9dea5f4289436a71742b98eb414652e65cd3dc54536f6",
+      "model_input": false
+    },
+    "input_pixels": [
+      482,
+      624
+    ],
+    "forced_rig": false,
+    "resolution": 128
+  },
+  {
+    "sha256": "7b3b64d43810ecd7186bde2aff619d67d3345d3a1a7d64ec5aa87d8d223a5761",
+    "bytes": 520204,
+    "vertices": 9980,
+    "triangles": 19956,
+    "joints": 0,
+    "clips": [],
+    "mesh_ms": 14500.0,
+    "inference_ms": 14116.2,
+    "load_ms": 0.0,
+    "cache": "hit",
+    "post_to_headers_s": 14.589438076000079,
+    "download_s": 0.0017442240000491438,
+    "verify_write_s": 0.0006583780000255501,
+    "input_sha256": "3026170832f9942072aa15593bc591031ecb1ea1a4dd5c3db01d684991666bfd",
+    "output": "side.glb",
+    "route": "static",
+    "label": "side",
+    "source": {
+      "file": "bust-DT5748.jpg",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/DT5748.jpg",
+      "sha256": "c961d817cfc4905b5f4934be0b1a82d5385020e348e2433c119b570660e6d553",
+      "model_input": false
+    },
+    "input_pixels": [
+      500,
+      625
+    ],
+    "forced_rig": false,
+    "resolution": 128
+  },
+  {
+    "sha256": "24c436246f75e3289d347dbceb3cca7b9aac291a58adf4de4d2e9af43fc2ee68",
+    "bytes": 447820,
+    "vertices": 8588,
+    "triangles": 17172,
+    "joints": 0,
+    "clips": [],
+    "mesh_ms": 15380.0,
+    "inference_ms": 15119.5,
+    "load_ms": 0.0,
+    "cache": "hit",
+    "post_to_headers_s": 15.431842898000014,
+    "download_s": 0.000240642000335356,
+    "verify_write_s": 0.0007734969999546593,
+    "input_sha256": "005748b5711b0d56639502f009a1e3bf5de9b30abe9e6bc8a5c46b35ad0d4ec1",
+    "output": "rear_control.glb",
+    "route": "static",
+    "label": "rear_control",
+    "source": {
+      "file": "bust-DP242106.jpg",
+      "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP242106.jpg",
+      "sha256": "335b5995e3f1f2ac3abc6560430882a2e23808fd13b45a47ddcdcb3201b92c56",
+      "model_input": false
+    },
+    "input_pixels": [
+      498,
+      624
+    ],
+    "forced_rig": false,
+    "resolution": 128
+  }
+]
