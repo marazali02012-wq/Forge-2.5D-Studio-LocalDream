@@ -1,0 +1,52 @@
+[
+  {
+    "group": "hayvan",
+    "slot": 6,
+    "keyword": "elephant",
+    "id": 205490,
+    "title": "Elephant",
+    "kind": "Crèche figure",
+    "license": "CC0",
+    "credit": "Gift of Loretta Hines Howard, 1972",
+    "link": "https://www.metmuseum.org/art/collection/search/205490",
+    "url": "https://images.metmuseum.org/CRDImages/es/web-large/LC-1972_282_4.jpg",
+    "sha256": "73ddffce72e90f8c14f1e8ae0502398bc2272cfbab49e0f4f2db94bc2ff52b8a",
+    "size": [
+      600,
+      450
+    ],
+    "photo": "hayvan-06-205490.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Yukarı kıvrılan hortum",
+      "Yük/örtü ve dört ayak silüeti"
+    ],
+    "quality_result": null,
+    "case": "animal-27"
+  },
+  {
+    "group": "ev_esyasi",
+    "slot": 6,
+    "keyword": "basket",
+    "id": 186467,
+    "title": "Basket",
+    "kind": "Basket",
+    "license": "CC0",
+    "credit": "Gift of Henry G. Marquand, 1883",
+    "link": "https://www.metmuseum.org/art/collection/search/186467",
+    "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP-23964-001.jpg",
+    "sha256": "3665a5cde0cb53f24d7e9333a746ab061361bce99f8b0d43d74d3d0c8419e4c3",
+    "size": [
+      600,
+      448
+    ],
+    "photo": "ev_esyasi-06-186467.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Sepet ağzının açık olması",
+      "Ağ örgüsünün gerçek delikleri"
+    ],
+    "quality_result": null,
+    "case": "object-28"
+  }
+]

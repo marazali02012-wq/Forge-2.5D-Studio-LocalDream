@@ -406,3 +406,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-03: **25 tripod kamera ret, 26 büst kabul; stok 4/26, 24 denenmedi.** [Beş açı ve test kaydı](../verification/f01/frozen-50/RESULTS-011.md). Tripod uçları kopuk, büstün saç/yüz sınırı ve koyu kaidesi korundu. 2/2 gerçek editör, 4 GLB Khronos 0/0. F01 açık; düzenlenmiş dokulu dışa aktarma ve 27–28 sırada.
 
 - 2026-12-03: **Tek dokulu nesnenin düzenlenmiş GLB kaydı deneyde geçti.** [Konum/yön/ölçek dışa aktarımı](../verification/f01/texture-transform/README.md). 2/2 yeniden açıldı; ağ, UV ve JPEG taşıyan BIN bölümü birebir. İki dokusuz model ve 5 klipli rig gerilemedi. Ağ ve çoklu nesne düzenleme açık, canlıya alınmadı. F01 stok 4/26.
+
+- 2026-12-03: **27 fil ve 28 cam sepet ret; stok 4/28, 22 denenmedi.** [Beş açı ve teknik kayıt](../verification/f01/frozen-50/RESULTS-012.md). Filin bacakları yapışık, sepet örgü boşlukları kapalı. 2/2 gerçek editör, 4 GLB Khronos 0/0. F01 açık; sırada 29–30, kontrollü ince parça/boşluk deneyi.

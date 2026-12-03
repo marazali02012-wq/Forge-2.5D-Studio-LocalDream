@@ -1,0 +1,40 @@
+[
+  {
+    "name": "animal-27",
+    "inputSha": "fa6983242b7a683f18d39d358314326b2f20021b068ab8288069d09687ffc8be",
+    "outputSha": "a960b7f12b7102eee150b0f0010c635de7228d3686c08b70c5e75ff13750494d",
+    "triangles": 21796,
+    "textures": 0,
+    "errors": 0,
+    "warnings": 0,
+    "externalRequests": 0,
+    "alerts": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ]
+  },
+  {
+    "name": "object-28",
+    "inputSha": "16b87ba396b4e50cb277ba5c55fdcd960976e671578f645d9b0d3c865c83e193",
+    "outputSha": "9a016d643da8b8fba4ae317550c46b3df22424061624bab50fcd42d64e521648",
+    "triangles": 40678,
+    "textures": 0,
+    "errors": 0,
+    "warnings": 0,
+    "externalRequests": 0,
+    "alerts": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ]
+  },
+  {
+    "negative": "broken GLB rejected",
+    "alerts": [
+      "Geçersiz GLB başlığı"
+    ]
+  }
+]
