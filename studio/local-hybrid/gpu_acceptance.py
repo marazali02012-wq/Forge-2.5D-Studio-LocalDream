@@ -12,6 +12,38 @@ import sys
 from hardware import inspect_gpu, classify
 
 
+# These are the TripoSR encoder stack versions exercised by the real H08
+# CUDA run. A different stack can silently change ViT checkpoint key names.
+GPU_ENCODER_VERSIONS = {
+    "transformers": "4.46.3",
+    "tokenizers": "0.20.3",
+    "huggingface-hub": "0.26.5",
+}
+_ENCODER_METADATA_PROBE = """
+import json, sys
+from importlib.metadata import PackageNotFoundError, version
+result = {}
+for name in sys.argv[1:]:
+    try:
+        result[name] = version(name)
+    except PackageNotFoundError:
+        result[name] = None
+print(json.dumps(result))
+"""
+
+
+def gpu_encoder_versions(python):
+    """Inspect the explicit CUDA Python, not the launcher or its PYTHONPATH."""
+    result = subprocess.run(
+        [str(python), "-I", "-c", _ENCODER_METADATA_PROBE, *GPU_ENCODER_VERSIONS],
+        timeout=12, capture_output=True, text=True, check=True,
+    )
+    versions = json.loads(result.stdout)
+    if not isinstance(versions, dict) or versions.keys() != GPU_ENCODER_VERSIONS.keys():
+        raise ValueError("CUDA Python paket sürümleri okunamadı.")
+    return versions
+
+
 def checked_backend(manager,worker,wanted):
     selected=manager.get("selected")
     if (manager.get("engine","triposr")!="triposr" or manager.get("actual_production") is not True
@@ -66,6 +98,19 @@ def main():
         if classify(probe)!="cuda":
             print(json.dumps({"passed":False,"stage":"cuda-preflight","gpu_model_generation":False,
                               "cpu_after_software_hide":False,"physical_disconnect_tested":False,"probe":probe},ensure_ascii=False))
+            return 1
+        try:
+            installed = gpu_encoder_versions(gpu_python)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            installed = None
+        if installed != GPU_ENCODER_VERSIONS:
+            print(json.dumps({
+                "passed": False, "stage": "cuda-encoder-preflight",
+                "gpu_model_generation": False, "cpu_after_software_hide": False,
+                "physical_disconnect_tested": False, "installed": installed,
+                "required": GPU_ENCODER_VERSIONS,
+                "error": "CUDA Python ortamına doğrulanmış TripoSR paket sürümlerini kur.",
+            }, ensure_ascii=False))
             return 1
         output.mkdir(exist_ok=False)
         env=os.environ.copy()

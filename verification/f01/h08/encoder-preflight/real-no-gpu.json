@@ -1,0 +1,1 @@
+{"passed": false, "stage": "cuda-preflight", "gpu_model_generation": false, "cpu_after_software_hide": false, "physical_disconnect_tested": false, "probe": {"backend": "cpu", "torch_version": "2.5.1+cpu", "devices": [], "reason": "PyTorch CPU build"}}

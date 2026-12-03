@@ -109,6 +109,11 @@ dosya asıl ada konmaz, mevcut dosya ezilmez. Ağırlıklar ZIP'e dahil değildi
 
 Kurulu bir CUDA Python ortamında `pkg/gpu_acceptance.py`, zorunlu gerçek
 CUDA GLB ve ayrı yazılım-gizleme sonrası CPU GLB kontrolü yapar.
-CUDA yoksa hata koduyla durur; GPU başarısı yazmaz. Fiziksel kesinti ve
+CUDA yoksa hata koduyla durur; GPU başarısı yazmaz. Ayrı CUDA Python'da
+TripoSR ViT ağırlıklarıyla doğrulanmış paketler (Transformers 4.46.3,
+Tokenizers 0.20.3, Hugging Face Hub 0.26.5) üretimden önce denetlenir.
+Sürüm eksikse veya farklıysa hangi sürümün gerektiğini bildirir, çıktı
+klasörü açmaz. Paket kurmaz ve CPU çalışma ortamını değiştirmez.
+Fiziksel kesinti ve
 Khronos/görsel denetim ayrı tutulur. Komut ve kapsam:
 `evidence/gpu-acceptance/README.md`.
