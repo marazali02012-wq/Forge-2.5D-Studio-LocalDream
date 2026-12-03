@@ -1,0 +1,16 @@
+{
+  "injected_gpu_fault": true,
+  "physical_gpu_disconnect": false,
+  "real_native_exit": -6,
+  "actual_cpu_production": true,
+  "attempts": [
+    "cuda:0",
+    "cpu"
+  ],
+  "reason": "cuda_unavailable_after_worker_crash",
+  "worker_seconds": 24.447566939000353,
+  "triangles": 19700,
+  "network_guard": "Linux seccomp AF_INET/AF_INET6 self-check passed",
+  "reference_byte_identical": true,
+  "sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778"
+}

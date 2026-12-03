@@ -1,5 +1,5 @@
 """One local job entry point for verified CPU runtime or a separately provided CUDA environment."""
-import argparse,json,tempfile,subprocess,shutil
+import argparse,json,tempfile,subprocess,shutil,signal
 from pathlib import Path
 from hardware import inspect_gpu
 from runtime import run
@@ -13,17 +13,39 @@ def choose_device(preference, probe):
 def fallback_eligible(preference,device,detail):
  return preference=="auto" and device.startswith("cuda:") and isinstance(detail,dict) and detail.get("device")==device and detail.get("reason") in ("cuda_unavailable","cuda_out_of_memory")
 
+def reprobe_after_cuda_crash(preference,device,returncode,interpreter):
+ # Never retry explicit CUDA, user cancellation, OOM kills or ordinary errors.
+ if preference!="auto" or not device.startswith("cuda:") or not interpreter:
+  return False
+ if returncode not in (-signal.SIGABRT,-signal.SIGBUS,-signal.SIGSEGV):
+  return False
+ probe=inspect_gpu(interpreter)
+ # An unavailable/timed-out probe does not prove device loss. Require the
+ # same CUDA build to respond and every enumerated device to be unavailable.
+ if probe.get("backend")!="cuda" or not isinstance(probe.get("torch_version"),str):
+  return False
+ devices=probe.get("devices")
+ if not isinstance(devices,list):
+  return False
+ return (all(isinstance(d,dict) and d.get("usable") is False for d in devices)
+         if devices else probe.get("reason")=="No usable device or driver for this PyTorch runtime")
+
 def run_attempt(a,device,interpreter):
  try:
   run(a,device,interpreter)
- except subprocess.CalledProcessError:
+ except subprocess.CalledProcessError as error:
   f=a.output/"backend-failure.json"
   detail=json.loads(f.read_text()) if f.is_file() and f.stat().st_size<=4096 else None
-  if not fallback_eligible(a.device,device,detail):raise
+  if fallback_eligible(a.device,device,detail):
+   reason=detail["reason"]
+  elif not f.exists() and reprobe_after_cuda_crash(a.device,device,error.returncode,interpreter):
+   reason="cuda_unavailable_after_worker_crash"
+  else:
+   raise
   # Clear only the private current job directory before the single real CPU retry.
   shutil.rmtree(a.output)
   run(a,"cpu",None)
-  return "cpu",detail["reason"]
+  return "cpu",reason
  return device,None
 
 def main():
