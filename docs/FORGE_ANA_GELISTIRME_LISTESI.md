@@ -356,3 +356,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-03: **F01 128 ızgara konumu ince geometriyi etkiliyor; global kaydırma reddedildi.** [Gerçek yarım hücre deneyi](FORGE_F01_IZGARA_TESHISI_2026-12-03.md). Flamingoda 23/79 eksik ışında stok köşeleri eşiği kaçırdı; aday alt silüette +3,8–5,2 puan, evde bileşen 4→17. Gerçek 4 GLB, editör 4/4, Khronos 8×0/0. Canlı değişmedi; F01 açık. Sırada sınırlı ince bölge örneklemesi.
 
 - 2026-12-03: **F01 yerel yarım hücre adayı.** [Flamingo ve evde gerçek fark](FORGE_F01_YEREL_IZGARA_2026-12-03.md). Flamingo alt kapsama +3,4–4,3 puan; ev 4→3 bileşen (global 17) ve koruma bölgesindeki 14.740 üçgen aynı, taban hafif sapma. Editör 4/4, Khronos 8×0/0. Tam onarım yok; varsayılan korundu, F01 açık. Sırada başka ince girdi.
+
+- 2026-12-03: **F01 yerel örnekleme bronz at transferinde reddedildi.** [Dört alt kesit ve görsel](FORGE_F01_AT_AKTARIM_2026-12-03.md). Dört bacak konturu değişmedi, 1→2 bileşen (16 üçgen yeni ayrık), üst 8.927 üçgen aynı; 2/2 gerçek editör, Khronos 4×0/0. Stok korunur. F01.09 fiziksel kabul açık; F01.10 yalnız hazırlık kapsamı sürdürülecek.

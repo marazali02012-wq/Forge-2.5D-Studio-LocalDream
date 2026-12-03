@@ -1,0 +1,50 @@
+[
+  {
+    "subject": "horse",
+    "view": 0,
+    "lower_reference_pixels": 952,
+    "stock_iou_and_lower_hit": [
+      0.9772995,
+      951
+    ],
+    "local_iou_and_lower_hit": [
+      0.9755523,
+      947
+    ],
+    "lower_new_hits": 0,
+    "lower_lost_hits": 4,
+    "upper_projection_xor_pixels": 0
+  },
+  {
+    "subject": "horse",
+    "view": 90,
+    "lower_reference_pixels": 478,
+    "stock_iou_and_lower_hit": [
+      0.9327789,
+      477
+    ],
+    "local_iou_and_lower_hit": [
+      0.9333796,
+      477
+    ],
+    "lower_new_hits": 1,
+    "lower_lost_hits": 1,
+    "upper_projection_xor_pixels": 0
+  },
+  {
+    "subject": "horse",
+    "view": 180,
+    "lower_reference_pixels": 789,
+    "stock_iou_and_lower_hit": [
+      0.9758234,
+      787
+    ],
+    "local_iou_and_lower_hit": [
+      0.9785438,
+      786
+    ],
+    "lower_new_hits": 2,
+    "lower_lost_hits": 3,
+    "upper_projection_xor_pixels": 0
+  }
+]

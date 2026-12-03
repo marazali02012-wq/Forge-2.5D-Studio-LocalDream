@@ -1,0 +1,27 @@
+{
+  "horse": {
+    "stock": {
+      "vertices": 7572,
+      "tris": 15140,
+      "components": 1,
+      "bytes": 394988,
+      "main_bottom": -0.4994807839393616,
+      "closed": true,
+      "sha256": "bc9a824fd802608dda6c7906097aa9d18d4d39941a6eb4fb35b8156491d3172b"
+    },
+    "local": {
+      "vertices": 7640,
+      "tris": 15272,
+      "components": 2,
+      "bytes": 398472,
+      "main_bottom": -0.5069926977157593,
+      "closed": true,
+      "sha256": "e37460bc82b8ddd732946bd742f64bc2fdad4506c4b069d4eeb7118c71ab6894"
+    },
+    "node_offset": 0.0068503934890031815,
+    "edge_max": 0.4628741145133972,
+    "protected_triangles_before": 8927,
+    "protected_triangles_after": 8927,
+    "protected_triangle_sets_match_1e6": true
+  }
+}
