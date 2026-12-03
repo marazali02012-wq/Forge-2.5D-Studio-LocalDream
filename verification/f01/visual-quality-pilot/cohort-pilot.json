@@ -1,0 +1,14 @@
+{
+  "target_total": 50,
+  "target_usable": 45,
+  "selection_status": "pilot fixtures registered; full cohort not yet frozen",
+  "attempted_unique": 2,
+  "accepted_usable": 0,
+  "visual_failures": 2,
+  "remaining_for_50": 48,
+  "scope": "F01 quality, not overall project percentage",
+  "entries": [
+    {"id": "MET-197033", "subject": "A Young Warrior", "sha256": "e0732c301ea8eec9d4b059920532d45ea592524638acd12f3e0e3bc5ec04242b", "status": "visual fail at both tested resolutions", "loss": ["armor relief faint at native stage", "fine hand/facial detail not reliable", "160 introduces a second connected component"], "budget_and_validation": "technical pass"},
+    {"id": "MET-205648", "subject": "Mercury", "sha256": "7c31f932437b0b66ba0779ca129b649f73c10b92e4c0f9647c91fcd74dc1ed9b", "status": "visual fail at both tested resolutions", "loss": ["raised fingers and staff curls already merged/soft in native render", "160 leaves those details unresolved and introduces new components"], "budget_and_validation": "technical pass"}
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "fixture_sha": "811566a25ec857f233bc1e9038e870737e92333521d20637a3f087eca845feff",
+  "editor_sha": "1c3cd0cc8ade911e4210f08143c3513862e78fdfea9e00f7feb2f16b93445115",
+  "frames": [
+    {
+      "name": "idle",
+      "duration": 1.600000023841858,
+      "midpoint": 0.800000011920929,
+      "screenshot_sha": "d55737f6ebe142abb0366051216cab1940f9780562b710825ac482962e6a8697"
+    },
+    {
+      "name": "walk",
+      "duration": 0.8999999761581421,
+      "midpoint": 0.44999998807907104,
+      "screenshot_sha": "826c6332d0aa83ada7093d27940fc561097881008db2109ae5a61372076b5e10"
+    },
+    {
+      "name": "attack",
+      "duration": 0.800000011920929,
+      "midpoint": 0.4000000059604645,
+      "screenshot_sha": "0b458e74ca9ea8c116ca4b50e54f4ab03ef20893230726e3b27fda90b086f487"
+    },
+    {
+      "name": "hurt",
+      "duration": 0.5,
+      "midpoint": 0.25,
+      "screenshot_sha": "f1c98b23ee6e74b69dd8cfdd279c447e1dc890f982ed06a25830adebd11acff6"
+    },
+    {
+      "name": "death",
+      "duration": 1.399999976158142,
+      "midpoint": 0.699999988079071,
+      "screenshot_sha": "e5348b0c28be08a8a52cbebe142aa7caf5066eada3256e731ce4499cd3263cee"
+    }
+  ],
+  "js_errors": 0,
+  "network": 0
+}

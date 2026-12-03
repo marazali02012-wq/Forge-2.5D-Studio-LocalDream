@@ -1,0 +1,174 @@
+{
+  "warrior": {
+    "photo_sha256": "e0732c301ea8eec9d4b059920532d45ea592524638acd12f3e0e3bc5ec04242b",
+    "image_size": [
+      468,
+      624
+    ],
+    "object_url": "https://www.metmuseum.org/art/collection/search/197033",
+    "credit": "The Friedsam Collection, Bequest of Michael Friedsam, 1931",
+    "resolution_max_trials": [
+      128,
+      160
+    ],
+    "extraction160_seconds": 5.720788560000074,
+    "models": {
+      "128": {
+        "vertices": 7405,
+        "triangles": 14810,
+        "bytes": 386336,
+        "closed": true,
+        "components": 1,
+        "sha256": "d815e721967ea3d6163823e518bfc9edb03d3ba7ae33fbf1e3c1c760cc1b5550",
+        "has_uv": false
+      },
+      "160": {
+        "vertices": 11940,
+        "triangles": 23876,
+        "bytes": 622128,
+        "closed": true,
+        "components": 2,
+        "sha256": "854723b54e39c7730558fa356c6b14112b41c2fcb2ddc1e518cbb7febe997346",
+        "has_uv": false
+      }
+    },
+    "angles": [
+      {
+        "angle": "photo-side",
+        "resolution": 128,
+        "native_silhouette_iou": 0.9800613496932515
+      },
+      {
+        "angle": "photo-side",
+        "resolution": 160,
+        "native_silhouette_iou": 0.9820139628446338
+      },
+      {
+        "angle": "oblique",
+        "resolution": 128,
+        "native_silhouette_iou": 0.9778990813473573
+      },
+      {
+        "angle": "oblique",
+        "resolution": 160,
+        "native_silhouette_iou": 0.9825006679134384
+      },
+      {
+        "angle": "left",
+        "resolution": 128,
+        "native_silhouette_iou": 0.9562056737588652
+      },
+      {
+        "angle": "left",
+        "resolution": 160,
+        "native_silhouette_iou": 0.9527698863636364
+      },
+      {
+        "angle": "rear",
+        "resolution": 128,
+        "native_silhouette_iou": 0.9784933460076045
+      },
+      {
+        "angle": "rear",
+        "resolution": 160,
+        "native_silhouette_iou": 0.9813642336638394
+      },
+      {
+        "angle": "right",
+        "resolution": 128,
+        "native_silhouette_iou": 0.9556235654169855
+      },
+      {
+        "angle": "right",
+        "resolution": 160,
+        "native_silhouette_iou": 0.9486294805443741
+      }
+    ]
+  },
+  "mercury": {
+    "photo_sha256": "7c31f932437b0b66ba0779ca129b649f73c10b92e4c0f9647c91fcd74dc1ed9b",
+    "image_size": [
+      463,
+      625
+    ],
+    "object_url": "https://www.metmuseum.org/art/collection/search/205648",
+    "credit": "Bequest of Irwin Untermyer, 1973",
+    "resolution_max_trials": [
+      128,
+      160
+    ],
+    "extraction160_seconds": 6.242217242999914,
+    "models": {
+      "128": {
+        "vertices": 3607,
+        "triangles": 7210,
+        "bytes": 188808,
+        "closed": true,
+        "components": 1,
+        "sha256": "0bf3f7c269b05a0b5d6ef6ca9be6ca9bb62491c7bccccee826fefc6f297df011",
+        "has_uv": false
+      },
+      "160": {
+        "vertices": 5808,
+        "triangles": 11604,
+        "bytes": 303164,
+        "closed": true,
+        "components": 3,
+        "sha256": "9179d8f4dce3bd748294bc8078b39e0324280241d568c687abe3f11233ff5a6d",
+        "has_uv": false
+      }
+    },
+    "angles": [
+      {
+        "angle": "photo-side",
+        "resolution": 128,
+        "native_silhouette_iou": 0.9481221291542826
+      },
+      {
+        "angle": "photo-side",
+        "resolution": 160,
+        "native_silhouette_iou": 0.9499864093503669
+      },
+      {
+        "angle": "oblique",
+        "resolution": 128,
+        "native_silhouette_iou": 0.9238882554161916
+      },
+      {
+        "angle": "oblique",
+        "resolution": 160,
+        "native_silhouette_iou": 0.928428285141712
+      },
+      {
+        "angle": "left",
+        "resolution": 128,
+        "native_silhouette_iou": 0.8575564562825709
+      },
+      {
+        "angle": "left",
+        "resolution": 160,
+        "native_silhouette_iou": 0.8593476994758299
+      },
+      {
+        "angle": "rear",
+        "resolution": 128,
+        "native_silhouette_iou": 0.944021904472163
+      },
+      {
+        "angle": "rear",
+        "resolution": 160,
+        "native_silhouette_iou": 0.9428571428571428
+      },
+      {
+        "angle": "right",
+        "resolution": 128,
+        "native_silhouette_iou": 0.8549701249321021
+      },
+      {
+        "angle": "right",
+        "resolution": 160,
+        "native_silhouette_iou": 0.855349344978166
+      }
+    ]
+  }
+}
