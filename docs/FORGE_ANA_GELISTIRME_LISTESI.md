@@ -280,3 +280,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 - 2026-12-04: **H08 normal Forge tarayıcı akışında gerçek Tesla T4 üretimi doğrulandı.** [Kanıt ve sınırlar](../verification/f01/h08/remote-browser-t4/README.md). Chromium yerel kuyruktan cuda:0 GLB indirdi; çıktı SHA birebir, Khronos 0/0, beş açı incelendi. Geçici özel oturum kapatıldı; kalıcı GPU tahsisi ve fiziksel kesinti açık.
 
 - 2026-12-04: **H08 sinyalle çöken CUDA işçisi için güvenli CPU dönüşü eklendi.** [Test ve görsel kayıt](../verification/f01/h08/native-crash-cpu/README.md). Yalnız aygıtın kullanılabilir olmadığı yeniden doğrulanırsa tek CPU denemesi. 58 test, gerçek SIGABRT deneyi + taklitli donanım yoklaması, gerçek çevrimdışı CPU GLB, Khronos 0/0, referansla beş açı piksel eşit. Fiziksel kesinti ve kalıcı GPU açık.
+
+- 2026-12-04: **H08 güncel tek Linux kurulum ZIP’i hazır ve doğrulandı.** [Paket SHA ve test](../verification/f01/h08/linux-install-bundle/README.md). ZIP’ten temiz dizine kurulum, 58 test, gerçek Chromium CPU GLB, Khronos 0/0, beş açı piksel eşit. Ağırlıklar ayrı; fiziksel kesinti ve kalıcı GPU açık.
