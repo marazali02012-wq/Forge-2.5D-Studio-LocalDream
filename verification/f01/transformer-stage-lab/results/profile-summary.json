@@ -1,0 +1,17 @@
+{
+  "totals_s": {
+    "profile-4": 56.23637317900011,
+    "profile-6": 48.83504561200016,
+    "reverse-6": 50.70379040900002,
+    "reverse-4": 56.98230310399981
+  },
+  "pair_gains_pct": [
+    13.161104012596192,
+    11.01835544193558
+  ],
+  "kept_as_local_candidate": true,
+  "baseline_warm_transformer_s_range": [
+    7.923354705,
+    9.838339335
+  ]
+}
