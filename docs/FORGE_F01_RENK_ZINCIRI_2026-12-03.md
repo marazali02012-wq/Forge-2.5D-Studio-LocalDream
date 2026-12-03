@@ -1,0 +1,13 @@
+# F01: Bronz renk ve editörün ışık zinciri
+
+**Sonuç:** Editör bu iki GLB'deki köşe RGB verisini içe alırken değiştirmiyor, dışa aktarımda fark yaklaşık 0,00000003. Görünüm ışıkla değişiyor ama atın bronz görünümündeki fark, editör ışığı kaldırıldığında da sürüyor. Üretim dosyası ve varsayılan görünüm aynen kaldı.
+
+Arşivdeki gerçek Met CC0 bronz at ve Cosimo büstü SHA-256 ile doğrulandı; tekrar üretilmedi. Gerçek çevrimdışı R70.34 Chromium editörü. 15.140 / 16.438 üçgen. Sıra: ham glTF aksesörü, model içe alma, gerçek GPU köşe veri tamponu, GLB ihracı. Ham indeks, konum ve RGB içe aktarımda normalize ve merkezlenmiş beklentiyle exact. GPU RGB ve ihracın her üçgen köşesinde maksimum mutlak RGB farkı iki örnekte de 2,969×10⁻⁸ (32 bit yuvarlama); dışa aktarılan normalize konum farkı ≤1,11×10⁻⁷. Dört GLB Khronos 0/0. Ağ ve JS hatası yok. [Khronos glTF 2.0 tanımı](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials): COLOR_0 lineer çarpandır; baseColorTexture için sRGB kuralı ayrıdır.
+
+Her modelde gerçek varsayılan WebGL2 ve isteğe bağlı Three.js yolları ayrı denetlendi. Three.js'te aynı kamera ve geometri: stok ACES/ışık, sadece ACES kapalı, ışıklandırmasız renk görünümü, geri yüklenen stok. WebGL2'de kendi kamerasıyla stok/ışıklandırmasız/geri yüklenen stok. Toplam 14 gerçek ekran görüntüsü ve 2 karşılaştırma tablosu. Stok geri yüklemeleri iki render yolunda da piksel bazında birebir, GLB geometri ve renk verisi değiştirilmedi. Three.js ortak iç pikseller, 8 bit ekran sinyali medyanı (fiziksel luminans değil): bronz at 123,2→114,7 (ACES kapalı)→146,9 (ışıklandırmasız), büst 171,7→156,2→190,5. Atmosfer/ışık görünümü değiştiriyor fakat yele/toynak ve büst yüz ayrıntısı geri gelmiyor. Işıklandırmasız bronz at daha soluk, dolayısıyla bu iki örnekte sorun yalnız editör ışığı veya ihracın renk tamponunda değil. Fotoğraf ışığı ve kamera kalibre değil; mutlak renk hatası veya bütün motorlar için genelleme yapılmadı.
+
+- [Gerçek görüntüler ve dört GLB](https://drive.google.com/file/d/1D-arUo1duWNtNbXPSwRW7_MJJ1hXYAJ8/view), SHA-256 `0ba98e79c7c1ee1311f6fadf4a9bd1767b5c730c65b1652c3043d09190ebe5b5`.
+- [Kaynak ve ölçüm ZIP](https://drive.google.com/file/d/1d-FHQNQFXUod56SmDtcYpyuRjuiuQy8F/view), SHA-256 `b59e06adb22485fab049336382745f7792be8ba80ef345e06b79837c70ccd968`.
+- [Tekrar koşma adımları](../verification/f01/vertex-color-lab/RUN.md).
+
+Sırada: pinned TripoSR'nin kendi radyans PNG'sinde kullanılan renk ile GLB'ye ham dışa aktarımın renk kodlamasını aynı 3D örnek ve bakışta karşılaştır. Olası kodlama farkı ölçülmeden genel gamma filtresi eklenmez. Canlı, fiziksel Android ve F01 kabulü açık; F02 bekler.
