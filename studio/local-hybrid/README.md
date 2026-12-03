@@ -1,0 +1,25 @@
+# Forge H01 — bağımsız TripoSR CPU paketi
+Linux x86_64, Python 3.11+ ve libseccomp.so.2; test edilen temiz kurulum Python 3.12.16. Çalıştırma için Kaggle, Cloudflare, API anahtarı veya GPU gerekmez. Kaynak motor ve model sürümleri sabit, dört ağırlık/konfigürasyon dosyası SHA-256 ile doğrulanır. GLB statik ve köşe renklidir; rig/animasyon üretilmez.
+
+## Kurulum
+Ubuntu/Debian'da önkoşullar: Python ve venv, git (yalnız pakette TripoSR kaynak arşivi yoksa), libseccomp2 ve libgomp1. Paket klasöründe:
+
+```bash
+python3 runtime.py install --runtime ./forge-runtime --download-assets
+python3 forge-runtime/runtime.py run \
+  --runtime ./forge-runtime --image ./resim.jpg --output ./sonuc
+```
+
+İlk kurulum sabit TripoSR, DINO konfigürasyonu ve U²-Netp varlıklarını açık kaynak konumlarından indirir. Python CPU paketleri PyTorch CPU dizini ve PyPI'den kurulur. Bu model indirme yolunu çevrimdışı üretimle karıştırma. İlk kurulumda yaklaşık 1,7 GB ağırlık ve Python paketleri için ayrıca disk gerekir. Büyük ağırlık ve wheel dosyaları bu ZIP'e konmadı.
+
+Ağırlık dosyaları zaten elindeyse bir klasöre `model.ckpt`, `config.yaml`, `u2netp.onnx`, `dino-config.json` adlarıyla koy. Yukarıdaki ilk komutta `--download-assets` yerine `--assets ./varliklar` kullan; Python paketleri yine indirilir. Gerekli bağımlılıkları zaten kurulmuş bir CPU Python ortamı varsa isteğe bağlı `--reuse-python /path/to/python` ekle. Bu ikili yöntem kurulum sırasında yeni internet kullanımını önler. Runtime dizini yeni olmalı; var olan kurulumun üstüne yazılmaz.
+
+Çıktılar `sonuc/generated.glb`, `sonuc/input.png` ve `sonuc/report.json`. Sadece yerel PNG/JPEG/WebP girilir, 20 MB / 20 MP sınırı vardır. Çıktı klasörü boş/yeni olmalı. Varsayılan 128 ve dört CPU thread. Her işte sabit ağırlıklar yeniden doğrulanır; CPU worker, IPv4/IPv6 paket soketlerini çekirdekte engeller ve önce gerçek soket karşı testi yapar. Çalışan pipeline'a veya canlı dağıtıma bağlanmaz.
+
+```bash
+python3 test_contract.py
+```
+
+Linux'ta CPU-only Torch gereklidir. Windows/macOS, fiziksel Android, CUDA, kullanıcı cihazı üzerinden uzaktan iş, çok kullanıcılı kapasite ve H02–H10 bu paketle doğrulanmış değildir.
+
+Upstream: [VAST-AI-Research/TripoSR](https://github.com/VAST-AI-Research/TripoSR/tree/107cefdc244c39106fa830359024f6a2f1c78871). Dağıtım ZIP’indeki `triposr-source.tar` upstream MIT lisansını içerir. CPU motor algoritması Forge aktif daldaki `studio/cloud-ai/cpu_probe.py` ile aynıdır, çalışma yeri ve üretim giriş noktası bu pakete aittir.
