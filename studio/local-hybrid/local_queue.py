@@ -49,6 +49,10 @@ class Queue:
    if not row:return None
    c.execute("UPDATE jobs SET state='running',started=? WHERE id=?",(time.time(),row[0]));c.commit()
    return row
+ def status(self,token,jid):
+  with self.db() as c:
+   row=c.execute("SELECT state FROM jobs WHERE id=? AND owner=?",(jid,self.owner(token))).fetchone()
+   return row[0] if row else None
  def result(self,token,jid):
   with self.db() as c:
    row=c.execute("SELECT state,glb,report FROM jobs WHERE id=? AND owner=?",(jid,self.owner(token))).fetchone()

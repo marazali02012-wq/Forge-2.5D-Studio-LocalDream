@@ -23,3 +23,20 @@ python3 test_contract.py
 Linux'ta CPU-only Torch gereklidir. Windows/macOS, fiziksel Android, CUDA, kullanıcı cihazı üzerinden uzaktan iş, çok kullanıcılı kapasite ve H02–H10 bu paketle doğrulanmış değildir.
 
 Upstream: [VAST-AI-Research/TripoSR](https://github.com/VAST-AI-Research/TripoSR/tree/107cefdc244c39106fa830359024f6a2f1c78871). Dağıtım ZIP’indeki `triposr-source.tar` upstream MIT lisansını içerir. CPU motor algoritması Forge aktif daldaki `studio/cloud-ai/cpu_probe.py` ile aynıdır, çalışma yeri ve üretim giriş noktası bu pakete aittir.
+
+## Tarayıcıdan yerel kuyruk (isteğe bağlı)
+
+Tekli tarayıcı komutu değişmedi. Aynı Linux bilgisayarda ayrı tarayıcı profillerinin
+işlerini sıraya almak için kurulumdan sonra:
+
+```bash
+python3 pkg/local_link.py --runtime ./forge-runtime --queue-directory ./forge-local-queue
+```
+
+Tarayıcıda `http://127.0.0.1:8765/` adresini aç. İşler tek üretim işçisinde sırayla çalışır.
+Aynı tarayıcı profilinin sekmeleri aynı oturumu paylaşır; ayrı profiller farklı oturumdur.
+İndirme tamamlanana kadar sayfayı kapatma. Sunucu yeniden başlatılırsa oturumlar değişir;
+önceki sekmelerden teslimat devam etmez. Tamamlanan kayıtlar yaklaşık 24 saat saklanır.
+Devam eden tek üretim varsa Ctrl+C kapanışı onun tamamlanmasını bekleyebilir.
+Kuyruk dizini Linux dosya izinleriyle de özel tutulmalıdır. Bu seçenek internetten,
+ağdaki başka cihazlardan veya telefondan bağlantı sağlamaz.

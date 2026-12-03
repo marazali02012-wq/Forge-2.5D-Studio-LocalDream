@@ -1,0 +1,46 @@
+{
+  "external_requests": [],
+  "outputs": [
+    {
+      "name": "queue-teapot-desktop",
+      "bytes": 606584,
+      "sha256": "51554d5e90c677b3e1494443970bca57fbc0e75ab0b736051e4da4140c214669",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "queue-turtle-narrow",
+      "bytes": 326964,
+      "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "direct-turtle",
+      "bytes": 326964,
+      "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "direct-teapot",
+      "bytes": 606584,
+      "sha256": "51554d5e90c677b3e1494443970bca57fbc0e75ab0b736051e4da4140c214669",
+      "errors": 0,
+      "warnings": 0
+    }
+  ],
+  "cross_owner_before": [
+    404,
+    404,
+    404,
+    404
+  ],
+  "queue_seconds": 94.761,
+  "cross_owner_after": [
+    404,
+    404,
+    404,
+    404
+  ]
+}
