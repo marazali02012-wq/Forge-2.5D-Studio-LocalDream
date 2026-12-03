@@ -1,0 +1,19 @@
+{
+  "input_sha256": "9aa56232b66da5b016554b4111d54ca862ae9042725b1c424ccb4bc0689cc3ef",
+  "output_sha256": "cc6649afe2cc65d8d10664b5b15d641316ea99cefb8d6d3d2a439e94e968b868",
+  "triangles_before": 35997,
+  "triangles_after": 35920,
+  "removed": [
+    {
+      "faces": 12,
+      "area": 0.007175089507382664,
+      "center_y": -0.8932195718371505
+    },
+    {
+      "faces": 65,
+      "area": 0.002523769686409173,
+      "center_y": -0.9947766732031292
+    }
+  ],
+  "retained_triangle_positions_unchanged": true
+}

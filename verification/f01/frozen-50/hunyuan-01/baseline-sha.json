@@ -1,0 +1,12 @@
+{
+  "insan-01": {
+    "sha256": "1ad092a00c17fca454aa5de051fc693aa6f851fedc48cafa541739424bae4980",
+    "expected": "1ad092a00c17fca454aa5de051fc693aa6f851fedc48cafa541739424bae4980",
+    "exact": true
+  },
+  "hayvan-01": {
+    "sha256": "96392f060a26e0c77fd628b42fb2f09228cedc6107470c5f9d087cc3624d99c5",
+    "expected": "96392f060a26e0c77fd628b42fb2f09228cedc6107470c5f9d087cc3624d99c5",
+    "exact": true
+  }
+}

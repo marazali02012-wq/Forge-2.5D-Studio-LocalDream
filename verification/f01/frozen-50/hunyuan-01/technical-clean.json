@@ -1,0 +1,49 @@
+[
+  {
+    "file": "insan-01-clean.glb",
+    "input": {
+      "sha": "cc6649afe2cc65d8d10664b5b15d641316ea99cefb8d6d3d2a439e94e968b868",
+      "bytes": 859660,
+      "vertexCount": 17811,
+      "triangleCount": 35920,
+      "attributes": [
+        "POSITION",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 35920
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "f70b6dabeb69c3968513a6bdc27557cf6412f9bfababf122baad42938ba7d75f",
+      "bytes": 857840,
+      "vertexCount": 17811,
+      "triangleCount": 35920,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]
