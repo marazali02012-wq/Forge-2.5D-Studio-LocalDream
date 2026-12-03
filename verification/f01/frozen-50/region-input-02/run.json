@@ -1,0 +1,300 @@
+{
+  "person-11": {
+    "original_id": "75914",
+    "source_sha256": "19914c22a6430c18d12ed7f432ee9714336d5ff2b7cbb2c8c55e06a3f5ca54fa",
+    "source_box": null,
+    "input_sha256": "1cbd2d2e0deaefc297d2fa442452bbcac5af0073efc96286b74958fb9bf72b28",
+    "glb_sha256": "c460409e4baad9660247a00c27414329a78abc2c0e990ff9016cf6c583cc7b4b",
+    "technical": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "c89d4428564ad8d7a18225dedf4f77600197a46827f8ba28c8a746bd1aa41c94",
+      "foreground_bbox": [
+        136,
+        77,
+        334,
+        560
+      ],
+      "foreground_size": [
+        198,
+        483
+      ],
+      "model_reused": false,
+      "load_seconds": 12.097691524999846,
+      "inference_seconds": 25.877111127000035,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 7470,
+      "faces": 14952,
+      "watertight": true,
+      "bytes": 389872,
+      "seconds": 38.04193773199995,
+      "peak_rss_kib_linux": 4101224
+    }
+  },
+  "turtle-12": {
+    "original_id": "54293",
+    "source_sha256": "49c6d70b24859af16eee93d9a5c9a0f26e0576323019d2794f6a8ad6d037665e",
+    "source_box": null,
+    "input_sha256": "b46cc022c3ca78c11e6686c3383c4deef14611a48fe4e3f38b9e668548ec20d6",
+    "glb_sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+    "technical": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "cc9a2952e40f70ffad3249c8340567e9975cd2da02a4f94e70221c89aa812b0f",
+      "foreground_bbox": [
+        150,
+        196,
+        513,
+        337
+      ],
+      "foreground_size": [
+        363,
+        141
+      ],
+      "model_reused": true,
+      "load_seconds": 0.00022551899996869906,
+      "inference_seconds": 27.052272340999934,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 6264,
+      "faces": 12524,
+      "watertight": true,
+      "bytes": 326964,
+      "seconds": 27.107270023999945,
+      "peak_rss_kib_linux": 4101224
+    }
+  },
+  "bowl-13": {
+    "original_id": "14511",
+    "source_sha256": "e1efc16d07124d69c0eb1b56ba7c7334f67535dc675a5040270d7a93beebd676",
+    "source_box": null,
+    "input_sha256": "f84323056456b13a9c83d32f2826f7eeb48b14c52e7e7da0a0874533e9d4e0e4",
+    "glb_sha256": "4130cdb1ffd349fd206369a856efab28f831d10b834a28a7b027661198763e11",
+    "technical": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "a9370ec36b474dcc8078283def8aabff295de64b10d35aa650de6018061e52bc",
+      "foreground_bbox": [
+        81,
+        102,
+        523,
+        320
+      ],
+      "foreground_size": [
+        442,
+        218
+      ],
+      "model_reused": true,
+      "load_seconds": 2.831800020430819e-05,
+      "inference_seconds": 33.708674271999826,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 9458,
+      "faces": 18912,
+      "watertight": true,
+      "bytes": 493060,
+      "seconds": 33.7863687160002,
+      "peak_rss_kib_linux": 4101224
+    }
+  },
+  "bowlnocrop": {
+    "original_id": "14511",
+    "source_sha256": "e1efc16d07124d69c0eb1b56ba7c7334f67535dc675a5040270d7a93beebd676",
+    "source_box": null,
+    "input_sha256": "f84323056456b13a9c83d32f2826f7eeb48b14c52e7e7da0a0874533e9d4e0e4",
+    "glb_sha256": "4130cdb1ffd349fd206369a856efab28f831d10b834a28a7b027661198763e11",
+    "technical": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "a9370ec36b474dcc8078283def8aabff295de64b10d35aa650de6018061e52bc",
+      "foreground_bbox": [
+        81,
+        102,
+        523,
+        320
+      ],
+      "foreground_size": [
+        442,
+        218
+      ],
+      "model_reused": true,
+      "load_seconds": 3.9113999946494005e-05,
+      "inference_seconds": 26.8579605729999,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 9458,
+      "faces": 18912,
+      "watertight": true,
+      "bytes": 493060,
+      "seconds": 26.943331739000087,
+      "peak_rss_kib_linux": 4101224
+    }
+  },
+  "candelabra-full": {
+    "original_id": "W58666012",
+    "source_sha256": "7d6963e188f5c4644ffa1ff7a9cd6365419691a914a1ecf21b79d9cbbecfa95f",
+    "source_box": null,
+    "input_sha256": "ffc3474e616dd03f030b0c293b71581b9d9e165b21c4c9d8bc46646641bf13eb",
+    "glb_sha256": "14dcbfec69195aff33a23ed74f83ade8870024170b214c9e44d327193fa57625",
+    "technical": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "f76e1e2152e059be745de5ccd2b6fa6cd8f4dbeb5591a76f4f15010eb7aea095",
+      "foreground_bbox": [
+        73,
+        134,
+        643,
+        528
+      ],
+      "foreground_size": [
+        570,
+        394
+      ],
+      "model_reused": true,
+      "load_seconds": 3.495199985081854e-05,
+      "inference_seconds": 10.836853922000046,
+      "components": 32,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 15774,
+      "faces": 31524,
+      "watertight": true,
+      "bytes": 821256,
+      "seconds": 11.02502669699993,
+      "peak_rss_kib_linux": 4101224
+    }
+  },
+  "candelabra-region": {
+    "original_id": "W58666012",
+    "source_sha256": "7d6963e188f5c4644ffa1ff7a9cd6365419691a914a1ecf21b79d9cbbecfa95f",
+    "source_box": [
+      0.457,
+      0.231,
+      0.875,
+      0.963
+    ],
+    "input_sha256": "9952806ac0f9b5d04d7e79f96d1f8da86edfba3be4d8d97c4e6bd7a7e04f819d",
+    "glb_sha256": "fea57f699f97f699dc8eab90181a8ae131f3f6f95b6cd3fabb24d49283206404",
+    "technical": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "7ee13e5d301815cdce7cf772c9801a4e2f9723beb6934a9ca6148790c4d58659",
+      "foreground_bbox": [
+        32,
+        28,
+        363,
+        495
+      ],
+      "foreground_size": [
+        331,
+        467
+      ],
+      "model_reused": true,
+      "load_seconds": 0.00016958000014710706,
+      "inference_seconds": 24.599679039999955,
+      "components": 25,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 17011,
+      "faces": 33958,
+      "watertight": true,
+      "bytes": 885100,
+      "seconds": 25.298185458000034,
+      "peak_rss_kib_linux": 4101224
+    }
+  },
+  "lock-full": {
+    "original_id": "W112059676",
+    "source_sha256": "e8e942676667e017d8fdbc34fd55f91b9315d1c389a2f32f3536d067c1d09a77",
+    "source_box": null,
+    "input_sha256": "7fc5b357fcab00d2b04928bcae73c2d4f82b3e9b0e2dd8ed763316068e6b0705",
+    "glb_sha256": "3816f7fc4185e77f1f61aaaecf0d3c5c74ae5aac2cf26f47c8de36a0dd0b61ef",
+    "technical": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "e2a43f15feda4743acafcdde1cf2d484131fa1c330c6132011fb02acca3518c7",
+      "foreground_bbox": [
+        213,
+        0,
+        729,
+        357
+      ],
+      "foreground_size": [
+        516,
+        357
+      ],
+      "model_reused": true,
+      "load_seconds": 3.6328000078356126e-05,
+      "inference_seconds": 25.880550567,
+      "components": 2,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 9518,
+      "faces": 19036,
+      "watertight": true,
+      "bytes": 496224,
+      "seconds": 25.98878156500018,
+      "peak_rss_kib_linux": 4101224
+    }
+  },
+  "lock-region": {
+    "original_id": "W112059676",
+    "source_sha256": "e8e942676667e017d8fdbc34fd55f91b9315d1c389a2f32f3536d067c1d09a77",
+    "source_box": [
+      0.252,
+      0.0,
+      0.951,
+      0.859
+    ],
+    "input_sha256": "72fe562a5e846836cf4dd631c3fe0c369bbcc11c832178e1bdd16098020116a0",
+    "glb_sha256": "30ac3a7052d627256dd7662a38226bd75e8a207b812f3366e63dbf20e40b12c2",
+    "technical": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "2175f080957dda1b8abb3aee77eb8655f4bd1287aa405b3ed5f52a2f238936e4",
+      "foreground_bbox": [
+        26,
+        0,
+        669,
+        446
+      ],
+      "foreground_size": [
+        643,
+        446
+      ],
+      "model_reused": true,
+      "load_seconds": 0.0002576379999936762,
+      "inference_seconds": 10.661892944000101,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 8596,
+      "faces": 17192,
+      "watertight": true,
+      "bytes": 448284,
+      "seconds": 10.732167368000091,
+      "peak_rss_kib_linux": 4101224
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "bowl-13": {
+    "triangles": 18912,
+    "parts": 1,
+    "largest": [
+      18912
+    ],
+    "watertight": true
+  },
+  "bowlnocrop": {
+    "triangles": 18912,
+    "parts": 1,
+    "largest": [
+      18912
+    ],
+    "watertight": true
+  },
+  "candelabra-full": {
+    "triangles": 31524,
+    "parts": 32,
+    "largest": [
+      15498,
+      15402,
+      72,
+      52
+    ],
+    "watertight": true
+  },
+  "candelabra-region": {
+    "triangles": 33958,
+    "parts": 25,
+    "largest": [
+      33582,
+      48,
+      32,
+      28
+    ],
+    "watertight": true
+  },
+  "lock-full": {
+    "triangles": 19036,
+    "parts": 2,
+    "largest": [
+      18920,
+      116
+    ],
+    "watertight": true
+  },
+  "lock-region": {
+    "triangles": 17192,
+    "parts": 1,
+    "largest": [
+      17192
+    ],
+    "watertight": true
+  },
+  "person-11": {
+    "triangles": 14952,
+    "parts": 1,
+    "largest": [
+      14952
+    ],
+    "watertight": true
+  },
+  "turtle-12": {
+    "triangles": 12524,
+    "parts": 1,
+    "largest": [
+      12524
+    ],
+    "watertight": true
+  }
+}
