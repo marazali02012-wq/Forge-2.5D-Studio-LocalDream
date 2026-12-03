@@ -238,3 +238,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 ### F01 bağımsız hibrit üretim
 
 - 2026-12-03: **F01-H01 geçti (Linux x86_64 CPU).** [Kurulum](../studio/local-hybrid/README.md) ve [gerçek testler](../verification/f01/h01/README.md). Temiz Python 3.12.16 venv, pip check temiz; iki gerçek CC0 fotoğraftan 23.276 ve 12.524 üçgenli GLB üretildi. İşlem sırasında internet soketleri Linux çekirdeğinde kapalıydı; 2/2 Khronos 0/0 ve beş açı. Kurulum ZIP’i ağırlığı içermez: doğrulanan 1,67 GB ağırlık ilk kurulumda indirilir veya yerel dosyadan alınır. CPU algoritması ve mevcut servis değişmedi. H02 donanım tespiti sırada; GPU/çok kullanıcı/canlı doğrulanmadı.
+
+- 2026-12-03: **F01-H02 algılama kodu ve CPU/cihaz yokluğu denetimi kaydedildi.** [Donanım ve testler](../verification/f01/h02/README.md). Gerçekte 9 mantıksal CPU, Torch 2.5.1+cpu ve görünür NVIDIA aygıtı yok; 4/4 seçim/kota testi. Fiziksel CUDA doğrulanmadı, H03 ortak yönetici sırada.

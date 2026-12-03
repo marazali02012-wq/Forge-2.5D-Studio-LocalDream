@@ -1,0 +1,23 @@
+{
+  "cpu": {
+    "affinity_logical": 9,
+    "cgroup_cpu_max": null,
+    "effective_cores": 9
+  },
+  "memory": {
+    "host_available_bytes": 9648713728,
+    "cgroup_limit_bytes": null,
+    "cgroup_used_bytes": null,
+    "cgroup_available_bytes": null,
+    "effective_available_bytes": 9648713728
+  },
+  "gpu": {
+    "backend": "cpu",
+    "torch_version": "2.5.1+cpu",
+    "devices": [],
+    "reason": "PyTorch CPU build"
+  },
+  "visible_nvidia_device_nodes": [],
+  "hardware_candidate": "cpu",
+  "gpu_model_generation_tested": false
+}
