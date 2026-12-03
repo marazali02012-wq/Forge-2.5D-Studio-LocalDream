@@ -1,0 +1,18 @@
+{
+  "actual_browser_upload_download": true,
+  "backend": "cpu",
+  "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+  "cli_exact": true,
+  "khronos": [
+    0,
+    0
+  ],
+  "external_requests": 0,
+  "guards": {
+    "host": 403,
+    "origin": 403,
+    "token": 403,
+    "max_upload": 413,
+    "mime": 415
+  }
+}
