@@ -44,3 +44,9 @@ kesintisinde yarım inferansın kaldığı adımdan devam etmesi bu özelliğe d
 `session.key` özel kuyruk dizininde kalmalı; paylaşma, dışa aktarma veya ZIP'e ekleme.
 Kuyruk dizini Linux dosya izinleriyle de özel tutulmalıdır. Bu seçenek internetten,
 ağdaki başka cihazlardan veya telefondan bağlantı sağlamaz.
+
+Servis aniden kapanırsa bitmiş GLB'ler ve henüz başlamamış işler korunur.
+Yarım iş ikinci kez otomatik başlatılmaz. Önceki üretim süreci hâlâ çalışıyorsa
+kuyruk tek işçi kilidini bekler; o süreç bitince yarım iş "Üretilemedi" görünür
+ve sıra devam eder. Eski sürümden güncellerken önce yerel servisi normal kapat.
+Bu davranış gerçek elektrik/disk kesintisi garantisi değildir.

@@ -1,0 +1,48 @@
+{
+  "external_requests": 0,
+  "outputs": [
+    {
+      "name": "before-crash-teapot",
+      "sha256": "51554d5e90c677b3e1494443970bca57fbc0e75ab0b736051e4da4140c214669",
+      "bytes": 606584,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "after-crash-teapot",
+      "sha256": "51554d5e90c677b3e1494443970bca57fbc0e75ab0b736051e4da4140c214669",
+      "bytes": 606584,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "name": "after-crash-turtle",
+      "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+      "bytes": 326964,
+      "errors": 0,
+      "warnings": 0
+    }
+  ],
+  "before": [
+    "running",
+    "pending"
+  ],
+  "kill": {
+    "exitCode": null,
+    "signal": "SIGKILL"
+  },
+  "immediately_after": [
+    "running",
+    "pending"
+  ],
+  "cross_owner": [
+    404,
+    404,
+    404
+  ],
+  "final": [
+    "failed",
+    "done",
+    "done"
+  ]
+}

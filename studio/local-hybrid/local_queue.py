@@ -1,5 +1,5 @@
 """H07 candidate: private single-host job spool with distinct owners and bounded workers."""
-import argparse,contextlib,hashlib,json,os,secrets,signal,sqlite3,struct,subprocess,sys,tempfile,time
+import argparse,contextlib,hashlib,json,os,secrets,shutil,signal,sqlite3,struct,subprocess,sys,time
 from pathlib import Path
 MAX_IMAGE=20*1024*1024
 MAX_GLB=8*1024*1024
@@ -65,6 +65,12 @@ class Queue:
   if glb is not None and len(glb)>MAX_GLB:raise ValueError("Output exceeds storage limit")
   with self.db() as c:
    r=c.execute("UPDATE jobs SET state=?,ended=?,image=NULL,glb=?,report=? WHERE id=? AND state='running'",("done" if glb is not None else "failed",time.time(),glb,json.dumps(report),jid));c.commit();return r.rowcount==1
+ def abort_abandoned(self):
+  # Called only by work() under the exclusive inference fence.
+  with self.db() as c:
+   r=c.execute("UPDATE jobs SET state='failed',ended=?,image=NULL,glb=NULL,report=? WHERE state='running'",(time.time(),'{"error":"interrupted worker"}'))
+   c.commit()
+   return r.rowcount
  def reap(self,seconds):
   with self.db() as c:
    r=c.execute("UPDATE jobs SET state='failed',ended=?,image=NULL,report=? WHERE state='running' AND started<?",(time.time(),'{"error":"interrupted worker"}',time.time()-seconds));c.commit();return r.rowcount
@@ -73,23 +79,34 @@ class Queue:
   with self.db() as c:
    r=c.execute("DELETE FROM jobs WHERE state IN ('done','failed') AND ended<?",(time.time()-seconds,));c.commit();return r.rowcount
 
+@contextlib.contextmanager
+def work_scratch(path):
+ path.mkdir(mode=0o700)
+ try:yield path
+ finally:shutil.rmtree(path)
+
 def work(q,runtime,threads=2,timeout=600,gpu_python=None):
  import fcntl
  # One local worker process by default: serial production avoids concurrent model replicas.
  with q.path.with_suffix(".worker.lock").open("a") as lock:
   try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
   except BlockingIOError:return {"state":"worker_busy"}
-  q.reap(timeout+30)
+  scratch=q.path.with_suffix(".work")
+  if scratch.is_symlink():raise ValueError("Queue work directory cannot be a symlink")
+  if scratch.exists():shutil.rmtree(scratch)
+  q.abort_abandoned()
   job=q.claim()
   if job is None:return {"state":"idle"}
   jid,data=job
   try:
-   with tempfile.TemporaryDirectory(prefix="forge-queue-") as tmp:
-    t=Path(tmp);image=t/"input";image.write_bytes(data);output=t/"output"
+   with work_scratch(scratch) as t:
+    image=t/"input";image.write_bytes(data);output=t/"output"
     cmd=[sys.executable,str(runtime/"manager.py"),"--runtime",str(runtime),"--image",str(image),"--output",str(output),"--threads",str(threads)]
     if gpu_python:cmd.extend(["--gpu-python",gpu_python])
-    with subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True) as p:
-     try:code=p.wait(timeout=timeout)
+    guard=[sys.executable,str(Path(__file__).resolve().with_name("queue_guard.py")),str(timeout),*cmd]
+    with subprocess.Popen(guard,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                          start_new_session=True,pass_fds=(lock.fileno(),)) as p:
+     try:code=p.wait(timeout=timeout+3)
      except BaseException:
       try:os.killpg(p.pid,signal.SIGKILL)
       except ProcessLookupError:pass
