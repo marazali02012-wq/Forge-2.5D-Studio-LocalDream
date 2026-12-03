@@ -1,0 +1,66 @@
+[
+  {
+    "case": "dancer-21-uv",
+    "originalSha": "a6a2a8301de726b3ca388b7042ffcb6a848630c1fe0e5dd455f5f77483527aa8",
+    "editedSha": "76a4cbf38e1b7c812879f1f328dba4c514c66e1270d8ddd103b96e77d539e2fc",
+    "sameBinaryChunkSha": "6782b8b8fcb1137401b08780496bb34bae0a48057d345352bfbd6890e263e19f",
+    "geometryAndTextureJsonExact": true,
+    "matrix": [
+      0.6249999999999999,
+      0,
+      1.0825317547305484,
+      0,
+      1.0825317547305484,
+      0,
+      -0.6249999999999999,
+      0,
+      0,
+      1.25,
+      0,
+      0,
+      0.4,
+      0.2,
+      -0.1,
+      1
+    ],
+    "reopenedEdited": true,
+    "originalStillExact": true,
+    "validator": [
+      0,
+      0
+    ],
+    "externalRequests": 0
+  },
+  {
+    "case": "lion-22-uv",
+    "originalSha": "2b6845eb7eb306afe77c1d8d131862fe75378b037c93f841df65485ca11f9fb8",
+    "editedSha": "d940aae61d52346694ba71683bfc85ebbdfd847162ae00e0806cb88b17b79090",
+    "sameBinaryChunkSha": "d1dcbb0cd724ecf9283e1a5744b0f5f0c1007262d864b85f8a2afe5904ce653b",
+    "geometryAndTextureJsonExact": true,
+    "matrix": [
+      0.6249999999999999,
+      0,
+      1.0825317547305484,
+      0,
+      1.0825317547305484,
+      0,
+      -0.6249999999999999,
+      0,
+      0,
+      1.25,
+      0,
+      0,
+      0.4,
+      0.2,
+      -0.1,
+      1
+    ],
+    "reopenedEdited": true,
+    "originalStillExact": true,
+    "validator": [
+      0,
+      0
+    ],
+    "externalRequests": 0
+  }
+]

@@ -404,3 +404,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-03: **F01 dokulu GLB önizleme ve kayıpsız orijinal indirme adayı geçti.** [Deney kodu, testler ve kanıtlar](../verification/f01/texture-preview/README.md). 2/2 gerçek dokulu GLB SHA aynı; 2/2 dokusuz normal düzenleyici, 1 animasyonlu (5 klip) ve 1 bozuk GLB kontrolü. Beş açı görüldü. Düzenlenmiş UV/doku dışa aktarımı ve geometri kalitesi hâlâ açık. Stok 3/24; canlı ve varsayılan değişmedi.
 
 - 2026-12-03: **25 tripod kamera ret, 26 büst kabul; stok 4/26, 24 denenmedi.** [Beş açı ve test kaydı](../verification/f01/frozen-50/RESULTS-011.md). Tripod uçları kopuk, büstün saç/yüz sınırı ve koyu kaidesi korundu. 2/2 gerçek editör, 4 GLB Khronos 0/0. F01 açık; düzenlenmiş dokulu dışa aktarma ve 27–28 sırada.
+
+- 2026-12-03: **Tek dokulu nesnenin düzenlenmiş GLB kaydı deneyde geçti.** [Konum/yön/ölçek dışa aktarımı](../verification/f01/texture-transform/README.md). 2/2 yeniden açıldı; ağ, UV ve JPEG taşıyan BIN bölümü birebir. İki dokusuz model ve 5 klipli rig gerilemedi. Ağ ve çoklu nesne düzenleme açık, canlıya alınmadı. F01 stok 4/26.

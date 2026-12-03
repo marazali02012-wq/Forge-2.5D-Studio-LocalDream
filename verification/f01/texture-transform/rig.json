@@ -1,0 +1,12 @@
+{
+  "clips": [
+    "idle",
+    "walk",
+    "attack",
+    "hurt",
+    "death"
+  ],
+  "orientation": "0deg 0deg 0deg",
+  "paused": false,
+  "exact": true
+}

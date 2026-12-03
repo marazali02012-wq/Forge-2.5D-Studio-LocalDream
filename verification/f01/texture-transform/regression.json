@@ -1,0 +1,74 @@
+[
+  {
+    "name": "dancer-21-uv",
+    "inputSha": "a6a2a8301de726b3ca388b7042ffcb6a848630c1fe0e5dd455f5f77483527aa8",
+    "outputSha": "a6a2a8301de726b3ca388b7042ffcb6a848630c1fe0e5dd455f5f77483527aa8",
+    "triangles": 23792,
+    "textures": 1,
+    "view": {
+      "loaded": true,
+      "displayedTexture": true,
+      "animations": 0,
+      "orientation": "-90deg -90deg 0deg"
+    },
+    "errors": 0,
+    "warnings": 0,
+    "externalRequests": 0,
+    "alerts": []
+  },
+  {
+    "name": "lion-22-uv",
+    "inputSha": "2b6845eb7eb306afe77c1d8d131862fe75378b037c93f841df65485ca11f9fb8",
+    "outputSha": "2b6845eb7eb306afe77c1d8d131862fe75378b037c93f841df65485ca11f9fb8",
+    "triangles": 29704,
+    "textures": 1,
+    "view": {
+      "loaded": true,
+      "displayedTexture": true,
+      "animations": 0,
+      "orientation": "-90deg -90deg 0deg"
+    },
+    "errors": 0,
+    "warnings": 0,
+    "externalRequests": 0,
+    "alerts": []
+  },
+  {
+    "name": "hinge-24",
+    "inputSha": "e94969f78effeb35a6d8caf7db36f5584671030cf7d41f5964beafd1e2560b87",
+    "outputSha": "9293c144f8cfa325affa9e5507de9d3bce5e9595188a0396ff3d2f620b795e9b",
+    "triangles": 4582,
+    "textures": 0,
+    "errors": 0,
+    "warnings": 0,
+    "externalRequests": 0,
+    "alerts": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ]
+  },
+  {
+    "name": "vase-23",
+    "inputSha": "a1b50210c252234cd8c8617d338a473a6da82bbe04072616112785e391fb85eb",
+    "outputSha": "44aff2518edc8e96df5ea02c75ebc5bbc8af01c325133006b784f8c2d264a2f0",
+    "triangles": 45270,
+    "textures": 0,
+    "errors": 0,
+    "warnings": 0,
+    "externalRequests": 0,
+    "alerts": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ]
+  },
+  {
+    "negative": "broken GLB rejected",
+    "alerts": [
+      "Geçersiz GLB başlığı"
+    ]
+  }
+]
