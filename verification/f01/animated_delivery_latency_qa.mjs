@@ -53,7 +53,10 @@ async function run({enabled=true,coordinated=true,late=false,corrupt=false}={}){
  const final=polls===1?first:await (await get()).json();
  assert.equal(final.state,'ready');
  const exported=await get('/model');
- assert.equal(exported.status,200);assert.equal(sha(Buffer.from(await exported.arrayBuffer())),fileHash);
+ assert.equal(exported.status,200);
+ const delivered=Buffer.from(await exported.arrayBuffer());
+ assert.equal(sha(delivered),fileHash);
+ if(enabled&&coordinated&&!late&&process.env.FORGE_REPLAY_GLB)fs.writeFileSync(process.env.FORGE_REPLAY_GLB,delivered);
  assert.deepEqual(await env.JOBS.get('active','json'),[]);
  assert.ok(!k.calls.includes('SaveKernel')); // never start/resubmit a model
  return {first:first.state,polls,outputLists,sha256:fileHash};
