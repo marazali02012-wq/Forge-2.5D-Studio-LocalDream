@@ -1,0 +1,3 @@
+{"state": "done", "id": "e9d5f3d9065257d54f8c6fa3bee01848", "device": "cpu", "real": true, "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae", "bytes": 326964}
+{"state": "done", "id": "19bee4cfb60ccef7261bee0e7bd02b3e", "device": "cpu", "real": true, "sha256": "51554d5e90c677b3e1494443970bca57fbc0e75ab0b736051e4da4140c214669", "bytes": 606584}
+{"state": "idle"}

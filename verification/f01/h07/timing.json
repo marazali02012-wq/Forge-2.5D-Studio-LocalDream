@@ -1,0 +1,18 @@
+{
+  "jobs": [
+    {
+      "seq": 1,
+      "state": "done",
+      "queue_seconds": 0.141,
+      "work_seconds": 25.125
+    },
+    {
+      "seq": 2,
+      "state": "done",
+      "queue_seconds": 25.253,
+      "work_seconds": 25.456
+    }
+  ],
+  "batch_seconds": 50.591,
+  "observed_concurrent_workers": 1
+}
