@@ -1,0 +1,19 @@
+{
+  "device": "cpu",
+  "real_generation": true,
+  "resolution": 128,
+  "input_sha256": "4e81e6a98354f253615b9e874cfa44cbf1103af1e25ae5b3a917b9a08f8ffdcd",
+  "network_guard": "Linux seccomp AF_INET/AF_INET6 self-check passed",
+  "vertices": 15652,
+  "faces": 31312,
+  "bytes": 815292,
+  "worker_wall_seconds": 24.036302533999788,
+  "glb_sha256": "8c3308009cbb27f84bef36eca38a3da3d9a9f11c33d654c3ef145d330f3d93fe",
+  "source_kind": "original generated image",
+  "khronos": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "visual_grade": "draft, not final",
+  "frozen_50_counted": false
+}
