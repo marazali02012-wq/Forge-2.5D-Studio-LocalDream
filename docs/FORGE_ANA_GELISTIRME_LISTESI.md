@@ -370,3 +370,7 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-03: **F01 ücretsiz yerel kalite: 0/2 yeni, 0/4 zor pilot.** [Beş açı, iki gerçek GLB](FORGE_F01_UCRETSIZ_YEREL_KALITE_2026-12-03.md). Kabza kabartması/ağız açıklığı ve heykelde yüz/el zayıf; kayıp native aşamada başlıyor, 128 ağda artıyor. 2/2 gerçek editör, dört Khronos 0/0, Drive SHA-256 eşleşti. Üretim kodu/canlı değişmedi, F01 açık. Sırada dengeli 50 girdi kayıt seti; alternatif motor hâlâ ücretsiz çalıştırma bekliyor.
 
 - 2026-12-03: **F01 ücretsiz Hunyuan3D geometri adayı gerçek iki pilotta daha ayrıntılı.** [Beş açı + Forge dışa aktarım](FORGE_F01_HUNYUAN_GEOMETRI_2026-12-03.md). Savaşçı yüz/saç/zırh toparlandı; Mercury asa teması ve iki modelde renk/doku hâlâ açık. Blender 36.000 üçgen/17.994 köşeli deney adayı 2/2 editör aç/kaydet, 4 Khronos 0/0. Varsayılan/canlı değişmedi. İleriye dönük 50 test girdisinin 28'i doğrulandı; ilk 4 zor pilot ayrı. F01 açık.
+
+- 2026-12-03: **F01 BiRefNet-lite maske adayı reddedildi.** [İki fotoğraf, dört gerçek GLB, beş açı](FORGE_F01_BIREF_MASKE_2026-12-03.md). Kaplumbağada tutarlı kazanım yok, sürahi kulbu çaprazda kapandı. 4/4 editör aç/kaydet, Khronos 8×0/0. U²-Netp korunuyor. Canlı değişmedi.
+
+- 2026-12-03: **F01 50 fotoğraf kaynak, lisans, SHA ve görsel ölçütle kilitlendi.** [Beş sınıf, 10+10+10+10+10](FORGE_F01_50_GIRDI_KILIDI_2026-12-03.md). İlk 28 korunup 22 eklendi. Bu kayıt üretim başarısı değildir; 45/50 hedefi sırayla fiziksel görsel kabul ölçümünü bekliyor. F01 açık; sırada birinci parti üretim.

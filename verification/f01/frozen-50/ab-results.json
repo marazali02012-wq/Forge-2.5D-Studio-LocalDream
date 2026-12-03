@@ -1,0 +1,206 @@
+[
+  {
+    "subject": "hayvan-03",
+    "raw_sha": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+    "export_sha": "621f0d20528bb417c0a576dc663b8d84819d11ae6fc3de2d5f0ec1f818c66872",
+    "triangles": 12524,
+    "raw_unique_vertices": 6264,
+    "export_vertices": 6264,
+    "raw_color_type": 5121,
+    "export_color_type": 5126,
+    "raw_material": null,
+    "export_material": {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.8
+      }
+    },
+    "importColor": 0,
+    "importPos": 0,
+    "exportCornerColorMax": 2.9685450542160652e-8,
+    "exportCornerPosMax": 1.1516241027464957e-7,
+    "gpuVertexColorMax": 2.9685450542160652e-8,
+    "camera": [
+      0,
+      1.3119701357225755,
+      2.797760298650738
+    ],
+    "drawingSize": [
+      1100,
+      607
+    ],
+    "tone": 4,
+    "stock_restored_pixel_sha": "4426a92136447e3ec00b6a821e6c56f8f10c067cc575570c7e90873afc5826ba",
+    "legacy_restored_exact": true,
+    "rawCheck": [
+      0,
+      0
+    ],
+    "expCheck": [
+      0,
+      0
+    ],
+    "jsErrors": 0,
+    "externalRequests": 0
+  },
+  {
+    "subject": "hayvan-03-biref",
+    "raw_sha": "5cf2a622545e189498844238008e1e0157f6c2a9b675416d0af82ca2e170d829",
+    "export_sha": "caf307617465ba7431cbb3e91b104aa7342bfd60d1312ff16a1825a3b032e9cc",
+    "triangles": 12924,
+    "raw_unique_vertices": 6464,
+    "export_vertices": 6464,
+    "raw_color_type": 5121,
+    "export_color_type": 5126,
+    "raw_material": null,
+    "export_material": {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.8
+      }
+    },
+    "importColor": 0,
+    "importPos": 0,
+    "exportCornerColorMax": 2.9685450542160652e-8,
+    "exportCornerPosMax": 1.1653325593385944e-7,
+    "gpuVertexColorMax": 2.9685450542160652e-8,
+    "camera": [
+      0,
+      1.3119701357225755,
+      2.797760298650738
+    ],
+    "drawingSize": [
+      1100,
+      607
+    ],
+    "tone": 4,
+    "stock_restored_pixel_sha": "10f3e383109616e1b3818437accae38e3c850dc7bb509109b315c588c77eeb8f",
+    "legacy_restored_exact": true,
+    "rawCheck": [
+      0,
+      0
+    ],
+    "expCheck": [
+      0,
+      0
+    ],
+    "jsErrors": 0,
+    "externalRequests": 0
+  },
+  {
+    "subject": "ev_esyasi-02",
+    "raw_sha": "492ecdfe433d215be425fbb6920d48de85de2d962e3ba3f4f0e458d83be0164d",
+    "export_sha": "c9b4e2ed403014ce27a1aa234393637c97f4a91358e18237adfa7953dbafdab2",
+    "triangles": 28144,
+    "raw_unique_vertices": 14072,
+    "export_vertices": 14072,
+    "raw_color_type": 5121,
+    "export_color_type": 5126,
+    "raw_material": null,
+    "export_material": {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.8
+      }
+    },
+    "importColor": 0,
+    "importPos": 0,
+    "exportCornerColorMax": 2.9685450542160652e-8,
+    "exportCornerPosMax": 5.959403481803349e-8,
+    "gpuVertexColorMax": 2.9685450542160652e-8,
+    "camera": [
+      0,
+      1.3119701357225755,
+      2.797760298650738
+    ],
+    "drawingSize": [
+      1100,
+      607
+    ],
+    "tone": 4,
+    "stock_restored_pixel_sha": "2c86e8f995251eabf5e284c89c24dedf8eea5946ccee599abb97479ea64945b0",
+    "legacy_restored_exact": true,
+    "rawCheck": [
+      0,
+      0
+    ],
+    "expCheck": [
+      0,
+      0
+    ],
+    "jsErrors": 0,
+    "externalRequests": 0
+  },
+  {
+    "subject": "ev_esyasi-02-biref",
+    "raw_sha": "305937784338860793acc8a021fe8c07407bf9ea0abf9a0427bc49aa21af9cc1",
+    "export_sha": "1e6c52b3555ba0dfa81f2eb747be1c21c335878fd3d854e4cc1f34b541a65c28",
+    "triangles": 29772,
+    "raw_unique_vertices": 14884,
+    "export_vertices": 14884,
+    "raw_color_type": 5121,
+    "export_color_type": 5126,
+    "raw_material": null,
+    "export_material": {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.8
+      }
+    },
+    "importColor": 0,
+    "importPos": 0,
+    "exportCornerColorMax": 2.9685450542160652e-8,
+    "exportCornerPosMax": 5.9596737767009245e-8,
+    "gpuVertexColorMax": 2.9685450542160652e-8,
+    "camera": [
+      0,
+      1.3119701357225755,
+      2.797760298650738
+    ],
+    "drawingSize": [
+      1100,
+      607
+    ],
+    "tone": 4,
+    "stock_restored_pixel_sha": "c12694197aa8fc42e1bf75bfab9eab67557c5fd262612d447ddd8564e2945f78",
+    "legacy_restored_exact": true,
+    "rawCheck": [
+      0,
+      0
+    ],
+    "expCheck": [
+      0,
+      0
+    ],
+    "jsErrors": 0,
+    "externalRequests": 0
+  }
+]

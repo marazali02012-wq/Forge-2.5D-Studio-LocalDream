@@ -1,0 +1,26 @@
+{
+  "hayvan-03": {
+    "input_mask_iou": 0.9726558049447419,
+    "stock_mask_pixels": 26307,
+    "candidate_mask_pixels": 25635,
+    "angles": {
+      "photo-side": 0.9272406039190492,
+      "oblique": 0.8907317073170732,
+      "left": 0.8720732948761453,
+      "rear": 0.8918567983676498,
+      "right": 0.8254134943554738
+    }
+  },
+  "ev_esyasi-02": {
+    "input_mask_iou": 0.9892847677104237,
+    "stock_mask_pixels": 52602,
+    "candidate_mask_pixels": 52476,
+    "angles": {
+      "photo-side": 0.9595749595749595,
+      "oblique": 0.9094706517824991,
+      "left": 0.9072712108575328,
+      "rear": 0.9541181197267979,
+      "right": 0.9090355484509401
+    }
+  }
+}
