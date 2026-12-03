@@ -1,0 +1,51 @@
+name: Forge isolated source snapshot backup
+on:
+  push:
+    branches: [forge-f01-detail-qa-lab]
+    paths: ['.github/workflows/forge-source-snapshot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: active
+            ref: a35f623ac8a0ceb491fa2170e43d31cc4e0adce7
+          - label: cloudflare
+            ref: 8c04b72bdeb06e62c23447ed44f443716f0f2db4
+          - label: detail-lab
+            ref: 6162c58b18f359ba960fbbe67091baa236f4290f
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Archive exact committed source and verify
+        env:
+          LABEL: ${{ matrix.label }}
+          REF: ${{ matrix.ref }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$REF"
+          mkdir -p "$RUNNER_TEMP/forge-backup"
+          cd "$RUNNER_TEMP/forge-backup"
+          git -C "$GITHUB_WORKSPACE" archive --format=zip -9 -o "$LABEL-$REF.zip" "$REF"
+          unzip -tq "$LABEL-$REF.zip"
+          sha256sum "$LABEL-$REF.zip" > SHA256SUMS.txt
+          git -C "$GITHUB_WORKSPACE" ls-tree -r "$REF" > TREE.txt
+          printf 'Snapshot: %s\nCommit: %s\nTracked files only. Git history, secrets, external weights, LFS content and submodules not included.\n' "$LABEL" "$REF" > README.txt
+          ls -lh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-source-${{ matrix.label }}
+          path: ${{ runner.temp }}/forge-backup/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
