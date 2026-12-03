@@ -1,0 +1,355 @@
+{
+  "threads": 6,
+  "loader": "mmap",
+  "jobs": [
+    {
+      "sha256": "811566a25ec857f233bc1e9038e870737e92333521d20637a3f087eca845feff",
+      "bytes": 1221392,
+      "vertices": 9101,
+      "triangles": 14076,
+      "joints": 26,
+      "clips": [
+        "idle",
+        "walk",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "mesh_ms": 21814.6,
+      "inference_ms": 11260.4,
+      "load_ms": 7663.9,
+      "cache": "miss",
+      "rig_ms": 5485.8,
+      "post_to_headers_s": 27.315389495999852,
+      "download_s": 0.005739102000006824,
+      "verify_write_s": 0.0027769580001404393,
+      "input_sha256": "db07070ca003b2de04d839928eedabcfed23945da60487557c4ff2ab082150e6",
+      "output": "1.glb",
+      "route": "rig",
+      "exact_reference": true,
+      "exclusive_stage_s": {
+        "image_encoder": 0.810533639,
+        "transformer": 8.508957807,
+        "detokenize": 0.001428016,
+        "triplane_upsample": 0.016927356,
+        "worker_preprocess": 0.030770133,
+        "checkpoint_load": 7.663908764,
+        "forward_other": 0.013315468999998359,
+        "marching_grid_and_mesh": 1.907446875,
+        "mesh_export_and_checks": 0.146233223,
+        "worker_between_stages": 0.00170942799999807,
+        "worker_ipc_boot_other": 2.7133692899999993,
+        "rig": 5.4858,
+        "upload_api_and_headers_other": 0.014989495999853553,
+        "download": 0.005739102000006824,
+        "client_verify_and_write": 0.0027769580001404393
+      },
+      "transformer_exclusive_s": {
+        "self_attention": 3.0365071749999992,
+        "cross_attention": 1.4636577210000001,
+        "feed_forward": 3.8532477249999997,
+        "normalization_residual_other": 0.15554518600000122
+      },
+      "worker_cpu_s": 73.673823943,
+      "memory": {
+        "samples": 151,
+        "incomplete_samples": 0,
+        "max_sample_read_s": 0.04711724900016634,
+        "peak_pss": {
+          "rss_kib": 2679924,
+          "pss_kib": 2611695,
+          "roles": {
+            "api": {
+              "rss_kib": 46260,
+              "pss_kib": 31802,
+              "processes": 1
+            },
+            "rig": {
+              "rss_kib": 135588,
+              "pss_kib": 112341,
+              "processes": 1
+            },
+            "inference": {
+              "rss_kib": 2482504,
+              "pss_kib": 2459193,
+              "processes": 1
+            },
+            "aux": {
+              "rss_kib": 15572,
+              "pss_kib": 8359,
+              "processes": 1
+            }
+          }
+        },
+        "peak_rss": {
+          "rss_kib": 2679924,
+          "pss_kib": 2611695,
+          "roles": {
+            "api": {
+              "rss_kib": 46260,
+              "pss_kib": 31802,
+              "processes": 1
+            },
+            "rig": {
+              "rss_kib": 135588,
+              "pss_kib": 112341,
+              "processes": 1
+            },
+            "inference": {
+              "rss_kib": 2482504,
+              "pss_kib": 2459193,
+              "processes": 1
+            },
+            "aux": {
+              "rss_kib": 15572,
+              "pss_kib": 8359,
+              "processes": 1
+            }
+          }
+        },
+        "peak_pss_during_rig_overlap": {
+          "rss_kib": 2679924,
+          "pss_kib": 2611695,
+          "roles": {
+            "api": {
+              "rss_kib": 46260,
+              "pss_kib": 31802,
+              "processes": 1
+            },
+            "rig": {
+              "rss_kib": 135588,
+              "pss_kib": 112341,
+              "processes": 1
+            },
+            "inference": {
+              "rss_kib": 2482504,
+              "pss_kib": 2459193,
+              "processes": 1
+            },
+            "aux": {
+              "rss_kib": 15572,
+              "pss_kib": 8359,
+              "processes": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778",
+      "bytes": 513496,
+      "vertices": 9850,
+      "triangles": 19700,
+      "joints": 0,
+      "clips": [],
+      "mesh_ms": 10668.4,
+      "inference_ms": 10171.8,
+      "load_ms": 0.0,
+      "cache": "hit",
+      "post_to_headers_s": 10.798555813999883,
+      "download_s": 0.001282845000105226,
+      "verify_write_s": 0.0020806329998777073,
+      "input_sha256": "66b0b8f7dd759e97d20665999885e0548f96c95dadee6bf9762ccd877c596b8c",
+      "output": "2.glb",
+      "route": "static",
+      "exact_reference": true,
+      "exclusive_stage_s": {
+        "image_encoder": 0.518715587,
+        "transformer": 7.730418724,
+        "detokenize": 0.000225533,
+        "triplane_upsample": 0.006049004,
+        "worker_preprocess": 0.422939221,
+        "checkpoint_load": 5.276e-06,
+        "forward_other": 0.005978374000001452,
+        "marching_grid_and_mesh": 1.908957358,
+        "mesh_export_and_checks": 0.072629688,
+        "worker_between_stages": 0.0011836870000010435,
+        "worker_ipc_boot_other": 0.0012975480000001482,
+        "rig": 0.0,
+        "upload_api_and_headers_other": 0.13015581399988285,
+        "download": 0.001282845000105226,
+        "client_verify_and_write": 0.0020806329998777073
+      },
+      "transformer_exclusive_s": {
+        "self_attention": 2.9716301850000004,
+        "cross_attention": 1.2690061229999998,
+        "feed_forward": 3.3052607949999993,
+        "normalization_residual_other": 0.18452162100000002
+      },
+      "worker_cpu_s": 58.048819032,
+      "memory": {
+        "samples": 60,
+        "incomplete_samples": 0,
+        "max_sample_read_s": 0.04118388300003062,
+        "peak_pss": {
+          "rss_kib": 3029152,
+          "pss_kib": 2997548,
+          "roles": {
+            "api": {
+              "rss_kib": 55864,
+              "pss_kib": 43455,
+              "processes": 1
+            },
+            "inference": {
+              "rss_kib": 2957716,
+              "pss_kib": 2945328,
+              "processes": 1
+            },
+            "aux": {
+              "rss_kib": 15572,
+              "pss_kib": 8765,
+              "processes": 1
+            }
+          }
+        },
+        "peak_rss": {
+          "rss_kib": 3029152,
+          "pss_kib": 2997548,
+          "roles": {
+            "api": {
+              "rss_kib": 55864,
+              "pss_kib": 43455,
+              "processes": 1
+            },
+            "inference": {
+              "rss_kib": 2957716,
+              "pss_kib": 2945328,
+              "processes": 1
+            },
+            "aux": {
+              "rss_kib": 15572,
+              "pss_kib": 8765,
+              "processes": 1
+            }
+          }
+        },
+        "peak_pss_during_rig_overlap": null
+      }
+    },
+    {
+      "sha256": "811566a25ec857f233bc1e9038e870737e92333521d20637a3f087eca845feff",
+      "bytes": 1221392,
+      "vertices": 9101,
+      "triangles": 14076,
+      "joints": 26,
+      "clips": [
+        "idle",
+        "walk",
+        "attack",
+        "hurt",
+        "death"
+      ],
+      "mesh_ms": 10883.5,
+      "inference_ms": 10524.7,
+      "load_ms": 0.0,
+      "cache": "hit",
+      "rig_ms": 4983.9,
+      "post_to_headers_s": 15.882089016000009,
+      "download_s": 0.004407287000049109,
+      "verify_write_s": 0.0022545760000411974,
+      "input_sha256": "db07070ca003b2de04d839928eedabcfed23945da60487557c4ff2ab082150e6",
+      "output": "3.glb",
+      "route": "rig",
+      "exact_reference": true,
+      "exclusive_stage_s": {
+        "image_encoder": 0.497290229,
+        "transformer": 7.906175252,
+        "detokenize": 0.000791692,
+        "triplane_upsample": 0.008327683,
+        "worker_preprocess": 0.009162133,
+        "checkpoint_load": 2.638e-06,
+        "forward_other": 0.004286490000001919,
+        "marching_grid_and_mesh": 2.1066402,
+        "mesh_export_and_checks": 0.348026234,
+        "worker_between_stages": 0.0011858319999991096,
+        "worker_ipc_boot_other": 0.0016116170000000096,
+        "rig": 4.983899999999999,
+        "upload_api_and_headers_other": 0.014689016000009936,
+        "download": 0.004407287000049109,
+        "client_verify_and_write": 0.0022545760000411974
+      },
+      "transformer_exclusive_s": {
+        "self_attention": 2.9169755599999996,
+        "cross_attention": 1.3147823389999997,
+        "feed_forward": 3.4969850460000003,
+        "normalization_residual_other": 0.17743230699999923
+      },
+      "worker_cpu_s": 59.493655201,
+      "memory": {
+        "samples": 88,
+        "incomplete_samples": 0,
+        "max_sample_read_s": 0.03225745200006713,
+        "peak_pss": {
+          "rss_kib": 3013156,
+          "pss_kib": 2981494,
+          "roles": {
+            "api": {
+              "rss_kib": 46624,
+              "pss_kib": 34194,
+              "processes": 1
+            },
+            "inference": {
+              "rss_kib": 2950960,
+              "pss_kib": 2938549,
+              "processes": 1
+            },
+            "aux": {
+              "rss_kib": 15572,
+              "pss_kib": 8751,
+              "processes": 1
+            }
+          }
+        },
+        "peak_rss": {
+          "rss_kib": 3013156,
+          "pss_kib": 2981494,
+          "roles": {
+            "api": {
+              "rss_kib": 46624,
+              "pss_kib": 34194,
+              "processes": 1
+            },
+            "inference": {
+              "rss_kib": 2950960,
+              "pss_kib": 2938549,
+              "processes": 1
+            },
+            "aux": {
+              "rss_kib": 15572,
+              "pss_kib": 8751,
+              "processes": 1
+            }
+          }
+        },
+        "peak_pss_during_rig_overlap": {
+          "rss_kib": 2887828,
+          "pss_kib": 2819276,
+          "roles": {
+            "api": {
+              "rss_kib": 46628,
+              "pss_kib": 32092,
+              "processes": 1
+            },
+            "rig": {
+              "rss_kib": 136140,
+              "pss_kib": 112731,
+              "processes": 1
+            },
+            "inference": {
+              "rss_kib": 2689488,
+              "pss_kib": 2666134,
+              "processes": 1
+            },
+            "aux": {
+              "rss_kib": 15572,
+              "pss_kib": 8319,
+              "processes": 1
+            }
+          }
+        }
+      }
+    }
+  ],
+  "affinity_count": 9,
+  "max_sample_start_gap_s": 0.18401605600001858
+}
