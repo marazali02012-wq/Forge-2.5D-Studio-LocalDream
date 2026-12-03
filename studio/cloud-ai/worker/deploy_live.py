@@ -214,7 +214,7 @@ def main():
     part("metadata", json.dumps(metadata).encode(), "application/json")
     folder = Path(__file__).resolve().parent
     code = {}
-    for name in ("forge_worker.mjs", "kernel_bundle.mjs"):
+    for name in ("forge_worker.mjs", "kernel_bundle.mjs", "animated_kernel.mjs"):
         data = (folder / name).read_bytes()
         code[name] = hashlib.sha256(data).hexdigest()
         part(name, data, "application/javascript+module", name)

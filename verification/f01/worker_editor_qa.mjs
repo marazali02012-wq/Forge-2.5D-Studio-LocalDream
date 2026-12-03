@@ -24,7 +24,7 @@ await env.JOBS.put('site:editor', fs.readFileSync(editorHtml, 'utf8'));
 const k = kaggleDouble({statusSeq: [{}, {status: 1}, {status: 2}]});
 const seen = [];
 
-const browser = await chromium.launch({args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']});
+const browser = await chromium.launch({executablePath:process.env.FORGE_QA_CHROMIUM,args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']});
 try {
   const context = await browser.newContext({viewport: {width: 412, height: 915}, deviceScaleFactor: 1,
     hasTouch: true, isMobile: true});
@@ -69,6 +69,7 @@ try {
     g.fillStyle = '#b4502a'; g.fillRect(40, 30, 80, 100);
     return c.toDataURL('image/png').split(',')[1];
   }), 'base64');
+  await page.locator('#forgeKaggleMode').selectOption('static');
   await page.locator('#forgeKaggleImage').setInputFiles({name: 'phone.png', mimeType: 'image/png', buffer: picture});
   // Wrong key first: the Worker answers 401 and the dialog shows its Turkish reason.
   await page.locator('#forgeKaggleAccess').fill('x'.repeat(40));
@@ -83,6 +84,7 @@ try {
   const TEXTURED = Buffer.concat([MODEL]);
   k.textured = TEXTURED;
   k.report.mobile.textured = {glb_sha256: crypto.createHash('sha256').update(TEXTURED).digest('hex'), glb_bytes: TEXTURED.length};
+  await page.locator('#forgeKaggleMode').selectOption('static');
   await page.locator('#forgeKaggleImage').setInputFiles({name: 'phone.png', mimeType: 'image/png', buffer: picture});
   await page.locator('#forgeKaggleAccess').fill(TOKEN);
   await page.locator('#forgeKaggleStart').click();
@@ -115,14 +117,14 @@ try {
 
 // Separate phone browser test of the account mode on the exact live hostname.
 // All requests intercepted; Supabase and Kaggle are local doubles. No real job.
-const authBrowser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const authBrowser=await chromium.launch({executablePath:process.env.FORGE_QA_CHROMIUM,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 const nativeFetch=globalThis.fetch;
 try{
   const origin='https://forge-f01-proxy.forge-8ebdafe353b8.workers.dev';
   const user='12345678-1234-1234-1234-123456789abc',jwt='aaa.bbb.ccc',refresh='test-refresh';
   const accountEnv={...env,JOBS:new KV(),FORGE_ACCOUNT_JOBS:'1',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',REQUIRE_COORDINATOR:'1'};
   await accountEnv.JOBS.put('site:editor',fs.readFileSync(editorHtml,'utf8'));
-  const data=new Map(),storage={get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [a,b] of Object.entries(k))data.set(a,b)}else data.set(k,v)},delete:async(k)=>data.delete(k)};
+  const data=new Map(),storage={getAlarm:async()=>data.get('testAlarm')??null,setAlarm:async t=>data.set('testAlarm',t),get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [a,b] of Object.entries(k))data.set(a,b)}else data.set(k,v)},delete:async(k)=>data.delete(k)};
   const accountK=kaggleDouble({statusSeq:[{},{status:1},{status:2}]});
   const fake=async(url,init)=>{
     if(new URL(url).hostname!=='josgrvtrlgkmxtnajqbh.supabase.co')return accountK.fetch(url,init);
@@ -178,6 +180,7 @@ try{
   const picture=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d');g.fillStyle='#666';g.fillRect(0,0,160,160);g.fillStyle='#b4502a';g.fillRect(40,30,80,100);return c.toDataURL('image/png').split(',')[1]}),'base64');
   const jobId=crypto.createHash('sha256').update(picture).digest('hex');
   accountK.report=goodReport(jobId);
+  await page.locator('#forgeKaggleMode').selectOption('static');
   await page.locator('#forgeKaggleImage').setInputFiles({name:'account.png',mimeType:'image/png',buffer:picture});
   await page.locator('#forgeKaggleStart').click();
   await page.waitForFunction(n=>parts[0]?.type==='aiMesh'&&parts[0].geometry.i.length===n*3,58498,{timeout:60000}).catch(async e=>{console.error('account status',await page.locator('#forgeKaggleStatus').textContent(),requests);throw e});

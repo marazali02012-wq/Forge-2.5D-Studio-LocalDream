@@ -15,6 +15,7 @@
 //   any Kaggle call, and an interrupted step is reconciled, not resubmitted.
 // - A model is served only if its hash, size, header and the session's own
 //   gate report all check out. Nothing is substituted on failure.
+import {characterScript, characterMatches, TRIPOSR_REVISION} from './animated_kernel.mjs';
 import {TEMPLATE, FILES_B64} from './kernel_bundle.mjs';
 
 const KAGGLE = 'https://api.kaggle.com/v1/';
@@ -248,11 +249,11 @@ export class Kaggle {
 
   target(slug) { return {userName: this.owner, kernelSlug: slug}; }
 
-  async status(slug) {
+  async status(slug, mode) {
     const data = await this.rpc(KERNELS, 'GetKernelSessionStatus', this.target(slug));
     const raw = 'status' in data ? data.status : 0;     // proto3 omits QUEUED (0)
     const name = typeof raw === 'number' ? STATES[raw] : String(raw).toUpperCase();
-    return {QUEUED: 'running', RUNNING: 'running', NEW_SCRIPT: 'running', COMPLETE: 'complete',
+    return {QUEUED: mode === 'animated' ? 'queued' : 'running', RUNNING: 'running', NEW_SCRIPT: mode === 'animated' ? 'queued' : 'running', COMPLETE: 'complete',
       ERROR: 'error', CANCEL_REQUESTED: 'cancelled', CANCEL_ACKNOWLEDGED: 'cancelled'}[name] || 'unreported';
   }
 
@@ -310,21 +311,21 @@ export class Kaggle {
     return rows.some(row => row && row.ref === `${this.owner}/${slug}`);
   }
 
-  async submit(slug, dataset, job) {
-    const text = `FORGE_JOB_ID=${JSON.stringify(job)}\nFORGE_IMAGE_SHA256=${JSON.stringify(job)}\n`
+  async submit(slug, dataset, job, source, mode, created) {
+    const text = mode === 'animated' ? characterScript(job, source, created) : `FORGE_JOB_ID=${JSON.stringify(job)}\nFORGE_IMAGE_SHA256=${JSON.stringify(job)}\n`
       + `import base64 as _forge_b64, json as _forge_json\n`
       + `FORGE_FILES=_forge_json.loads(_forge_b64.b64decode(${JSON.stringify(FILES_B64)}).decode())\n`
       + `FORGE_BF16=False\n` + TEMPLATE;
     await this.rpc(KERNELS, 'SaveKernel', {
       slug: `${this.owner}/${slug}`, newTitle: slug, text, language: 'python', kernelType: 'script',
       isPrivate: true, enableGpu: false, enableTpu: false, enableInternet: true,
-      sessionTimeoutSeconds: 9 * 3600, kernelExecutionType: 'SAVE_AND_RUN_ALL',
+      sessionTimeoutSeconds: mode === 'animated' ? 3600 : 9 * 3600, kernelExecutionType: 'SAVE_AND_RUN_ALL',
       datasetDataSources: [`${this.owner}/${dataset}`], kernelDataSources: [],
       competitionDataSources: [], modelDataSources: [],
     });
   }
 
-  async mobileOutput(slug, job) {
+  async mobileOutput(slug, job, source = job, mode = 'static') {
     const listing = await this.rpc(KERNELS, 'ListKernelSessionOutput', {...this.target(slug), versionLabel: 'v1', pageSize: 100});
     const files = Array.isArray(listing.files) ? listing.files : [];
     const pick = name => files.filter(f => f && [name, `forge-f01-auto/${name}`].includes(f.fileName));
@@ -343,8 +344,8 @@ export class Kaggle {
     const reportBytes = await download('report.json', 256 * 1024);
     if (!reportBytes) throw new HttpError(502, 'Rapor bulunamadı');
     const report = JSON.parse(new TextDecoder().decode(reportBytes));
-    if (!report || report.job_id !== job || report.original_sha256 !== job || report.engine !== 'TripoSG'
-        || report.actual_inference !== true || report.model_revision !== ENGINE_REVISION) {
+    if (!report || report.job_id !== job || report.original_sha256 !== source || report.engine !== (mode === 'animated' ? 'TripoSR' : 'TripoSG')
+        || report.actual_inference !== true || report.model_revision !== (mode === 'animated' ? TRIPOSR_REVISION : ENGINE_REVISION)) {
       throw new HttpError(502, 'Kaggle raporu bu işe ait değil');
     }
     if (!report.mobile) return {rejected: true, gates: null, legacy: true};   // session from a template without the mobile step
@@ -360,6 +361,15 @@ export class Kaggle {
     }
     const summary = {triangles: mobile.triangles, vertices: mobile.vertices, sha256: mobile.glb_sha256,
       profile: mobile.profile || 'mobile'};
+    if (mode === 'animated') {
+      if (!characterMatches(model, mobile)) return {rejected:true, gates:{animated_glb:false}};
+      const timings = report.timings || {};
+      if (!['wait','setup','inference','mesh','rig','validation','total_to_kernel_output'].every(key =>
+        Number.isFinite(timings[key]) && timings[key] >= 0)) return {rejected:true, gates:{timings:false}};
+      Object.assign(summary, {timings, generation_seconds:report.generation_seconds, session_seconds:report.session_seconds,
+        clips:mobile.clips, joints:mobile.joints, bytes:model.byteLength, khronos:{errors:0,warnings:0}});
+      return {model,summary};
+    }
     // Item 11: UV + baked texture, a second download. Verified like the model; a missing or bad one is
     // reported and dropped, never blocking the verified mobile model.
     let textured = null;
@@ -391,7 +401,9 @@ async function save(env, job) {
 }
 
 function publicView(job) {
-  return {id: job.id, state: job.state, message: job.message || MESSAGES[job.state] || '',
+  const mode = job.mode || 'static';
+  const message = mode === 'animated' && ({submitted:'Kaggle CPU sırası bekleniyor.', running:'TripoSR karakteri üretiyor.'})[job.state];
+  return {id: job.id, mode, state: job.state, message: job.message || message || MESSAGES[job.state] || '',
     created: job.created, updated: job.updated, model: job.state === 'ready' ? job.summary : undefined};
 }
 
@@ -405,7 +417,10 @@ async function createJob(request, env, kaggle, account=null) {
   if (length > MAX_IMAGE) throw new IntakeError('size');
   const bytes = await request.arrayBuffer();
   const kind = checkImage(bytes, (request.headers.get('content-type') || '').split(';')[0].trim());
-  const id = await sha256(bytes);
+  const mode = new URL(request.url).searchParams.get('mode') ?? 'static';
+  if (!['animated','static'].includes(mode)) throw new HttpError(400,'Üretim türü geçersiz');
+  const source = await sha256(bytes);
+  const id = mode === 'animated' ? await sha256(new TextEncoder().encode('forge:animated:v1:' + source)) : source;
   const existing = await env.JOBS.get(jobKey(id), 'json');
   requireJobOwner(existing, account);
   // Same image: same job, never a new one. Only a job that failed before any
@@ -421,13 +436,13 @@ async function createJob(request, env, kaggle, account=null) {
     throw new HttpError(409, 'Başka bir iş şu an kaydediliyor; birkaç saniye sonra yeniden deneyin');
   }
   try {
-    return await admit(request, env, kaggle, bytes, kind, id, account);
+    return await admit(env, kaggle, bytes, kind, id, source, mode, account);
   } finally {
     await release();
   }
 }
 
-async function admit(request, env, kaggle, bytes, kind, id, account=null) {
+async function admit(env, kaggle, bytes, kind, id, source, mode, account) {
   const again = await env.JOBS.get(jobKey(id), 'json');
   requireJobOwner(again, account);
   if (again && (!(again.state === 'error' && !again.submitted) || (!account && again.owner_id))) return {status: 200, body: publicView(again)};
@@ -441,7 +456,7 @@ async function admit(request, env, kaggle, bytes, kind, id, account=null) {
   if (account && (!Number.isSafeInteger(userToday) || userToday < 0 || (account.daily_limit !== null && userToday >= account.daily_limit))) throw new HttpError(429,'Hesabının günlük üretim sınırına ulaşıldı');
   if (!await kaggle.admitCpu()) throw new HttpError(503, 'Kaggle hesabında ücretli ölçekleme kapalı olduğu doğrulanamadı; iş başlatılmadı');
   const {slug, dataset} = slugs(id);
-  const job = {id, state: 'reserved', created: new Date().toISOString(), updated: new Date().toISOString(), slug, dataset, kind: kind[0], ...(account ? {owner_id:account.user_id} : {})};
+  const job = {id, state: 'reserved', created: new Date().toISOString(), updated: new Date().toISOString(), slug, dataset, kind: kind[0], ...(mode === 'animated' ? {mode,source_sha256:source} : {}), ...(account ? {owner_id:account.user_id} : {})};
   if (env.COORDINATED === true) {
     // Persist reservation + both counters in one atomic storage write before any upstream mutation.
     await env.JOBS.batch({[jobKey(id)]: JSON.stringify(job), active: JSON.stringify([...active,id]), [day]: String(today+1), ...(userDay ? {[userDay]:String(userToday+1)} : {})});
@@ -479,7 +494,7 @@ async function advance(env, kaggle, job) {
   if (job.state === 'reserved') {
     // Upload was interrupted: continue only if Kaggle already holds the dataset.
     if (await kaggle.datasetExists(job.dataset)) { job.state = 'dataset'; job.message = undefined; return save(env, job); }
-    if (env.COORDINATED === true) {
+    if (env.COORDINATED === true && Date.now() - Date.parse(job.created) < 30*60000) {
       job.message = 'Önceki yükleme belirsiz; otomatik yeniden yükleme güvenlik nedeniyle kapalı.';
       return save(env,job);
     }
@@ -505,7 +520,7 @@ async function advance(env, kaggle, job) {
         job.submitted = true;
         job.message = undefined;
         await save(env, job);
-        await kaggle.submit(job.slug, job.dataset, job.id);
+        await kaggle.submit(job.slug, job.dataset, job.id, job.source_sha256 || job.id, job.mode, job.created);
       } finally {
         await release();
       }
@@ -516,18 +531,22 @@ async function advance(env, kaggle, job) {
   if (job.state === 'submitting') {
     // An earlier submit may or may not have reached Kaggle: never submit twice blindly.
     if (await kaggle.notebookExists(job.slug)) { job.state = 'submitted'; return save(env, job); }
+    // A completed provider lookup still found no notebook after the maximum session and indexing grace.
+    // Keep submitted=true so retries cannot duplicate a session with an ambiguous submission.
+    if (Date.now() - Date.parse(job.updated) > 10*3600000 || Date.now() - Date.parse(job.created) > 12*3600000)
+      return finish(env,job,'error','Gönderimden sonra Kaggle defteri bulunamadı.');
     job.message = 'Önceki gönderim belirsiz; otomatik yeniden gönderim güvenlik nedeniyle kapalı.';
     return save(env, job);
   }
   if (job.state === 'submitted' || job.state === 'running') {
-    const status = await kaggle.status(job.slug);
+    const status = await kaggle.status(job.slug, job.mode);
     if (status === 'complete') { job.state = 'verifying'; return save(env, job); }
     if (status === 'error' || status === 'cancelled') return finish(env, job, 'error', 'Kaggle oturumu hata verdi veya iptal edildi.');
     if (status === 'running' && job.state !== 'running') { job.state = 'running'; return save(env, job); }
     return job;
   }
   if (job.state === 'verifying') {
-    const result = await kaggle.mobileOutput(job.slug, job.id);
+    const result = await kaggle.mobileOutput(job.slug, job.id, job.source_sha256 || job.id, job.mode);
     if (result.rejected) {
       job.gates = result.gates;
       return finish(env, job, 'rejected', result.legacy ? 'Bu oturum mobil model üretmeyen eski şablonla çalıştı; model teslim edilmedi.' : MESSAGES.rejected);
@@ -559,7 +578,8 @@ async function health(env, kaggle) {
 // statuses are ready, error, cancelled, timed_out. A refused (rejected) session is an error.
 function editorView(job) {
   const view = publicView(job);
-  const out = {id: view.id, status: job.state === 'rejected' ? 'error' : job.state, message: view.message};
+  const out = {id: view.id, ...(view.mode === 'animated' ? {mode:view.mode} : {}), status: job.state === 'rejected' ? 'error' : job.state, message: view.message};
+  if (view.model?.timings) out.timings = view.model.timings;
   if (job.state === 'ready' && job.summary?.textured) out.textured = true;     // item 11: second download
   return out;
 }
@@ -685,6 +705,7 @@ async function accountSession(request,env,fetcher,headers){
     // Never forward client Authorization or Cookie. Preserve only the input type
     // and size; the destination is fixed, not supplied by the browser.
     const target=new URL('/v1/kaggle-jobs'+(jobMatch[1]?'/'+jobMatch[1]+(jobMatch[2]||''):''),url.origin);
+    if (request.method === 'POST' && url.searchParams.has('mode')) target.searchParams.set('mode',url.searchParams.get('mode'));
     const forwarded=new Request(target,request);
     forwarded.headers.delete('Cookie');
     forwarded.headers.set('Authorization','Bearer '+access);
@@ -848,25 +869,61 @@ export class ForgeCoordinator {
     this.env=env;
     this.tail=Promise.resolve();
   }
-  async fetch(request) {
-    // Promise queue prevents await/fetch interleaving without blockConcurrencyWhile's
-    // 30-second limit. Persistent reservations survive object eviction/crashes.
-    const task=this.tail.then(async()=>{
-      const storage=this.state.storage, kv=this.env.JOBS;
-      const metadata=key=>key==='active'||key.startsWith('day:')||key.startsWith('job:');
-      const store={
-        get:async(key,type)=>{
-          if (!metadata(key)) return kv.get(key,type);
-          const value=await storage.get(key);
-          return value===undefined?null:(type==='json'?JSON.parse(value):value);
-        },
-        put:async(key,value)=>metadata(key)?storage.put(key,value):kv.put(key,value),
-        delete:async(key)=>metadata(key)?storage.delete(key):kv.delete(key),
-        batch:async(values)=>storage.put(values),
-      };
-      return worker.fetch(request,{...this.env,...stricterLimits(this.env,request.headers.get(FRONT_LIMITS)),JOBS:store,COORDINATED:true},this.state);
+  serial(fn) {
+    const task = this.tail.then(fn);
+    this.tail = task.catch(() => {});
+    return task;
+  }
+
+  services(header) {
+    const storage = this.state.storage, kv = this.env.JOBS;
+    const metadata = key => key === 'active' || key.startsWith('day:') || key.startsWith('job:');
+    const store = {
+      get: async (key, type) => {
+        if (!metadata(key)) return kv.get(key,type);
+        const value = await storage.get(key);
+        return value === undefined ? null : (type === 'json' ? JSON.parse(value) : value);
+      },
+      put: (key,value) => metadata(key) ? storage.put(key,value) : kv.put(key,value),
+      delete: key => metadata(key) ? storage.delete(key) : kv.delete(key),
+      batch: values => storage.put(values),
+    };
+    return {...this.env,...stricterLimits(this.env,header),JOBS:store,COORDINATED:true};
+  }
+
+  async schedule(env) {
+    const active = await env.JOBS.get('active','json');
+    if (active?.length && await this.state.storage.getAlarm() === null)
+      await this.state.storage.setAlarm(Date.now()+90000);
+  }
+
+  fetch(request) {
+    return this.serial(async () => {
+      const header = request.headers.get(FRONT_LIMITS);
+      const env = this.services(header);
+      const response = await worker.fetch(request,env,this.state);
+      // The authenticated front overwrites this header. Remember its restrictions after eviction.
+      if (header && response.status !== 401 && response.status !== 403) {
+        const storage = this.state.storage;
+        if (await storage.get('scheduler:limits') !== header) await storage.put('scheduler:limits',header);
+        await this.schedule(env);
+      }
+      return response;
     });
-    this.tail=task.then(()=>undefined,()=>undefined);
-    return await task;
+  }
+
+  alarm() {
+    return this.serial(async () => {
+      const env = this.services(await this.state.storage.get('scheduler:limits'));
+      const kaggle = new Kaggle(env,globalThis.fetch);
+      try {
+        for (const id of (await env.JOBS.get('active','json')) || []) {
+          const job = await env.JOBS.get(jobKey(id),'json');
+          if (job) await advance(env,kaggle,job);
+        }
+      } finally {
+        await this.schedule(env);
+      }
+    });
   }
 }

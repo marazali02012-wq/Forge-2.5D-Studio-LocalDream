@@ -41,7 +41,11 @@ window.addEventListener('focus',()=>{if(kaggleDialog.open)updateForgeAccount()})
 function openKaggleModel() {
   if (!pendingKaggleModel) return;
   kaggleDialog.close();
-  if (showForgeAI(pendingKaggleModel)) {
+  if (pendingKaggleModel instanceof Blob) {
+    openAnimated(pendingKaggleModel);
+    pendingKaggleModel = null;
+    kaggleOpenModel.hidden = true;
+  } else if (showForgeAI(pendingKaggleModel)) {
     pendingKaggleModel = null;
     kaggleOpenModel.hidden = true;
   }
@@ -52,6 +56,8 @@ $('forgeKaggleOpen').onclick = () => {
   // Served by the Forge Worker itself (https): the API is on the same origin.
   const server = $('forgeKaggleServer');
   if (!server.value && location.protocol === 'https:') server.value = location.origin + '/';
+  if (!forgeAccountHost() && !server.dataset.modeChosen) $('forgeKaggleMode').value = 'static';
+  $('forgeKaggleMode').onchange = () => { server.dataset.modeChosen = '1'; };
   kaggleDialog.showModal();
   updateForgeAccount();
 };
@@ -130,7 +136,8 @@ kaggleStart.onclick = async () => {
 
   try {
     const jobsPath = '/v1/kaggle-jobs';
-    let job = await request(jobsPath, {
+    const animated = $('forgeKaggleMode').value === 'animated';
+    let job = await request(jobsPath + (animated ? '?mode=animated' : ''), {
       method: 'POST', headers: {'Content-Type': image.type}, body: image,
     });
     if (!/^[0-9a-f]{64}$/.test(job.id)) throw Error('İş kimliği geçersiz.');
@@ -142,8 +149,9 @@ kaggleStart.onclick = async () => {
       const minutes = Math.floor((Date.now() - started) / 60000);
       kaggleStatus.textContent = job.message + (minutes ? ' · ' + minutes + ' dk' : '');
       if (job.status === 'ready') {
-        // TripoSG follows the standard GLB import orientation.
-        pendingKaggleModel = parseForgeAiGLB(await request(jobPath + '/model'));
+        if (animated && job.mode !== 'animated') throw Error('Bu sunucu animasyonlu karakter teslim etmedi.');
+        const bytes = await request(jobPath + '/model');
+        pendingKaggleModel = animated ? new Blob([bytes], {type:'model/gltf-binary'}) : parseForgeAiGLB(bytes);
         kaggleOpenModel.hidden = false;
         kaggleStatus.textContent = 'GLB hazır. Editörde açabilirsin.';
         if (job.textured) {

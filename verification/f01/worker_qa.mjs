@@ -433,7 +433,7 @@ await test('singleton coordinator serializes distinct regions and retains reserv
   const env={...environment(),MAX_ACTIVE:'1',MAX_NEW_PER_DAY:'1',REQUIRE_COORDINATOR:'1'};
   const data=new Map();
   let batches=0;
-  const storage={get:async(k)=>data.get(k),put:async(k,v)=>{
+  const storage={getAlarm:async()=>data.get('testAlarm')??null,setAlarm:async t=>data.set('testAlarm',t),get:async(k)=>data.get(k),put:async(k,v)=>{
     if(typeof k==='object'){batches++;for(const [a,b] of Object.entries(k))data.set(a,b);}
     else data.set(k,v);
   },delete:async(k)=>data.delete(k)};
@@ -461,8 +461,13 @@ await test('singleton coordinator serializes distinct regions and retains reserv
     assert.equal(view.atomic_coordinator,true);
     assert.equal(view.limits.active,1);
     assert.equal(view.limits.today,1);
-    const replies=await Promise.all(Array.from({length:5},()=>call(env,k,'GET','/v1/jobs/'+job.id)));
-    assert.deepEqual(replies.map(x=>x.status),[200,200,200,200,200]);
+    // The browser has closed. Only alarm callbacks advance the real coordinator.
+    for (let n=0;n<5;n++) {
+      assert.ok(data.get('testAlarm'));
+      data.delete('testAlarm');
+      await object.alarm();
+    }
+    assert.equal(data.get('testAlarm'),undefined);
     assert.equal(k.calls.filter(x=>x==='SaveKernel').length,1);
     const terminal=await(await call(env,k,'GET','/v1/jobs/'+job.id)).json();
     assert.equal(terminal.state,'ready');
@@ -473,7 +478,7 @@ await test('a coordinator still running the previous deployment never admits mor
   // Run 46334920356: after a limit-0 deploy the singleton object kept its old environment (limit 1) for
   // minutes. The front Worker now carries its own limits; the object applies the stricter of the two.
   const data=new Map();
-  const storage={get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [a,b] of Object.entries(k))data.set(a,b);}else data.set(k,v);},delete:async(k)=>data.delete(k)};
+  const storage={getAlarm:async()=>data.get('testAlarm')??null,setAlarm:async t=>data.set('testAlarm',t),get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [a,b] of Object.entries(k))data.set(a,b);}else data.set(k,v);},delete:async(k)=>data.delete(k)};
   const k=kaggleDouble();
   const original=globalThis.fetch;
   globalThis.fetch=k.fetch;
@@ -535,7 +540,7 @@ await test('Supabase account check: read only, identity verified, no shared-key 
 await test('Account ownership and quota: atomic coordinator, no cross-user or legacy model access', async()=>{
   const A='12345678-1234-1234-1234-123456789abc',B='22345678-1234-1234-1234-123456789abc';
   const a='aaa.bbb.ccc',b='ddd.eee.fff',blocked='ggg.hhh.iii';
-  const data=new Map(), storage={get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [x,y] of Object.entries(k))data.set(x,y);}else data.set(k,v);},delete:async(k)=>data.delete(k)};
+  const data=new Map(), storage={getAlarm:async()=>data.get('testAlarm')??null,setAlarm:async t=>data.set('testAlarm',t),get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [x,y] of Object.entries(k))data.set(x,y);}else data.set(k,v);},delete:async(k)=>data.delete(k)};
   const k=kaggleDouble(), original=globalThis.fetch;
   const env={...environment(),MAX_ACTIVE:'1',MAX_NEW_PER_DAY:'10',REQUIRE_COORDINATOR:'1',FORGE_ACCOUNT_JOBS:'1',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture'};
   const upstream=async(url,init)=>{
@@ -649,7 +654,7 @@ await test('Account preview: HttpOnly session, refresh, logout, CSRF and no gene
 
 await test('cookie bridge: authenticated generation, missing cookie and cross origin fail closed',async()=>{
   const id='12345678-1234-1234-1234-123456789abc',jwt='aaa.bbb.ccc',k=kaggleDouble();
-  const data=new Map(),storage={get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [x,y] of Object.entries(k))data.set(x,y);}else data.set(k,v)},delete:async(k)=>data.delete(k)};
+  const data=new Map(),storage={getAlarm:async()=>data.get('testAlarm')??null,setAlarm:async t=>data.set('testAlarm',t),get:async(k)=>data.get(k),put:async(k,v)=>{if(typeof k==='object'){for(const [x,y] of Object.entries(k))data.set(x,y);}else data.set(k,v)},delete:async(k)=>data.delete(k)};
   const env={...environment(),FORGE_ACCOUNT_JOBS:'1',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',REQUIRE_COORDINATOR:'1'};
   const original=globalThis.fetch;
   globalThis.fetch=async(url,init)=>{
@@ -674,4 +679,30 @@ await test('cookie bridge: authenticated generation, missing cookie and cross or
     assert.equal((await req('GET','/v1/session/jobs/'+job.id+'/model',{'Sec-Fetch-Site':'cross-site'})).status,403);
     assert.equal(k.uploads,1);
   }finally{globalThis.fetch=original}
+});
+
+await test('animated CPU submission uses a separate id and refuses a static GLB with a forged character report',async()=>{
+  const env=environment(), k=kaggleDouble({statusSeq:[{status:2}]});
+  const source=sha(PNG), id=sha('forge:animated:v1:'+source), url='/v1/kaggle-jobs';
+  assert.equal((await call(env,k,'POST',url+'?mode=bogus',{body:PNG})).status,400);
+  const initial=await (await call(env,k,'POST',url+'?mode=animated',{body:PNG})).json();
+  assert.equal(initial.id,id);
+  assert.equal(initial.mode,'animated');
+  assert.notEqual(id,source);
+  const old=await (await call(env,k,'POST',url,{body:PNG})).json();
+  assert.equal(old.id,source);
+  assert.equal((await (await call(env,k,'GET',url+'/'+id)).json()).status,'submitted');
+  const session=[...k.kernels.values()][0];
+  assert.equal(session.enableGpu,false);
+  assert.equal(session.enableTpu,false);
+  assert.equal(session.isPrivate,true);
+  assert.equal(session.sessionTimeoutSeconds,3600);
+  assert.match(session.text,/kaggle_character[.]py/);
+  assert.ok(session.text.includes(id) && session.text.includes(source));
+  execFileSync('python3',['-c',"import sys;compile(sys.stdin.read(),'kernel','exec')"],{input:session.text});
+  k.report={...goodReport(id),original_sha256:source,engine:'TripoSR',model_revision:'5b521936b01fbe1890f6f9baed0254ab6351c04a'};
+  Object.assign(k.report.mobile,{profile:'animated',joints:26,clips:['attack','death','hurt','idle','walk'],khronos:{errors:0,warnings:0}});
+  await call(env,k,'GET',url+'/'+id);
+  assert.equal((await (await call(env,k,'GET',url+'/'+id)).json()).status,'error');
+  assert.equal((await call(env,k,'GET',url+'/'+id+'/model')).status,409);
 });
