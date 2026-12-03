@@ -1,0 +1,53 @@
+{
+  "jobs": [
+    {
+      "model": "teapot",
+      "file": "01.glb",
+      "id": "90a4e0d93e7177106e62618fd9106d3b",
+      "device": "cpu",
+      "real": true,
+      "sha256": "51554d5e90c677b3e1494443970bca57fbc0e75ab0b736051e4da4140c214669",
+      "bytes": 606584
+    },
+    {
+      "model": "turtle",
+      "file": "02.glb",
+      "id": "968aec7e33fc368b0dade8eeb4951ac9",
+      "device": "cpu",
+      "real": true,
+      "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+      "bytes": 326964
+    },
+    {
+      "model": "cat",
+      "file": "03.glb",
+      "id": "fff5d40eef19d2f636e3a9c6886a1da9",
+      "device": "cpu",
+      "real": true,
+      "sha256": "9d7b53d0f405b988fecaf909aa0be6f32b481325fd44c0cab22b1d88a833cd85",
+      "bytes": 706676
+    },
+    {
+      "model": "pitcher",
+      "file": "04.glb",
+      "id": "aa8d83521313a71cc6c536024472f84a",
+      "device": "cpu",
+      "real": true,
+      "sha256": "4402ba2117f422b7e45b247b61e6b16a94ac502357f773da1517e5ef25775bad",
+      "bytes": 914256
+    }
+  ],
+  "submissions_seconds": 0.09373319599990282,
+  "cpu_threads": 4,
+  "production_window_seconds": 99.25556421279907,
+  "observed_serial": true,
+  "per_job_seconds": [
+    28.747,
+    22.102,
+    25.458,
+    22.919
+  ],
+  "sampled_tree_pss_kib_max": 12829,
+  "sample_every_seconds": 0.25,
+  "samples": 396
+}

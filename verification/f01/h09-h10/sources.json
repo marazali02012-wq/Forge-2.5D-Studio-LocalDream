@@ -1,0 +1,50 @@
+[
+  {
+    "group": "hayvan",
+    "slot": 4,
+    "keyword": "cat",
+    "id": 191965,
+    "title": "Cat",
+    "kind": "Figure",
+    "license": "CC0",
+    "credit": "Rogers Fund, 1912",
+    "link": "https://www.metmuseum.org/art/collection/search/191965",
+    "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP-17550-003.jpg",
+    "sha256": "4e677e15658695bece4c086304fdb6c0f1f4c2978564542792cd9c3f77bd35c8",
+    "size": [
+      500,
+      625
+    ],
+    "photo": "hayvan-04-191965.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Dik kulaklar ve oturan gövde",
+      "Öndeki ayrı ayak çizgileri"
+    ],
+    "quality_result": null
+  },
+  {
+    "group": "ev_esyasi",
+    "slot": 4,
+    "keyword": "pitcher",
+    "id": 14494,
+    "title": "Pitcher",
+    "kind": "Pitcher",
+    "license": "CC0",
+    "credit": "Gift of Maude B. Feld and Samuel B. Feld, 1992",
+    "link": "https://www.metmuseum.org/art/collection/search/14494",
+    "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DT159.jpg",
+    "sha256": "7a5404a91a350fe5025653039d74d34fcd6a07fb20502e3070c9dab99391f0e9",
+    "size": [
+      496,
+      625
+    ],
+    "photo": "ev_esyasi-04-14494.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Kavisli kulp ve boşluğu",
+      "Ağız beşiği ve desenli gövde"
+    ],
+    "quality_result": null
+  }
+]
