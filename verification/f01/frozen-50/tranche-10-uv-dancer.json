@@ -1,0 +1,13 @@
+{
+  "texture_size": 1024,
+  "texels_covered": 630561,
+  "texels_from_photo": 85289,
+  "uv_vertices": 19083,
+  "charts_faces": 23792,
+  "seconds": 6.9,
+  "bytes": 1336528,
+  "vertices": 19083,
+  "triangles": 23792,
+  "stock_preprocessing_pixel_exact": true,
+  "positions_per_face_corner_set_exact": true
+}

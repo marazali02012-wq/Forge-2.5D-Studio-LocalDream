@@ -1,0 +1,66 @@
+[
+  {
+    "file": "dancer-21-uv.glb",
+    "input": {
+      "sha": "a6a2a8301de726b3ca388b7042ffcb6a848630c1fe0e5dd455f5f77483527aa8",
+      "bytes": 1336528,
+      "vertexCount": 19083,
+      "triangleCount": 23792,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "_FORGE_COLOR",
+        "TEXCOORD_0"
+      ],
+      "textures": 1,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": false,
+      "valid": false,
+      "triangles": 0
+    },
+    "dialogs": [
+      [
+        "alert",
+        "Dokulu veya şeffaf malzeme desteklenmiyor (dokulu GLB yalnız köşe rengiyle birlikte açılır)"
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0
+  },
+  {
+    "file": "lion-22-uv.glb",
+    "input": {
+      "sha": "2b6845eb7eb306afe77c1d8d131862fe75378b037c93f841df65485ca11f9fb8",
+      "bytes": 1568644,
+      "vertexCount": 23459,
+      "triangleCount": 29704,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "_FORGE_COLOR",
+        "TEXCOORD_0"
+      ],
+      "textures": 1,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": false,
+      "valid": false,
+      "triangles": 0
+    },
+    "dialogs": [
+      [
+        "alert",
+        "Dokulu veya şeffaf malzeme desteklenmiyor (dokulu GLB yalnız köşe rengiyle birlikte açılır)"
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0
+  }
+]

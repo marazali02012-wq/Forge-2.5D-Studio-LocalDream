@@ -398,3 +398,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-03: **19 tarihî kilit kabul, 20 avize ret; stok 3/20, 30 denenmedi.** [Beş açı, motor öncesi kare ve editör](../verification/f01/frozen-50/RESULTS-008.md). Avize maskesi büyük tavan dilimini tuttu; 3B'ye taşındı. 2/2 gerçek editör, 4 GLB Khronos 0/0. F01 açık; sırada 21–22, canlı ve varsayılan değişmedi.
 
 - 2026-12-03: **21 dansçı ve 22 aslan görsel ret; stok 3/22, 28 denenmedi.** [Beş açı ve editör](../verification/f01/frozen-50/RESULTS-009.md). Çiçekli etek ve yele/yüz kabartması stok GLB’de kayıp, editöre aktarılmadan önce görülüyor. 2/2 editör ve 4 GLB Khronos 0/0. Sırada 23–24; F01 açık, varsayılan/canlı değişmedi.
+
+- 2026-12-03: **23 vazo ve 24 menteşe görsel ret; stok 3/24, 26 denenmedi.** [Beş açı ve UV gidiş-dönüş tanısı](../verification/f01/frozen-50/RESULTS-010.md). 2/2 stok editör, 4 Khronos 0/0. Değişmeyen gerçek dansçı/aslan meshlerinde UV birkaç tonu geri getirdi ama kabartmayı kurtarmadı. İki dokulu GLB editörde reddedildi; tanı takma adıyla 2/2 açıldı fakat 2/2 dışa aktarım dokuyu attı. Varsayılan değişmedi; F01 açık.

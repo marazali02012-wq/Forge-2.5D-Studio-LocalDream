@@ -1,0 +1,98 @@
+[
+  {
+    "file": "dancer-21-uv-alias-probe.glb",
+    "input": {
+      "sha": "f7cc22854c0e67d32c8d3cbd1728f2cc72c9f1c69c4dbc83bca23dc0869880b1",
+      "bytes": 1336540,
+      "vertexCount": 19083,
+      "triangleCount": 23792,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "_FORGE_COLOR",
+        "TEXCOORD_0",
+        "COLOR_0"
+      ],
+      "textures": 1,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 23792
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "682cc0d3860bb66e2800c8a25b58880af4593a3b01f24e0b4f14ffe41cb8a615",
+      "bytes": 571660,
+      "vertexCount": 11884,
+      "triangleCount": 23792,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "lion-22-uv-alias-probe.glb",
+    "input": {
+      "sha": "d5794aa9df049aaf3ce9df22dcd7e01f26a4b3386ae02d7c995d24cf50323a6a",
+      "bytes": 1568656,
+      "vertexCount": 23459,
+      "triangleCount": 29704,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "_FORGE_COLOR",
+        "TEXCOORD_0",
+        "COLOR_0"
+      ],
+      "textures": 1,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 29704
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "55666870f0b598c28df06f3fb77b35ed52458684d34f551a40f056b1064f7007",
+      "bytes": 714156,
+      "vertexCount": 14856,
+      "triangleCount": 29704,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]
