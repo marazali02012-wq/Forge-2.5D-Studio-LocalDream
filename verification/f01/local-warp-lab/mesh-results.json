@@ -1,0 +1,52 @@
+{
+  "flamingo": {
+    "stock": {
+      "vertices": 5386,
+      "tris": 10728,
+      "components": 13,
+      "bytes": 280836,
+      "main_bottom": -0.36784058809280396,
+      "closed": true,
+      "sha256": "761a6f94fde183294807fe0ed2e1f304ae0c1ff99edaea7d25744682d3cb11cc"
+    },
+    "local": {
+      "vertices": 5434,
+      "tris": 10836,
+      "components": 11,
+      "bytes": 283476,
+      "main_bottom": -0.4187205731868744,
+      "closed": true,
+      "sha256": "24d36c501e0709935258d70070d4b9f6891f2b781a526dade6346ae110a307a7"
+    },
+    "node_offset": 0.0068503934890031815,
+    "edge_max": 0.17929886281490326,
+    "protected_triangles_before": 7954,
+    "protected_triangles_after": 7954,
+    "protected_triangle_sets_match_1e6": true
+  },
+  "iso_house": {
+    "stock": {
+      "vertices": 12168,
+      "tris": 24364,
+      "components": 4,
+      "bytes": 634368,
+      "main_bottom": -0.33531153202056885,
+      "closed": true,
+      "sha256": "b5b46b919e6a2f1ae6fedf1162389a51d4f14c2e56ac9c5d2c9e2d4013529e57"
+    },
+    "local": {
+      "vertices": 12301,
+      "tris": 24626,
+      "components": 3,
+      "bytes": 641236,
+      "main_bottom": -0.341202050447464,
+      "closed": true,
+      "sha256": "0d219eb2b47b1214e2c4d9e3ebcc123b08c542362a3da89fbbd0023861fbf63a"
+    },
+    "node_offset": 0.0068503934890031815,
+    "edge_max": 0.28299880027770996,
+    "protected_triangles_before": 14740,
+    "protected_triangles_after": 14740,
+    "protected_triangle_sets_match_1e6": true
+  }
+}

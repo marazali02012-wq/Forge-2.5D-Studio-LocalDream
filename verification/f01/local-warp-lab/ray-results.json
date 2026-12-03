@@ -1,0 +1,98 @@
+[
+  {
+    "subject": "flamingo",
+    "view": 0,
+    "lower_reference_pixels": 310,
+    "stock_iou_and_lower_hit": [
+      0.9026866,
+      278
+    ],
+    "local_iou_and_lower_hit": [
+      0.9059524,
+      290
+    ],
+    "lower_new_hits": 29,
+    "lower_lost_hits": 17,
+    "upper_projection_xor_pixels": 0
+  },
+  {
+    "subject": "flamingo",
+    "view": 90,
+    "lower_reference_pixels": 232,
+    "stock_iou_and_lower_hit": [
+      0.8934198,
+      215
+    ],
+    "local_iou_and_lower_hit": [
+      0.9029575,
+      225
+    ],
+    "lower_new_hits": 16,
+    "lower_lost_hits": 6,
+    "upper_projection_xor_pixels": 0
+  },
+  {
+    "subject": "flamingo",
+    "view": 180,
+    "lower_reference_pixels": 265,
+    "stock_iou_and_lower_hit": [
+      0.8994878,
+      235
+    ],
+    "local_iou_and_lower_hit": [
+      0.9043977,
+      244
+    ],
+    "lower_new_hits": 24,
+    "lower_lost_hits": 15,
+    "upper_projection_xor_pixels": 3
+  },
+  {
+    "subject": "iso_house",
+    "view": 0,
+    "lower_reference_pixels": 1643,
+    "stock_iou_and_lower_hit": [
+      0.9701201,
+      1639
+    ],
+    "local_iou_and_lower_hit": [
+      0.966314,
+      1640
+    ],
+    "lower_new_hits": 1,
+    "lower_lost_hits": 0,
+    "upper_projection_xor_pixels": 0
+  },
+  {
+    "subject": "iso_house",
+    "view": 90,
+    "lower_reference_pixels": 520,
+    "stock_iou_and_lower_hit": [
+      0.9617729,
+      517
+    ],
+    "local_iou_and_lower_hit": [
+      0.9612188,
+      516
+    ],
+    "lower_new_hits": 0,
+    "lower_lost_hits": 1,
+    "upper_projection_xor_pixels": 0
+  },
+  {
+    "subject": "iso_house",
+    "view": 180,
+    "lower_reference_pixels": 1751,
+    "stock_iou_and_lower_hit": [
+      0.9702504,
+      1745
+    ],
+    "local_iou_and_lower_hit": [
+      0.9642753,
+      1743
+    ],
+    "lower_new_hits": 0,
+    "lower_lost_hits": 2,
+    "upper_projection_xor_pixels": 0
+  }
+]
