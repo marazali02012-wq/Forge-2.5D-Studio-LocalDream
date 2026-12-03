@@ -270,3 +270,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 - 2026-12-03: **H03/H08 fiziksel CUDA kabul aracı hazır, gerçek donanım açık.** [Test ve sınırlar](../verification/f01/h08/gpu-acceptance/README.md). Bulut CPU-only PyTorch ortamı gerçek kod 1 ve GLB yok ile reddedildi; 49 Python testi. Araç zorunlu CUDA gerçek üretim ile ayrı yazılım görünürlüğü sonrası CPU'yu ayırır, fiziksel kesintiyi ve Khronos/görsel kabulü otomatik geçmiş saymaz.
 
 - 2026-12-03: **F01 üretilmiş özgün koltuk yeni test örneği.** [Görsel denetim ve sonuç](../verification/f01/generated-assets/reading-chair/README.md). Yerel CPU gerçek GLB, 31.312 üçgen, Khronos 0/0; siluet ve ayaklar okunur, kumaş ve kol yüzeyleri taslak seviyesinde. Dondurulmuş 50 kabul skoruna eklenmedi; oyun dosyaları değişmedi.
+
+- 2026-12-04: **H08 gerçek Tesla T4 üretimi ve GPU görünürlüğü kapalıyken gerçek CPU üretimi doğrulandı.** [Kanıt ve sınırlar](../verification/f01/h08/remote-t4/README.md). Her iki GLB Khronos 0 hata/0 uyarı; beş açı incelendi. Fiziksel kesinti ve kalıcı GPU kurulumu doğrulanmadı. Üretim kodu değişmedi.

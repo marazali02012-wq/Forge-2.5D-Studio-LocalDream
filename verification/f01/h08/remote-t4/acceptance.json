@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "full_acceptance": false,
+  "scope": "cuda_and_software_visibility",
+  "gpu_model_generation": true,
+  "cpu_after_software_hide": true,
+  "physical_disconnect_tested": false,
+  "khronos_tested": false,
+  "cuda": {
+    "device": "cuda:1",
+    "vertices": 9850,
+    "faces": 19700,
+    "bytes": 513464,
+    "sha256": "56257133a75d0d0199b380c8d7b11bc05f7d299cf9b78b406227277d5cb99b2e"
+  },
+  "cpu_hidden": {
+    "device": "cpu",
+    "vertices": 9850,
+    "faces": 19700,
+    "bytes": 513464,
+    "sha256": "062adf261b455d12672682472413bd1b1759cdb9565b7e36f6a69c775904240a"
+  }
+}
