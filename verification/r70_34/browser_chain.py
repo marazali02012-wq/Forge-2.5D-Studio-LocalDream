@@ -39,6 +39,7 @@ with sync_playwright() as pw:
     page.select_option('#rigClip',clip)
     page.wait_for_function("(name)=>{let v=document.getElementById('animatedModel');return v.animationName===name&&v.currentTime>0.03}",arg=clip,timeout=6000)
     view.evaluate('e=>{e.pause();e.currentTime=e.duration/2}')
+    page.evaluate('()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))')
     page.screenshot(path=str(out/f'{src.stem}_clip_{clip}.jpg'),type='jpeg',quality=80)
    view.evaluate('e=>{e.pause();e.currentTime=0}')
    page.select_option('#rigClip','idle')

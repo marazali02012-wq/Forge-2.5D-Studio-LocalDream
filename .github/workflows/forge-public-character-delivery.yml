@@ -26,7 +26,7 @@ jobs:
       - name: Check out the deployed delivery code
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 009efaaf160cd5b84299e7bf471f4806fcf1e02d
+          ref: 344c4cbcd8fa27a2f45adc997d7ddee6a535a260
           path: deployed
           persist-credentials: false
       - name: Prepare only the project-owned archer and the viewers
@@ -79,4 +79,5 @@ jobs:
             public-archer/khronos.json
             public-archer/blender.json
             public-archer/view-*.png
+            public-archer/clip-*.png
           retention-days: 14

@@ -7,12 +7,17 @@ function openAnimated(blob) {
   if (rigUrl) URL.revokeObjectURL(rigUrl);
   rigUrl = URL.createObjectURL(blob);
   rigClip.replaceChildren();
+  rigClip.disabled=true;
+  document.getElementById('rigStatus').textContent='3D önizleme yükleniyor…';
   rigView.src = rigUrl;
   document.getElementById('saveRig').href = rigUrl;
   rigDialog.showModal();
 }
 rigView.addEventListener('load', () => {
-  for (const name of rigView.availableAnimations) rigClip.add(new Option(name,name));
+  if (!rigUrl || rigView.getAttribute('src')!==rigUrl) return;
+  rigClip.replaceChildren(...rigView.availableAnimations.map(name=>new Option(name,name)));
+  rigClip.disabled=!rigClip.length;
+  document.getElementById('rigStatus').textContent=rigClip.length?'':'Bu GLB animasyon içermiyor.';
   if (rigClip.length) { rigView.animationName = rigClip.value; rigView.play(); }
 });
 rigView.addEventListener('error', () => { document.getElementById('rigStatus').textContent='GLB görüntülenemedi'; });
