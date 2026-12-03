@@ -1,0 +1,99 @@
+{
+  "regions_xyxy_exclusive": [
+    [
+      72,
+      464,
+      88,
+      507
+    ],
+    [
+      274,
+      487,
+      296,
+      507
+    ]
+  ],
+  "alpha_nonzero_changed_by_region": [
+    512,
+    373
+  ],
+  "alpha_ge8_before": 55718,
+  "alpha_ge8_after": 55232,
+  "original_bbox": [
+    66,
+    108,
+    408,
+    506
+  ],
+  "edited_bbox": [
+    66,
+    108,
+    408,
+    499
+  ],
+  "runs": [
+    {
+      "sha256": "bc9a824fd802608dda6c7906097aa9d18d4d39941a6eb4fb35b8156491d3172b",
+      "bytes": 394988,
+      "vertices": 7572,
+      "triangles": 15140,
+      "joints": 0,
+      "clips": [],
+      "mesh_ms": 19360.1,
+      "inference_ms": 10103.8,
+      "load_ms": 6645.5,
+      "cache": "miss",
+      "post_to_headers_s": 19.395422423000127,
+      "download_s": 0.0004924929999106098,
+      "verify_write_s": 0.001404665999871213,
+      "input_sha256": "14b07c097a3d7add1007d2c4da8a496483209f61240a8f5f086093e0cae50470",
+      "output": "horse.glb",
+      "route": "static",
+      "label": "stock",
+      "pinned_crop": false,
+      "sha_matches_archive": true
+    },
+    {
+      "sha256": "5d9b5f0c9eb78ef70af520bc804e6ff228a85d95da7a960b37f151262cea9f2f",
+      "bytes": 332896,
+      "vertices": 6378,
+      "triangles": 12752,
+      "joints": 0,
+      "clips": [],
+      "mesh_ms": 20766.7,
+      "inference_ms": 11648.7,
+      "load_ms": 6990.5,
+      "cache": "miss",
+      "post_to_headers_s": 20.806104328999936,
+      "download_s": 0.0020277879998502613,
+      "verify_write_s": 0.0021634550003000186,
+      "input_sha256": "f68a4aa260d429f5201be310c966db1e54a9a657b190d5efcc908cfa029c5512",
+      "output": "horse.glb",
+      "route": "static",
+      "label": "clean-natural",
+      "pinned_crop": false,
+      "sha_matches_archive": false
+    },
+    {
+      "sha256": "84cbdd9a1df9ae6c87e6fda9a00b86f989b047f4ff8f1eacfa21f96bbb3e65b9",
+      "bytes": 370860,
+      "vertices": 7108,
+      "triangles": 14212,
+      "joints": 0,
+      "clips": [],
+      "mesh_ms": 21658.3,
+      "inference_ms": 12861.0,
+      "load_ms": 6724.9,
+      "cache": "miss",
+      "post_to_headers_s": 21.704658268999992,
+      "download_s": 0.00353272799975457,
+      "verify_write_s": 0.002795231000163767,
+      "input_sha256": "f68a4aa260d429f5201be310c966db1e54a9a657b190d5efcc908cfa029c5512",
+      "output": "horse.glb",
+      "route": "static",
+      "label": "clean-fixed",
+      "pinned_crop": true,
+      "sha_matches_archive": false
+    }
+  ]
+}

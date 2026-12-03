@@ -1,0 +1,19 @@
+[
+  {
+    "name": "horse",
+    "triangles": 15140,
+    "original_khronos": [
+      0,
+      0
+    ],
+    "export_khronos": [
+      0,
+      0
+    ],
+    "static": true,
+    "export_vertex_color": true,
+    "js_errors": 0,
+    "network": 0,
+    "export_bytes_equal": false
+  }
+]
