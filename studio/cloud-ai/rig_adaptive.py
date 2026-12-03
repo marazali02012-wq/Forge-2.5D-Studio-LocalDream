@@ -4,7 +4,7 @@ from scipy.spatial.transform import Rotation
 from scipy.sparse import coo_matrix,diags
 NAMES=['root','hips','spine','chest','neck','head','shoulder.L','upperarm.L','forearm.L','hand.L','shoulder.R','upperarm.R','forearm.R','hand.R','thigh.L','shin.L','foot.L','toe.L','thigh.R','shin.R','foot.R','toe.R','weapon','cape.1','cape.2','shield']
 PARENT=[-1,0,1,2,3,4,3,6,7,8,3,10,11,12,1,14,15,16,1,18,19,20,13,3,23,9]
-def run(src,out,texture=False,save_poses=True):
+def run(src,out,texture=False,save_poses=True,mobile=False):
  out=pathlib.Path(out);out.mkdir(exist_ok=True,parents=True)
  m=trimesh.load(src,force='mesh',process=False);v=np.asarray(m.vertices)[:,[1,2,0]].copy();v-= (v.min(0)+v.max(0))/2;v*=2/np.ptp(v,axis=0).max();v[:,1]-=v[:,1].min();m.vertices=v;h=v[:,1].max();assert m.is_watertight and h>0
  def loops(y):
@@ -103,14 +103,20 @@ def run(src,out,texture=False,save_poses=True):
   if typ=='SCALAR' and ctype==5126 or typ=='VEC3' and target==34962 and len(acc)==0:r.update(min=np.atleast_1d(a.min(0)).tolist(),max=np.atleast_1d(a.max(0)).tolist())
   acc.append(r);return len(acc)-1
  colors=np.asarray(m.visual.vertex_colors[:,:3],dtype='f4')/255
- mapping=m.faces.ravel() if texture else np.arange(len(v))
+ mesh_indices = m.faces
+ if mobile and texture:
+  from texture_atlas import bake_mobile
+  mapping, mesh_indices, uv, png = bake_mobile(v,m.faces,colors)
+ else:
+  mapping=m.faces.ravel() if texture else np.arange(len(v))
  pos=add(v[mapping].astype('f4'),'VEC3',5126,34962)
  normal=add(np.asarray(m.vertex_normals[mapping],dtype='f4'),'VEC3',5126,34962)
  ji=add(ids[mapping],'VEC4',5123,34962);wi=add(wt[mapping],'VEC4',5126,34962)
  attributes={'POSITION':pos,'NORMAL':normal,'JOINTS_0':ji,'WEIGHTS_0':wi}
  if texture:
-  from texture_atlas import bake_faces
-  uv,png=bake_faces(m.faces,colors)
+  if not mobile:
+   from texture_atlas import bake_faces
+   uv,png=bake_faces(m.faces,colors)
   attributes['TEXCOORD_0']=add(uv,'VEC2',5126,34962)
   data.extend(bytes((-len(data))%4))
   image_view=len(views);views.append({'buffer':0,'byteOffset':len(data),'byteLength':len(png)});data.extend(png)
@@ -126,8 +132,8 @@ def run(src,out,texture=False,save_poses=True):
  if texture:
   gltf.update(images=[{'bufferView':image_view,'mimeType':'image/png'}],textures=[{'source':0,'sampler':0}],samplers=[{'magFilter':9729,'minFilter':9729,'wrapS':33071,'wrapT':33071}])
   gltf['materials'][0]['pbrMetallicRoughness']['baseColorTexture']={'index':0}
- else:
-  gltf['meshes'][0]['primitives'][0]['indices']=add(m.faces.astype('u4').ravel(),'SCALAR',5125,34963)
+ if mobile or not texture:
+  gltf['meshes'][0]['primitives'][0]['indices']=add(mesh_indices.astype('u4').ravel(),'SCALAR',5125,34963)
  edges=m.edges_unique;rest=np.linalg.norm(v[edges[:,0]]-v[edges[:,1]],axis=1);mask=rest>1e-5;reports={};frames={}
  def skin(q,translation=None):
   R=Rotation.from_quat(q).as_matrix();A=np.zeros((26,3,3));T=np.zeros((26,3));
@@ -333,4 +339,4 @@ def run(src,out,texture=False,save_poses=True):
  report={'experimental':True,'recentered':recentered,'joints':26,'triangles':len(m.faces),'neck_height':float(neck),'joint_positions':dict(zip(NAMES,P.tolist())),'rest_error':float(np.max(np.abs(skin(identity)-v))),'clips':reports,'note':'Adaptive bilateral section prototype, no universal rig or visual approval.'};(out/'report.json').write_text(json.dumps(report,indent=2))
  if save_poses:np.savez_compressed(out/'poses.npz',vertices=v,faces=m.faces,colors=m.visual.vertex_colors,joints=P,parents=PARENT,**frames)
  print(json.dumps(report['clips'],indent=2))
-if __name__=='__main__':run(sys.argv[1],sys.argv[2],texture='--texture' in sys.argv[3:],save_poses='--no-poses' not in sys.argv[3:])
+if __name__=='__main__':run(sys.argv[1],sys.argv[2],texture='--texture' in sys.argv[3:],save_poses='--no-poses' not in sys.argv[3:],mobile='--mobile' in sys.argv[3:])

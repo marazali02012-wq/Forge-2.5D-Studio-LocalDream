@@ -84,10 +84,12 @@ def generate(out, sample, resolution, relax):
         model = load_model(os.getenv("FORGE_MODEL_PATH", "stabilityai/TripoSR"))
         report["model_reused"] = load_model.cache_info().hits > before
         report["load_seconds"]=time.monotonic()-start
+        inference_start = time.monotonic()
         with torch.inference_mode():
             z=model([im],device="cpu")
             assert torch.isfinite(z).all()
             mesh=model.extract_mesh(z,True,resolution=resolution)[0]
+        report["inference_seconds"] = time.monotonic() - inference_start
         assert len(mesh.vertices)>100 and len(mesh.faces)>100
         # Correct winding if closed component volume indicates inversion.
         if mesh.is_watertight and mesh.volume<0:mesh.invert()

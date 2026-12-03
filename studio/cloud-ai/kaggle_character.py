@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import re
 import shutil
 import socket
 import struct
@@ -24,7 +25,7 @@ def run(args, **kwargs):
     subprocess.run([str(x) for x in args], check=True, **kwargs)
 
 
-def bootstrap(job_id, source_hash, started):
+def bootstrap(job_id, source_hash, started, admitted=None):
     sources = [p for p in Path("/kaggle/input").rglob("*")
                if p.is_file() and p.suffix.lower() in (".jpg", ".jpeg", ".webp", ".png")]
     if len(sources) != 1 or hashlib.sha256(sources[0].read_bytes()).hexdigest() != source_hash:
@@ -54,10 +55,13 @@ def bootstrap(job_id, source_hash, started):
             env["PATH"] = bindir + ":" + env["PATH"]
         run(["npm", "install", "--no-save", "--ignore-scripts", "gltf-validator@2.0.0-dev.3.10"], cwd=work, env=env)
         shutil.copy2(CLOUD.parents[1]/"verification/f01/khronos_check.mjs", work/"khronos_check.mjs")
-        run([python, __file__, "produce", job_id, source_hash, started, sources[0], dest, work], env=env)
+        args = [python, __file__, "produce", job_id, source_hash, started, sources[0], dest, work]
+        if admitted is not None:
+            args.append(admitted)
+        run(args, env=env)
 
 
-def produce(job_id, source_hash, started, source, dest, work):
+def produce(job_id, source_hash, started, source, dest, work, admitted=None):
     from PIL import Image
     source, dest, work = map(Path, (source, dest, work))
     raw = source.read_bytes()
@@ -85,16 +89,20 @@ def produce(job_id, source_hash, started, source, dest, work):
         else:
             raise RuntimeError("Local inference service unavailable")
         req = Request(origin+"/v1/generate-rig", data=raw, headers={"Authorization":"Bearer "+token, "Content-Type":content_type})
+        request_time = time.time()
         start = time.monotonic()
         try:
             with urlopen(req, timeout=440) as response:
                 if response.headers.get_content_type() != "model/gltf-binary":
                     raise ValueError("Wrong model type")
+                timings = response.headers.get("Server-Timing","")
                 data = response.read(MAX_OUTPUT+1)
         except HTTPError as exc:
             if exc.code != 422 or "mesh;dur=" not in (exc.headers.get("Server-Timing") or ""):
                 raise
+            timings = exc.headers.get("Server-Timing","")
             data = None
+        generation = time.monotonic()-start
     finally:
         server.terminate()
         try:
@@ -121,12 +129,18 @@ def produce(job_id, source_hash, started, source, dest, work):
         checked = json.loads(subprocess.check_output(["node",str(work/"khronos_check.mjs"),str(candidate)], text=True))
         if (checked["errors"],checked["warnings"]) != (0,0):
             raise ValueError("Invalid animated GLB")
+        if not (0 < checked["vertices"] <= 30_000 and 0 < checked["triangles"] <= 60_000):
+            raise ValueError("Mobile geometry budget exceeded")
         shutil.copyfile(candidate,dest/"mobile.glb")
         gate.update(gate_passed=True, profile="animated", joints=joints, clips=names,
                     triangles=checked["triangles"],vertices=checked["vertices"],khronos=checked,
                     glb_sha256=hashlib.sha256(data).hexdigest(),glb_bytes=len(data))
-    report = {"job_id":job_id,"original_sha256":source_hash,"engine":"TripoSR","model_revision":REVISION,
-              "actual_inference":True,"mobile":gate,"generation_seconds":round(time.monotonic()-start,3),
+    stages = {name: round(float(ms)/1000,3) for name,ms in re.findall(r"(mesh|load|inference|rig);dur=([0-9.]+)",timings)}
+    stages.update(setup=round(request_time-float(started),3), validation=round(time.monotonic()-start-generation,3))
+    if admitted is not None:
+        stages.update(wait=round(float(started)-float(admitted),3), total_to_kernel_output=round(time.time()-float(admitted),3))
+    report = {"timings":stages,"job_id":job_id,"original_sha256":source_hash,"engine":"TripoSR","model_revision":REVISION,
+              "actual_inference":True,"mobile":gate,"generation_seconds":round(generation,3),
               "session_seconds":round(time.time()-float(started),3),"hardware":"cpu"}
     (dest/"report.json").write_text(json.dumps(report,indent=2))
     print("Animated model accepted:",gate["gate_passed"],flush=True)

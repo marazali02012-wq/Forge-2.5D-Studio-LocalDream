@@ -46,7 +46,7 @@ def measure(path):
             "volume": float(mesh.volume), "closed": bool(mesh.is_watertight),
             "consistent_winding": bool(mesh.is_winding_consistent), "components": len(mesh.split(only_watertight=False)),
             "degenerate_triangles": int(np.count_nonzero(mesh.area_faces <= 1e-12)),
-            "joints": joints, "clips": clips, "uv_vertices": uv_count, "embedded_texture": texture,
+            "joints": joints, "clips": clips, "uv_vertices": uv_count, "exported_vertices": doc["accessors"][attr["POSITION"]]["count"], "embedded_texture": texture,
             "animated_contract": joints == [26] and REQUIRED <= set(clips) and
                 {"JOINTS_0", "WEIGHTS_0", "TEXCOORD_0"} <= set(attr) and bool(texture),
             "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
@@ -70,9 +70,9 @@ def static_diagnostic(src, target):
 def contact_sheet(name):
     labels = [("source", INPUTS / (name + ".png"))]
     labels += [(label, OUT / f"{name}_{key}.jpg") for label,key in
-               [("front","0"),("right","90"),("back","180"),("left","270"),("walk","clip_walk"),
+               [("front","0"),("right","90"),("back","180"),("left","270"),("top","top"),("diagonal","45"),("walk","clip_walk"),
                 ("attack","clip_attack"),("hurt","clip_hurt"),("death","clip_death")]]
-    canvas = Image.new("RGB", (870, 540), "#29313c")
+    canvas = Image.new("RGB", (870, 720), "#29313c")
     pen = ImageDraw.Draw(canvas)
     for i,(label,path) in enumerate(labels):
         if not path.exists():
@@ -103,4 +103,5 @@ if __name__ == "__main__":
         if "downloaded_model" in row:
             model=row["downloaded_model"]
             assert model["animated_contract"] and model["closed"] and model["consistent_winding"] and model["volume"] > 0
+            assert model["exported_vertices"]<=30_000 and model["triangles"]<=60_000 and model["bytes"]<=8_000_000
             assert model["sha256"] == row["glb_sha256"]

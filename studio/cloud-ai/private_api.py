@@ -1,5 +1,5 @@
 """Private single-worker image-to-GLB API. Requires adequate CPU RAM."""
-import atexit,time
+import atexit,time,hashlib
 from inference_worker import InferenceWorker
 import hmac,io,os,pathlib,subprocess,sys,tempfile,threading,struct,json
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
@@ -35,9 +35,11 @@ class Handler(BaseHTTPRequestHandler):
     def respond(self,status,body,typ="application/json"):
         if isinstance(body,dict):body=json.dumps(body).encode()
         self.send_response(status);self.cors()
+        if typ == "model/gltf-binary":
+            self.send_header("X-Forge-GLB-SHA256",hashlib.sha256(body).hexdigest())
         if getattr(self, "timings", None):
             self.send_header("Server-Timing", ", ".join(self.timings))
-            self.send_header("Access-Control-Expose-Headers", "Server-Timing")
+            self.send_header("Access-Control-Expose-Headers", "Server-Timing, X-Forge-GLB-SHA256")
         self.send_header("Content-Type",typ);self.send_header("Content-Length",str(len(body)));self.send_header("Cache-Control","no-store");self.end_headers()
         try:self.wfile.write(body)
         except (BrokenPipeError,ConnectionResetError):pass
@@ -83,13 +85,14 @@ class Handler(BaseHTTPRequestHandler):
                 started = time.monotonic()
                 stats = MESH_WORKER.generate(path/"result", path/"input.png", int(resolution), self.path.endswith("-rig"))
                 self.timings = [f'mesh;dur={(time.monotonic()-started)*1000:.1f}',
+                                f'inference;dur={stats["inference_seconds"]*1000:.1f}',
                                 f'load;dur={stats["load_seconds"]*1000:.1f}',
                                 'model-cache;desc="' + ('hit' if stats["model_reused"] else 'miss') + '"']
                 if self.path=="/v1/generate-rig":
                     mesh=path/"result/relaxed.glb"
                     if not mesh.exists():mesh=path/"result/generated.glb"
                     rig_started = time.monotonic()
-                    proc=subprocess.run([sys.executable,str(ROOT/"rig_adaptive.py"),str(mesh),str(path/"rig"),"--texture","--no-poses"],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=100)
+                    proc=subprocess.run([sys.executable,str(ROOT/"rig_adaptive.py"),str(mesh),str(path/"rig"),"--texture","--no-poses","--mobile"],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=100)
                     self.timings.append(f"rig;dur={(time.monotonic()-rig_started)*1000:.1f}")
                     if proc.returncode:
                         self.respond(422,{"error":"Bu model için iskelet oluşturulamadı. Statik üretimi kullanabilirsin."});return
@@ -99,7 +102,7 @@ class Handler(BaseHTTPRequestHandler):
                             or not all(c.get("accepted") is True for c in metrics["clips"].values())):
                         self.respond(422,{"error":"Animasyon deformasyon sınırını geçti."});return
                     output=rig/"robot_rig_candidate.glb"
-                    if output.stat().st_size>32*1024*1024:
+                    if output.stat().st_size>8_000_000:
                         self.respond(422,{"error":"Animasyonlu model telefon bütçesini aştı."});return
                     self.respond(200,output.read_bytes(),"model/gltf-binary");return
                 source=path/"result/generated.glb"

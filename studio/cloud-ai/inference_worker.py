@@ -17,7 +17,7 @@ def _serve(channel):
             except Exception as error:
                 channel.send((False, type(error).__name__))
                 return
-            channel.send((True, {"load_seconds": result["load_seconds"], "model_reused": result["model_reused"]}))
+            channel.send((True, {k: result[k] for k in ("load_seconds","inference_seconds","model_reused")}))
     finally:
         channel.close()
 

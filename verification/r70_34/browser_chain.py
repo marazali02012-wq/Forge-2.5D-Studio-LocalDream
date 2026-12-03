@@ -31,7 +31,8 @@ with sync_playwright() as pw:
    r=req.value;row.update(status=r.status,seconds=round(time.monotonic()-start,2),input_sha256=hashlib.sha256(src.read_bytes()).hexdigest())
    row['server_timing']=r.headers.get('server-timing','')
    if r.status!=200:
-    row['error']=r.json().get('error', '');raise RuntimeError('HTTP '+str(r.status))
+    page.wait_for_function("document.getElementById('msg').textContent.includes('hatası')",timeout=5000)
+    row['error']=page.locator('#msg').inner_text();raise RuntimeError('HTTP '+str(r.status))
    page.wait_for_function("document.querySelector('#rigClip').length===5",timeout=20000)
    view=page.locator('#animatedModel')
    for clip in ['idle','walk','attack','hurt','death']:
@@ -42,16 +43,16 @@ with sync_playwright() as pw:
    view.evaluate('e=>{e.pause();e.currentTime=0}')
    page.select_option('#rigClip','idle')
    view.evaluate('e=>{e.pause();e.currentTime=0}')
-   for angle in [0,90,180,270,45]:
-    view.evaluate("(e,a)=>{e.cameraOrbit=a+'deg 85deg auto';e.jumpCameraToGoal()}",angle)
+   for angle,polar in [(0,85),(90,85),(180,85),(270,85),(45,60),("top",0)]:
+    view.evaluate("(e,a)=>{e.cameraOrbit=a;e.jumpCameraToGoal()}",f'{0 if angle=="top" else angle}deg {polar}deg auto')
     page.wait_for_timeout(140)
     page.screenshot(path=str(out/f'{src.stem}_{angle}.jpg'),type='jpeg',quality=82)
    with page.expect_download() as dl:page.click('#saveRig')
    data=dl.value.path().read_bytes()
-   assert data==r.body() and len(data)==int(r.headers['content-length']) and data[:4]==b'glTF'
-   row['glb_sha256']=hashlib.sha256(data).hexdigest()
    (out/f'{src.stem}.glb').write_bytes(data)
-   row.update(animations=5,angles=5,bytes=len(data),viewport=[w,h],overflow=page.evaluate('document.documentElement.scrollWidth>innerWidth'))
+   row['glb_sha256']=hashlib.sha256(data).hexdigest()
+   assert row['glb_sha256']==r.headers['x-forge-glb-sha256'] and len(data)==int(r.headers['content-length']) and data[:4]==b'glTF'
+   row.update(animations=5,angles=6,bytes=len(data),viewport=[w,h],overflow=page.evaluate('document.documentElement.scrollWidth>innerWidth'))
   except Exception as e:row['failure']=str(e)
   row['page_errors']=errors
   report[src.stem]=row;(out/'e2e.json').write_text(json.dumps(report,indent=2));print(src.stem,row,flush=True);page.close()

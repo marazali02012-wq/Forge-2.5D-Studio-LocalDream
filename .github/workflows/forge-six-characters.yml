@@ -31,7 +31,7 @@ jobs:
           git -C /tmp/triposr fetch --depth 1 https://github.com/VAST-AI-Research/TripoSR.git 107cefdc244c39106fa830359024f6a2f1c78871
           git -C /tmp/triposr checkout FETCH_HEAD
           pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
-          pip install numpy==1.26.4 scipy==1.13.1 scikit-image==0.24.0 omegaconf==2.3.0 Pillow==10.4.0 einops==0.7.0 transformers==4.46.3 tokenizers==0.20.3 trimesh==4.4.9 networkx==3.4.2 shapely==2.0.6 huggingface-hub==0.26.5 'rembg[cpu]==2.0.61' opencv-python-headless==4.10.0.84 onnxruntime==1.20.1 numba==0.60.0 imageio==2.36.0 imageio-ffmpeg==0.5.1 playwright==1.56.0
+          pip install numpy==1.26.4 scipy==1.13.1 scikit-image==0.24.0 omegaconf==2.3.0 Pillow==10.4.0 einops==0.7.0 transformers==4.46.3 tokenizers==0.20.3 trimesh==4.4.9 networkx==3.4.2 shapely==2.0.6 huggingface-hub==0.26.5 'rembg[cpu]==2.0.61' opencv-python-headless==4.10.0.84 onnxruntime==1.20.1 numba==0.60.0 imageio==2.36.0 imageio-ffmpeg==0.5.1 playwright==1.56.0 xatlas==0.0.11
           # Only substitute the CPU marching cubes implementation, not model inference.
           printf 'def marching_cubes(*args, **kwargs):\n    raise RuntimeError("CPU backend not installed")\n' > /tmp/triposr/torchmcubes.py
       - uses: actions/setup-node@v4
@@ -40,7 +40,7 @@ jobs:
       - name: Install independent viewers and validator
         run: |
           python -m playwright install --with-deps chromium
-          sudo apt-get install -y --no-install-recommends blender
+          sudo apt-get install -y --no-install-recommends blender python3-numpy
           npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
       - name: Build existing studio and prepare six source images
         run: |
@@ -79,7 +79,7 @@ jobs:
           JS
       - name: Independently import in Blender
         if: always() && hashFiles('evidence34/**/*.glb') != ''
-        run: blender -b --python-exit-code 1 -P verification/f01/character_blender.py
+        run: env -u PYTHONHOME -u PYTHONPATH PYTHONPATH=/usr/lib/python3/dist-packages blender -b --python-exit-code 1 -P verification/f01/character_blender.py
       - name: Measure skinned animation between keyframes
         if: always() && hashFiles('evidence34/*.glb') != ''
         run: python verification/r70_34/check_poses.py
