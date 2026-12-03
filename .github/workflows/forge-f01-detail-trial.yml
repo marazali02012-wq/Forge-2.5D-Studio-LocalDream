@@ -1,0 +1,56 @@
+name: F01 isolated resolution detail comparison
+on:
+  push:
+    branches: [forge-f01-detail-qa-lab]
+    paths: ['.github/workflows/forge-f01-detail-trial.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-f01-detail-qa-lab
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: /tmp/triposr
+      OPENBLAS_NUM_THREADS: 1
+      FORGE_CPU_THREADS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install real CPU inference dependencies
+        run: |
+          git init /tmp/triposr
+          git -C /tmp/triposr fetch --depth 1 https://github.com/VAST-AI-Research/TripoSR.git 107cefdc244c39106fa830359024f6a2f1c78871
+          git -C /tmp/triposr checkout FETCH_HEAD
+          cp studio/torchmcubes.py /tmp/triposr/torchmcubes.py
+          pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r studio/cloud-ai/space/requirements-cpu.txt
+      - name: Test metric and acceptance guards
+        run: python verification/f01/detail_resolution_trial.py --self-test
+      - name: Compare actual reconstructions from identical inputs
+        run: |
+          python verification/f01/character_cases.py cases
+          python verification/f01/detail_resolution_trial.py --inputs cases --output detail-evidence
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: '22'
+      - name: Independent Khronos validation
+        if: always() && hashFiles('detail-evidence/**/generated.glb') != ''
+        run: |
+          set -o pipefail
+          npm install --no-save --ignore-scripts gltf-validator@2.0.0-dev.3.10
+          find detail-evidence -name generated.glb -print0 | xargs -0 node verification/f01/khronos_check.mjs | tee detail-evidence/khronos.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f01-detail-resolution-evidence
+          path: |
+            detail-evidence/
+            cases/
+          retention-days: 7
