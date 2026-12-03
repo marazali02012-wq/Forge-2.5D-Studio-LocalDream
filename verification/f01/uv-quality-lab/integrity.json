@@ -1,0 +1,16 @@
+{
+  "warrior": {
+    "triangles_xyz_exact": true,
+    "embedded_pixels_exact": true,
+    "triangles": 14810,
+    "texture_format": "image/png",
+    "uv_accessor_count": 11312
+  },
+  "mercury": {
+    "triangles_xyz_exact": true,
+    "embedded_pixels_exact": true,
+    "triangles": 7210,
+    "texture_format": "image/png",
+    "uv_accessor_count": 5716
+  }
+}

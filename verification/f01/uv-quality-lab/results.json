@@ -1,0 +1,84 @@
+{
+  "warrior": {
+    "stock_sha": "d815e721967ea3d6163823e518bfc9edb03d3ba7ae33fbf1e3c1c760cc1b5550",
+    "uv_sha": "843784c71e91531fb9860bbc51c89f61d5de95e81f860b5f641c9bb733edc453",
+    "vertices_before": 7405,
+    "vertices_after_chart_seams": 11312,
+    "triangles": 14810,
+    "stock_bytes": 386336,
+    "uv_bytes": 1075856,
+    "texture_size": 768,
+    "supported_texels": 277688,
+    "chart_count": 449,
+    "gutter_texels": 165337,
+    "local_bake_seconds": 6.226186144000167,
+    "compared": {
+      "photo-side": {
+        "vertices_vs_native_mae": 16.27,
+        "uv_vs_native_mae": 16.116,
+        "pixels": 8307
+      },
+      "oblique": {
+        "vertices_vs_native_mae": 19.74,
+        "uv_vs_native_mae": 20.482,
+        "pixels": 7345
+      },
+      "left": {
+        "vertices_vs_native_mae": 15.95,
+        "uv_vs_native_mae": 15.861,
+        "pixels": 5393
+      },
+      "rear": {
+        "vertices_vs_native_mae": 16.68,
+        "uv_vs_native_mae": 16.3,
+        "pixels": 8235
+      },
+      "right": {
+        "vertices_vs_native_mae": 18.1,
+        "uv_vs_native_mae": 16.765,
+        "pixels": 4996
+      }
+    }
+  },
+  "mercury": {
+    "stock_sha": "0bf3f7c269b05a0b5d6ef6ca9be6ca9bb62491c7bccccee826fefc6f297df011",
+    "uv_sha": "5212baf4c5c55acac072ec68345fa4ff797f34238885fe02b6aaea7c0f4de95f",
+    "vertices_before": 3607,
+    "vertices_after_chart_seams": 5716,
+    "triangles": 7210,
+    "stock_bytes": 188808,
+    "uv_bytes": 741208,
+    "texture_size": 768,
+    "supported_texels": 247485,
+    "chart_count": 194,
+    "gutter_texels": 123450,
+    "local_bake_seconds": 2.1288542489999145,
+    "compared": {
+      "photo-side": {
+        "vertices_vs_native_mae": 34.88,
+        "uv_vs_native_mae": 35.451,
+        "pixels": 3509
+      },
+      "oblique": {
+        "vertices_vs_native_mae": 42.025,
+        "uv_vs_native_mae": 43.024,
+        "pixels": 3241
+      },
+      "left": {
+        "vertices_vs_native_mae": 38.206,
+        "uv_vs_native_mae": 38.086,
+        "pixels": 2962
+      },
+      "rear": {
+        "vertices_vs_native_mae": 39.026,
+        "uv_vs_native_mae": 40.679,
+        "pixels": 3103
+      },
+      "right": {
+        "vertices_vs_native_mae": 36.067,
+        "uv_vs_native_mae": 36.219,
+        "pixels": 3148
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "warrior",
+    "sha256": "843784c71e91531fb9860bbc51c89f61d5de95e81f860b5f641c9bb733edc453",
+    "khronos": [
+      0,
+      0
+    ],
+    "uv_primitive": {
+      "POSITION": 1,
+      "TEXCOORD_0": 2,
+      "NORMAL": 3
+    },
+    "editor": {
+      "imported": false,
+      "message": "0 parça · 0 üçgen",
+      "keys": []
+    },
+    "alerts": [
+      "Dokulu veya şeffaf malzeme desteklenmiyor (dokulu GLB yalnız köşe rengiyle birlikte açılır)"
+    ]
+  },
+  {
+    "name": "mercury",
+    "sha256": "5212baf4c5c55acac072ec68345fa4ff797f34238885fe02b6aaea7c0f4de95f",
+    "khronos": [
+      0,
+      0
+    ],
+    "uv_primitive": {
+      "POSITION": 1,
+      "TEXCOORD_0": 2,
+      "NORMAL": 3
+    },
+    "editor": {
+      "imported": false,
+      "message": "0 parça · 0 üçgen",
+      "keys": []
+    },
+    "alerts": [
+      "Dokulu veya şeffaf malzeme desteklenmiyor (dokulu GLB yalnız köşe rengiyle birlikte açılır)"
+    ]
+  }
+]
