@@ -1,0 +1,98 @@
+[
+  {
+    "file": "teapot.glb",
+    "input": {
+      "sha": "e1a9a0216dd90e9c4b7eca5bc340475455eb771c845bd4ba9fe8c22079511173",
+      "bytes": 693356,
+      "vertexCount": 13308,
+      "triangleCount": 26620,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 26620
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "a79472359fa76525d7fe3a5be2a3836701b856b436eadcd3b379dff3225df853",
+      "bytes": 639928,
+      "vertexCount": 13308,
+      "triangleCount": 26620,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "chair.glb",
+    "input": {
+      "sha": "ef602d6235199f02e57fdf23b23a9ca8e04b4f8b1893c51ea5f491ebaa44ae03",
+      "bytes": 343552,
+      "vertexCount": 6582,
+      "triangleCount": 13164,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 13164
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "85fa7114e0ae5cde232610920d106479093fd004babbfaf7f0ff3e0246a364e7",
+      "bytes": 317012,
+      "vertexCount": 6582,
+      "triangleCount": 13164,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]

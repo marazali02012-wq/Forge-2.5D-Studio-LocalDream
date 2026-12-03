@@ -1,0 +1,68 @@
+{
+  "teapot": {
+    "input_sha256": "2597c41f934b594e186645fee95cd5ec8e0ace47e62a5f9235bcfe559322fd9e",
+    "glb_sha256": "e1a9a0216dd90e9c4b7eca5bc340475455eb771c845bd4ba9fe8c22079511173",
+    "production": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "2597c41f934b594e186645fee95cd5ec8e0ace47e62a5f9235bcfe559322fd9e",
+      "foreground_bbox": [
+        48,
+        36,
+        720,
+        484
+      ],
+      "foreground_size": [
+        672,
+        448
+      ],
+      "model_reused": false,
+      "load_seconds": 6.833327476000022,
+      "inference_seconds": 12.737500012000055,
+      "components": 2,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 13308,
+      "faces": 26620,
+      "watertight": true,
+      "bytes": 693356,
+      "seconds": 19.680773606000002,
+      "peak_rss_kib_linux": 3825644
+    }
+  },
+  "chair": {
+    "input_sha256": "e407f456687666f0a872f780d7f6ae79972449591147e4b1533d4ca816a2ccec",
+    "glb_sha256": "ef602d6235199f02e57fdf23b23a9ca8e04b4f8b1893c51ea5f491ebaa44ae03",
+    "production": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "e407f456687666f0a872f780d7f6ae79972449591147e4b1533d4ca816a2ccec",
+      "foreground_bbox": [
+        118,
+        18,
+        571,
+        747
+      ],
+      "foreground_size": [
+        453,
+        729
+      ],
+      "model_reused": true,
+      "load_seconds": 2.6015999992523575e-05,
+      "inference_seconds": 10.728697578000038,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 6582,
+      "faces": 13164,
+      "watertight": true,
+      "bytes": 343552,
+      "seconds": 10.782645336000087,
+      "peak_rss_kib_linux": 3825644
+    }
+  }
+}
