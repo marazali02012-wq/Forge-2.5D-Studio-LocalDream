@@ -1,0 +1,138 @@
+{
+  "compass-14": {
+    "reused": false,
+    "sha256": "3ebf12d267c4650e1bd84b49163e0e7532604731af9872c712b2fb2d777f47b8",
+    "run": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "944543a0c2dd22b415a7597f398b4a21508f0fc565dc61e59e6aeef1697a09f5",
+      "foreground_bbox": [
+        20,
+        0,
+        345,
+        768
+      ],
+      "foreground_size": [
+        325,
+        768
+      ],
+      "model_reused": false,
+      "load_seconds": 12.0904737379999,
+      "inference_seconds": 15.928669791999937,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 9184,
+      "faces": 18364,
+      "watertight": true,
+      "bytes": 478816,
+      "seconds": 28.104533084999957,
+      "peak_rss_kib_linux": 4106984
+    }
+  },
+  "candelabra-15": {
+    "reused": true,
+    "sha256": "14dcbfec69195aff33a23ed74f83ade8870024170b214c9e44d327193fa57625"
+  },
+  "person-16": {
+    "reused": false,
+    "sha256": "b05e444608c0b644af446d58701bbe44c5f653ce490afb5ad347e12d58908701",
+    "run": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "af282aead4149edd4896af70d6531ca7d97499d52883fe48ee8a2bde7ae32ca0",
+      "foreground_bbox": [
+        88,
+        50,
+        493,
+        578
+      ],
+      "foreground_size": [
+        405,
+        528
+      ],
+      "model_reused": true,
+      "load_seconds": 9.5884999836926e-05,
+      "inference_seconds": 12.971817539000085,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 15782,
+      "faces": 31568,
+      "watertight": true,
+      "bytes": 822008,
+      "seconds": 13.09776869999996,
+      "peak_rss_kib_linux": 4106984
+    }
+  },
+  "cat-17": {
+    "reused": false,
+    "sha256": "9d7b53d0f405b988fecaf909aa0be6f32b481325fd44c0cab22b1d88a833cd85",
+    "run": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "20331752ccd08c2c5918acaa82bc70fdfeb0b5b13d6e13b2c7059f64f90d9438",
+      "foreground_bbox": [
+        77,
+        102,
+        414,
+        553
+      ],
+      "foreground_size": [
+        337,
+        451
+      ],
+      "model_reused": true,
+      "load_seconds": 7.592700012537534e-05,
+      "inference_seconds": 11.235345006999978,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 13566,
+      "faces": 27128,
+      "watertight": true,
+      "bytes": 706676,
+      "seconds": 11.359538376000046,
+      "peak_rss_kib_linux": 4106984
+    }
+  },
+  "pitcher-18": {
+    "reused": false,
+    "sha256": "4402ba2117f422b7e45b247b61e6b16a94ac502357f773da1517e5ef25775bad",
+    "run": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "ae9cfd763277e40ee97e04c1d2ff98c8f1a5c196c6f2b2bfcb67e306d772f678",
+      "foreground_bbox": [
+        58,
+        89,
+        450,
+        555
+      ],
+      "foreground_size": [
+        392,
+        466
+      ],
+      "model_reused": true,
+      "load_seconds": 3.24090001413424e-05,
+      "inference_seconds": 15.086949212000036,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 17556,
+      "faces": 35116,
+      "watertight": true,
+      "bytes": 914256,
+      "seconds": 15.288027082000099,
+      "peak_rss_kib_linux": 4106984
+    }
+  }
+}

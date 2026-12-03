@@ -1,0 +1,242 @@
+[
+  {
+    "file": "compass-14.glb",
+    "input": {
+      "sha": "3ebf12d267c4650e1bd84b49163e0e7532604731af9872c712b2fb2d777f47b8",
+      "bytes": 478816,
+      "vertexCount": 9184,
+      "triangleCount": 18364,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 18364
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "a107ed9f6be925f47b3622c9a13b0192ab220049d559d02129a1f3e4537f0959",
+      "bytes": 441892,
+      "vertexCount": 9184,
+      "triangleCount": 18364,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "candelabra-15.glb",
+    "input": {
+      "sha": "14dcbfec69195aff33a23ed74f83ade8870024170b214c9e44d327193fa57625",
+      "bytes": 821256,
+      "vertexCount": 15774,
+      "triangleCount": 31524,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 31524
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "dfb5b49b61d09841701a9e499c4348ee1a7e636ab53d31fd6ee113dc0db60575",
+      "bytes": 758128,
+      "vertexCount": 15774,
+      "triangleCount": 31524,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "person-16.glb",
+    "input": {
+      "sha": "b05e444608c0b644af446d58701bbe44c5f653ce490afb5ad347e12d58908701",
+      "bytes": 822008,
+      "vertexCount": 15782,
+      "triangleCount": 31568,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 31568
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "dbcccd86a5864f0ab95a895840888fca4ab12f495869313247b6aab2802155d6",
+      "bytes": 758644,
+      "vertexCount": 15782,
+      "triangleCount": 31568,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "cat-17.glb",
+    "input": {
+      "sha": "9d7b53d0f405b988fecaf909aa0be6f32b481325fd44c0cab22b1d88a833cd85",
+      "bytes": 706676,
+      "vertexCount": 13566,
+      "triangleCount": 27128,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 27128
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "eb7c751895a897edfecaa90eb0030a8153737a4adaed30ed156ec5cb4910ccc6",
+      "bytes": 652228,
+      "vertexCount": 13566,
+      "triangleCount": 27128,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "pitcher-18.glb",
+    "input": {
+      "sha": "4402ba2117f422b7e45b247b61e6b16a94ac502357f773da1517e5ef25775bad",
+      "bytes": 914256,
+      "vertexCount": 17556,
+      "triangleCount": 35116,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 35116
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "beaf243ad715443ac7ba8b705a656edcd8c011551431ef9a2152f6a36345e3fb",
+      "bytes": 843796,
+      "vertexCount": 17556,
+      "triangleCount": 35116,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]

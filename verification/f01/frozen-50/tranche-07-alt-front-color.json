@@ -1,0 +1,94 @@
+[
+  {
+    "file": "cat-17-color.glb",
+    "input": {
+      "sha": "2c8c6e90e5c3a6e47323cea5db4e4c3151c30facbb8a51b98f732b72e880caac",
+      "bytes": 865108,
+      "vertexCount": 18002,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 36000
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "ce31c50620ce9d81f02856e8063066338071b98404016e915cedb937b39e3578",
+      "bytes": 865192,
+      "vertexCount": 18002,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "pitcher-18-color.glb",
+    "input": {
+      "sha": "5a6ec2960f4a638e236a9aeb2d0fa0872130b179bc27c1fbe95b4aec7c514211",
+      "bytes": 865036,
+      "vertexCount": 18000,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 36000
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "c680b1f273e50d7feffb2e2ba7e905815016d2b2c1ae558b5bd4ed7b2bce05bb",
+      "bytes": 865120,
+      "vertexCount": 18000,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]

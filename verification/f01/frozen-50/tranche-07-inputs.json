@@ -1,0 +1,125 @@
+[
+  {
+    "id": "W62009669",
+    "title": "File:Magnetic Compass - 17th c. Dutch.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Magnetic_Compass_-_17th_c._Dutch.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Magnetic_Compass_-_17th_c._Dutch.jpg/960px-Magnetic_Compass_-_17th_c._Dutch.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "credit": "TheDaveRoss",
+    "source": "Wikimedia Commons",
+    "group": "mekanik",
+    "slot": 3,
+    "size": [
+      960,
+      2017
+    ],
+    "sha256": "744a39df1646d731a67b5ff617e877ec5a7dfd2b9d0465f44292cb3ff2cd557e",
+    "photo": "mekanik-03-W62009669.jpg",
+    "visible_features": [
+      "Açık iki oval gövde ve menteşe",
+      "İki tabladaki farklı işaretler ve ince iç halka"
+    ],
+    "quality_result": null,
+    "case": "compass-14"
+  },
+  {
+    "id": "W58666012",
+    "title": "File:Candelabrum MET 192558.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Candelabrum_MET_192558.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Candelabrum_MET_192558.jpg/960px-Candelabrum_MET_192558.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "credit": "Creator:T. G. Hawkes and Company",
+    "source": "Wikimedia Commons",
+    "group": "bilesik_ve_ince",
+    "slot": 3,
+    "size": [
+      960,
+      710
+    ],
+    "sha256": "7d6963e188f5c4644ffa1ff7a9cd6365419691a914a1ecf21b79d9cbbecfa95f",
+    "photo": "bilesik_ve_ince-03-W58666012.jpg",
+    "visible_features": [
+      "İki ayrı şamdan gövdesi",
+      "Üstte ince dallar ve boşluklar"
+    ],
+    "quality_result": null,
+    "case": "candelabra-15"
+  },
+  {
+    "group": "insan",
+    "slot": 4,
+    "keyword": "seated figure",
+    "id": 310244,
+    "title": "Seated Figure",
+    "kind": "Figure",
+    "license": "CC0",
+    "credit": "Gift of Stephen Wobido, 1976",
+    "link": "https://www.metmuseum.org/art/collection/search/310244",
+    "url": "https://images.metmuseum.org/CRDImages/ao/web-large/DP104850.jpg",
+    "sha256": "806638259c8bd97f771037e6277f4d1755f75931184094c6094bf076f4d78de8",
+    "size": [
+      600,
+      606
+    ],
+    "photo": "insan-04-310244.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Yukarı kalkık kol ve oturan beden",
+      "Yüz çerçevesi ve alttaki bacak biçimi"
+    ],
+    "quality_result": null,
+    "case": "person-16"
+  },
+  {
+    "group": "hayvan",
+    "slot": 4,
+    "keyword": "cat",
+    "id": 191965,
+    "title": "Cat",
+    "kind": "Figure",
+    "license": "CC0",
+    "credit": "Rogers Fund, 1912",
+    "link": "https://www.metmuseum.org/art/collection/search/191965",
+    "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP-17550-003.jpg",
+    "sha256": "4e677e15658695bece4c086304fdb6c0f1f4c2978564542792cd9c3f77bd35c8",
+    "size": [
+      500,
+      625
+    ],
+    "photo": "hayvan-04-191965.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Dik kulaklar ve oturan gövde",
+      "Öndeki ayrı ayak çizgileri"
+    ],
+    "quality_result": null,
+    "case": "cat-17"
+  },
+  {
+    "group": "ev_esyasi",
+    "slot": 4,
+    "keyword": "pitcher",
+    "id": 14494,
+    "title": "Pitcher",
+    "kind": "Pitcher",
+    "license": "CC0",
+    "credit": "Gift of Maude B. Feld and Samuel B. Feld, 1992",
+    "link": "https://www.metmuseum.org/art/collection/search/14494",
+    "url": "https://images.metmuseum.org/CRDImages/ad/web-large/DT159.jpg",
+    "sha256": "7a5404a91a350fe5025653039d74d34fcd6a07fb20502e3070c9dab99391f0e9",
+    "size": [
+      496,
+      625
+    ],
+    "photo": "ev_esyasi-04-14494.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Kavisli kulp ve boşluğu",
+      "Ağız beşiği ve desenli gövde"
+    ],
+    "quality_result": null,
+    "case": "pitcher-18"
+  }
+]

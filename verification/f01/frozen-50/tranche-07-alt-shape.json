@@ -1,0 +1,92 @@
+[
+  {
+    "file": "cat-17-candidate-mobile.glb",
+    "input": {
+      "sha": "83d828eee4576663c21b91b1c33fc94a6729b6d895d3d9609619abefd7c31dfd",
+      "bytes": 648940,
+      "vertexCount": 18002,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 36000
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "bc3d877e60e6203fcf8e5c6f4234690b1bfe2b73014aeae16d140bfbc357edda",
+      "bytes": 865192,
+      "vertexCount": 18002,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "pitcher-18-candidate-mobile.glb",
+    "input": {
+      "sha": "5a459f799e6d25dc56f920560823942c3adf8e596b5b43d879e69403ef9607ce",
+      "bytes": 648892,
+      "vertexCount": 18000,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 36000
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "19c2f8b7cf3650ad0a4589bc4400c3bc561849427aba2e8dad4541c43b86c2c6",
+      "bytes": 865120,
+      "vertexCount": 18000,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]
