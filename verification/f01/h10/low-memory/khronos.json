@@ -1,0 +1,30 @@
+{
+  "stock": [
+    {
+      "model": "teapot",
+      "sha256": "51554d5e90c677b3e1494443970bca57fbc0e75ab0b736051e4da4140c214669",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "model": "turtle",
+      "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+      "errors": 0,
+      "warnings": 0
+    }
+  ],
+  "mmap": [
+    {
+      "model": "teapot",
+      "sha256": "51554d5e90c677b3e1494443970bca57fbc0e75ab0b736051e4da4140c214669",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "model": "turtle",
+      "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+      "errors": 0,
+      "warnings": 0
+    }
+  ]
+}

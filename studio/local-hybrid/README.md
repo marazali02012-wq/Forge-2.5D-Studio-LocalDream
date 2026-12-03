@@ -57,3 +57,16 @@ Bu davranış gerçek elektrik/disk kesintisi garantisi değildir.
 Doğrulanmış iki fotoğraf denemesinde süreç ağacı yaklaşık 3,94 GiB PSS
 ve 3,95 GiB RSS gördü. Bu bir cihazın toplam RAM gereksinimi değildir.
 Detaylar ve tekrar komutu: ZIP içindeki `evidence/cpu-memory/README.md`.
+
+## İsteğe bağlı düşük RAM (CPU)
+
+Linux'ta yalnız CPU için `FORGE_CPU_LOW_MEMORY=1` ile başlatılabilir.
+Stok ayar varsayılan ve CUDA yolu aynı kalır. Aynı iki fotoğraf ve aynı
+dört iş parçacığında örneklenen süreç ağacı tepe PSS'i 4,02 GiB'den
+3,00 GiB'ye düştü; çizim dosyaları bayt düzeyinde aynı. 4 GB
+toplam RAM'li cihaz veya fiziksel CUDA doğrulanmadı.
+
+```bash
+FORGE_CPU_LOW_MEMORY=1 python3 pkg/local_link.py --runtime ./forge-runtime \
+  --queue-directory ./forge-local-queue
+```

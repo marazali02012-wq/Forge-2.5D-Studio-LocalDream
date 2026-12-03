@@ -13,17 +13,30 @@ def mc(level,threshold):
     return torch.from_numpy(v[:,::-1].copy()).float(),torch.from_numpy(f.copy()).long()
 iso.marching_cubes=mc
 from functools import lru_cache
+from cpu_loader import selected_loader
 
 TRIPOSR_REVISION = "5b521936b01fbe1890f6f9baed0254ab6351c04a"
 
 
 @lru_cache(maxsize=1)
-def load_model(source, device='cpu'):
+def load_model(source, device='cpu', loader='stock'):
     if source == "stabilityai/TripoSR":
         config = hf_hub_download(source, "config.yaml", revision=TRIPOSR_REVISION)
         hf_hub_download(source, "model.ckpt", revision=TRIPOSR_REVISION)
         source = str(pathlib.Path(config).parent)
-    model = TSR.from_pretrained(source, config_name="config.yaml", weight_name="model.ckpt").eval().to(device)
+    if loader == "mmap":
+        if device != "cpu":
+            raise ValueError("mmap loader is CPU only")
+        from omegaconf import OmegaConf
+        model_path = pathlib.Path(source)
+        cfg = OmegaConf.load(model_path / "config.yaml")
+        OmegaConf.resolve(cfg)
+        model = TSR(cfg)
+        weights = torch.load(model_path / "model.ckpt", map_location="cpu", weights_only=True, mmap=True)
+        model.load_state_dict(weights, strict=True, assign=True)
+        model.eval()
+    else:
+        model = TSR.from_pretrained(source, config_name="config.yaml", weight_name="model.ckpt").eval().to(device)
     model.renderer.set_chunk_size(4096)
     return model
 
@@ -81,7 +94,9 @@ def generate(out, sample, resolution, relax, device='cpu'):
         im.save(out/"input.png")
         start=time.monotonic()
         before = load_model.cache_info().hits
-        model = load_model(os.getenv("FORGE_MODEL_PATH", "stabilityai/TripoSR"), device)
+        loader = selected_loader(device, os.environ)
+        report["cpu_weights_loader"] = loader
+        model = load_model(os.getenv("FORGE_MODEL_PATH", "stabilityai/TripoSR"), device, loader=loader)
         report["model_reused"] = load_model.cache_info().hits > before
         report["load_seconds"]=time.monotonic()-start
         inference_start = time.monotonic()

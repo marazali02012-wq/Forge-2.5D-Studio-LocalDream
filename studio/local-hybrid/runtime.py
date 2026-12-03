@@ -56,7 +56,7 @@ def install(a):
      shutil.copyfileobj(incoming,out,1024*1024)
    check_file(dest,digest)
   refs=stage/"hf/hub/models--facebook--dino-vitb16/refs"; refs.mkdir();(refs/"main").write_text(DINO)
-  for name in ["runtime.py","worker.py","cpu_probe.py","torchmcubes.py","requirements.txt","manager.py","hardware.py","engine_adapter.py","network_guard.py"]:
+  for name in ["runtime.py","worker.py","cpu_probe.py","cpu_loader.py","torchmcubes.py","requirements.txt","manager.py","hardware.py","engine_adapter.py","network_guard.py"]:
    shutil.copyfile(ROOT/name,stage/name)
   # Build venv at its final path because virtualenv scripts embed absolute paths.
   stage.rename(rt)

@@ -1,0 +1,46 @@
+{
+  "jobs": [
+    {
+      "model": "teapot",
+      "file": "01.glb",
+      "id": "a2a33856003c286ab2e76378b6659e97",
+      "device": "cpu",
+      "real": true,
+      "sha256": "51554d5e90c677b3e1494443970bca57fbc0e75ab0b736051e4da4140c214669",
+      "bytes": 606584,
+      "cpu_weights_loader": "mmap"
+    },
+    {
+      "model": "turtle",
+      "file": "02.glb",
+      "id": "519977713f4180c00a075be2b4c0c63d",
+      "device": "cpu",
+      "real": true,
+      "sha256": "3190969d2c89c427d3d49281043f877ae55f766ed67d370628cb1fa11ee670ae",
+      "bytes": 326964,
+      "cpu_weights_loader": "mmap"
+    }
+  ],
+  "submissions_seconds": 0.06241035099992587,
+  "cpu_threads": 4,
+  "production_window_seconds": 44.09741139411926,
+  "observed_serial": true,
+  "per_job_seconds": [
+    23.691,
+    20.398
+  ],
+  "memory": {
+    "samples": 169,
+    "inference_samples": 141,
+    "distinct_inference_processes": 2,
+    "tree_max_processes_with_inference": 5,
+    "complete_pss_samples": 141,
+    "complete_rss_samples": 141,
+    "sampled_tree_pss_kib_max": 3148919,
+    "sampled_tree_rss_kib_max": 3163516,
+    "inference_hwm_kib_max": 3117200,
+    "largest_waited_process_peak_rss_kib": 3116428,
+    "sample_every_seconds": 0.25,
+    "coverage_ok": true
+  }
+}

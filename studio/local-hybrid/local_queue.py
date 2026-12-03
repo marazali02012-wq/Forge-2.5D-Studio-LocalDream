@@ -118,6 +118,9 @@ def work(q,runtime,threads=2,timeout=600,gpu_python=None):
     raw=glb.read_bytes()
     if struct.unpack_from("<4sII",raw)!=(b"glTF",2,len(raw)):raise ValueError("Invalid GLB")
     report={"id":jid,"device":meta["selected"],"real":True,"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}
+    trace=json.loads((output/"report.json").read_text())
+    if trace.get("cpu_weights_loader") in ("stock","mmap"):
+     report["cpu_weights_loader"]=trace["cpu_weights_loader"]
     if not q.finish(jid,raw,report):raise RuntimeError("Job was no longer active")
     return {"state":"done",**report}
   except (OSError,ValueError,RuntimeError,subprocess.TimeoutExpired) as err:
