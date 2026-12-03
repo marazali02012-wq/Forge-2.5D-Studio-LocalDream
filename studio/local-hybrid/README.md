@@ -105,6 +105,24 @@ Daha önce alınmış aynı sürümü ağsız kopyalamak için `--from-directory
 yalnız SHA ve boyut denetimi için `--verify-only` kullan. Yarım veya bozuk
 dosya asıl ada konmaz, mevcut dosya ezilmez. Ağırlıklar ZIP'e dahil değildir.
 
+## İsteğe bağlı NVIDIA ile yerel arayüz
+
+NVIDIA sürücüsü olan Linux bilgisayarda, doğrulanmış CPU kurulumuna
+dokunmadan ayrı bir CUDA destekli PyTorch Python ortamı bağlanabilir:
+
+```bash
+python3 pkg/launch.py --runtime ./forge-runtime --gpu-python /tam/yol/gpu/bin/python --check-only
+python3 pkg/launch.py --runtime ./forge-runtime --gpu-python /tam/yol/gpu/bin/python
+```
+
+İkinci komut yerel tarayıcı akışını açar; kuyruk kipi de aynı ayarı alır.
+NVIDIA otomatik seçimde kullanılır, GPU yoksa iş CPU'da yürür. Çalışan
+bir GPU olmasa bile uyumlu CUDA Python bağlantısı korunur; yönetici her
+işte aygıtı yeniden yoklar. Yanlış paket sürümü veya CPU-only PyTorch
+GPU seçeneğini devre dışı bırakır, CPU hizmetini kapatmaz. Parametre
+verilmezse önceki CPU davranışı ve kontrol çıktısı aynıdır. Başlatıcı
+donanım, sürücü ya da ücretli hizmet kurmaz.
+
 ## CUDA doğrulama aracı
 
 Kurulu bir CUDA Python ortamında `pkg/gpu_acceptance.py`, zorunlu gerçek

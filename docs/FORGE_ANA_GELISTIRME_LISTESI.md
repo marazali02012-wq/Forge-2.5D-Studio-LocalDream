@@ -274,3 +274,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 - 2026-12-04: **H08 gerçek Tesla T4 üretimi ve GPU görünürlüğü kapalıyken gerçek CPU üretimi doğrulandı.** [Kanıt ve sınırlar](../verification/f01/h08/remote-t4/README.md). Her iki GLB Khronos 0 hata/0 uyarı; beş açı incelendi. Fiziksel kesinti ve kalıcı GPU kurulumu doğrulanmadı. Üretim kodu değişmedi.
 
 - 2026-12-04: **H08 GPU kabul aracına TripoSR ViT sürüm ön kontrolü eklendi.** [Kök neden ve test](../verification/f01/h08/encoder-preflight/README.md). 51/51 Python testi; uyumsuz sürümde üretim başlamıyor. Gerçek GPU’suz Linux kontrolü kod 1 ve sonuç yok. Yeni gerçek GPU çalıştırması ve fiziksel kesinti açık; üretim motoru değişmedi.
+
+- 2026-12-04: **H08 isteğe bağlı NVIDIA ayarı normal Forge başlatıcısına bağlandı.** [Kök neden ve gerçek tarayıcı kanıtı](../verification/f01/h08/local-gpu-launcher/README.md). 55 test; GPU olmayan Linux’ta yerel kuyruk gerçek CPU GLB indirdi (59,373 sn, Khronos 0/0, beş açı). Yeni yolun pozitif GPU tarayıcı testi ve fiziksel kesinti açık. Canlı sistem aynı.

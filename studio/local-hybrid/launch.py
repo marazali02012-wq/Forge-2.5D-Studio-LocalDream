@@ -1,4 +1,4 @@
-"""Install explicitly or launch Forge's verified local Linux CPU runtime."""
+"""Install or launch local Forge with CPU and opt-in NVIDIA CUDA."""
 import argparse
 import json
 import os
@@ -42,6 +42,27 @@ def check(runtime):
     return {"ready":True,"device":"cpu","local_only":True,"verified_assets":len(ASSETS)}
 
 
+def gpu_option(path):
+    """Return vetted join configuration and a user-visible readiness reason."""
+    from gpu_acceptance import GPU_ENCODER_VERSIONS, gpu_encoder_versions
+    from hardware import inspect_gpu, classify
+
+    # Resolving a venv symlink would select the wrong interpreter.
+    path = path.absolute()
+    if not path.is_file() or not os.access(path, os.X_OK):
+        return None, "gpu-python-unavailable"
+    try:
+        if gpu_encoder_versions(path) != GPU_ENCODER_VERSIONS:
+            return None, "encoder-version-mismatch"
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None, "encoder-probe-failed"
+    probe = inspect_gpu(str(path))
+    if probe.get("backend") != "cuda":
+        return None, "cuda-build-unavailable"
+    # A CUDA build can gain visibility later; the manager checks each job.
+    return str(path), "cuda-ready" if classify(probe) == "cuda" else "cuda-not-visible"
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--runtime", type=Path, default=Path("forge-runtime"))
@@ -50,6 +71,7 @@ def main():
     install.add_argument("--download-assets", action="store_true", help="İlk kurulumda internetten indir")
     p.add_argument("--reuse-python", type=Path, help="Önceden kurulmuş CPU Python ortamı")
     p.add_argument("--wheelhouse", type=Path, help="Çevrimdışı, SHA kilitli CPython 3.11 bağımlılıkları")
+    p.add_argument("--gpu-python", type=Path, help="İsteğe bağlı ayrı NVIDIA CUDA Python yolu")
     p.add_argument("--queue-directory", type=Path)
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--threads", type=int, choices=(1,2,3,4), default=4)
@@ -81,12 +103,23 @@ def main():
                 args.extend(["--reuse-python",str(a.reuse_python.absolute())])
             subprocess.run(args, check=True)
         status = check(root)
+        gpu_python = None
+        if a.gpu_python:
+            gpu_python, reason = gpu_option(a.gpu_python)
+            status["gpu_status"] = reason
+            if reason == "cuda-ready":
+                status["device"] = "auto"
+            if not a.check_only:
+                print(f"NVIDIA ön kontrolü: {reason}. CUDA kullanılamazsa CPU devam eder.",
+                      file=sys.stderr, flush=True)
         if a.check_only:
             print(json.dumps(status))
             return
         print("CPU ön kontrolü geçti. Forge yalnız bu bilgisayarda açılıyor.",file=sys.stderr,flush=True)
         args = [sys.executable,str(PACKAGE/"local_link.py"),"--runtime",str(root),
                 "--port",str(a.port),"--threads",str(a.threads)]
+        if gpu_python:
+            args.extend(["--gpu-python", gpu_python])
         if a.queue_directory:
             args.extend(["--queue-directory",str(a.queue_directory.resolve())])
         if a.low_memory:
