@@ -1,0 +1,94 @@
+[
+  {
+    "file": "clock-color.glb",
+    "input": {
+      "sha": "7e5fe386ebc3350a0598a909e1de9d94980e9d39352262bceea8eb16370a0308",
+      "bytes": 863232,
+      "vertexCount": 17950,
+      "triangleCount": 35999,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 35999
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "a85a89dcf18368f54a8f9e51ba99d4cfaf94e64472577b55d7e8da6838f99f4d",
+      "bytes": 863316,
+      "vertexCount": 17950,
+      "triangleCount": 35999,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "eagle-color.glb",
+    "input": {
+      "sha": "a39fc2b8a2de8a73b60f7bcac6c038bd45ae81ea4079e97138bc2e222212c081",
+      "bytes": 864820,
+      "vertexCount": 17994,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 36000
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "197c66a748d509ccc554bebe47f1cc8b245ffe4d382d270755fe79db3cbf87db",
+      "bytes": 864868,
+      "vertexCount": 17994,
+      "triangleCount": 36000,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "side_view": {
+    "iou": 0.4811768427712749,
+    "guard": 0.83,
+    "fit": [
+      1.08,
+      0,
+      -5
+    ],
+    "vertices": 17994,
+    "painted": 0,
+    "status": "registration_rejected"
+  },
+  "empty_mask": {
+    "status": "mask_rejected",
+    "opaque_pixels": 0,
+    "painted": 0
+  }
+}

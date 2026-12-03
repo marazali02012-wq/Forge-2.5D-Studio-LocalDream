@@ -1,0 +1,15 @@
+{
+  "iou": 0.8629997280391624,
+  "guard": 0.83,
+  "fit": [
+    1.0,
+    0,
+    0
+  ],
+  "vertices": 17994,
+  "painted": 4014,
+  "status": "candidate",
+  "back_changed": 0,
+  "geometry_bin_exact": true,
+  "sha256": "a39fc2b8a2de8a73b60f7bcac6c038bd45ae81ea4079e97138bc2e222212c081"
+}
