@@ -1,0 +1,21 @@
+{
+  "mode": "cpu",
+  "preflight": {
+    "ready": true,
+    "device": "cpu",
+    "local_only": true,
+    "verified_assets": 4,
+    "gpu_status": "cuda-build-unavailable"
+  },
+  "device": "cpu",
+  "real_generation": true,
+  "sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778",
+  "bytes": 513496,
+  "browser_seconds": 35.458,
+  "external_browser_requests": 0,
+  "khronos": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "hardware_disconnect_tested": false
+}
