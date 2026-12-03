@@ -1,0 +1,98 @@
+[
+  {
+    "file": "mekanik-01.glb",
+    "input": {
+      "sha": "9a91e756c24a9a2ea6be6a42668ee3243129023fb76b7cf6ebf30a9ac095e530",
+      "bytes": 744532,
+      "vertexCount": 14293,
+      "triangleCount": 28586,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 28586
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "a36e5fdfcd4e3aff099c61b661da228306965715be6891b3695b878b5190324e",
+      "bytes": 687148,
+      "vertexCount": 14293,
+      "triangleCount": 28586,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "bilesik_ve_ince-01.glb",
+    "input": {
+      "sha": "9c99cff5219ed6d162f650b1e548fac6f80026d74eb3deb6867741184f3c34e7",
+      "bytes": 623108,
+      "vertexCount": 11956,
+      "triangleCount": 23920,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 23920
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "ddb4e870b95a60b6c90f6a600730e0e10e9c3df3bf44f2ffdf2e07be0c4d1619",
+      "bytes": 575052,
+      "vertexCount": 11956,
+      "triangleCount": 23920,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]

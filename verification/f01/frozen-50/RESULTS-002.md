@@ -1,0 +1,9 @@
+# F01 — sabit set 3–5, iki doğrulanmış üretim
+
+- **03 / ev_esyasi-01 (Met 14358): beklemede.** Açık kaynak URL aynı 599×403 boyutta farklı baytlar döndürdü. Yeni SHA 76d144e2e6776d93c074e93e9a6402c7215464b9e7c802e50e510467ffe5b6b2, kayıtlı SHA 220c80c249259258ffc6c23d00ad0d74c6a2ca0db97e4b82c8509d65c04f4700. Yeni dosya kullanılmadı. Doğrulanmış özel Drive arşivinde doğru isim görüldü; web önizlemesi açıldı ama araç ZIP'in baytlarını alamadı. Kayıt değiştirilmedi; model üretilmedi ve red/başarı sayılmadı.
+- **04 / mekanik-01: ret.** Kasa ve üst çıkıntılar kabaca korunuyor. Yuvarlak kadran ve ahşap korniş keskinliğini kaybetti, kadran girintili bir lekeye dönüştü. 28.586 üçgen. Kaynak: [Illuminator-1](https://commons.wikimedia.org/wiki/File:Illuminator-1.jpg), Jdolson at English Wikipedia, public domain.
+- **05 / bilesik_ve_ince-01: ret.** Uzun tekne silüeti var; ayrı direkler, yelkenler ve aralarındaki boşluklar tek bir ince tabakada birleşiyor. 23.920 üçgen. Kaynak: [Schiffsmodell Belem2](https://commons.wikimedia.org/wiki/File:Schiffsmodell_Belem2.jpg), Schlurcher, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0). Kaynak fotoğraf aynı baytlarla kullanıldı; karşılaştırma görüntülerinde küçültüldü, 3B aday türetilmiş bir test çıktısıdır.
+
+İki gerçek TripoSR CPU 128 GLB, %85 sabit kadraj. Blender'da aynı ölçekle beş nötr geometri açısı. R70.34 çevrimdışı 2/2 aç/dışa aktar ve dört Khronos 0 hata/0 uyarı. Editörün genel GLB içe aktarma yönü nötr A/B ile aynı değil; renk ekranları ayrı, geometrik puanlama karşılaştırma levhalarından. Sabit setin ilk iki sonucu ile toplam **0/4 tam görsel kabul**, 46 girdi denenmedi (03 dâhil). Bu, henüz bitmemiş stok testinin sonucudur, uygulamanın genel oranı değil. Varsayılan, cihaz ve canlı değişmedi.
+
+Özel Drive ZIP'i yerel ve uzak SHA-256: `4f61bc713dadb6e14d26405616c172effc8b9eb8aeaa7006f3eb29bf6e190ee7`.
