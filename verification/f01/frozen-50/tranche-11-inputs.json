@@ -1,0 +1,51 @@
+[
+  {
+    "id": "W85764671",
+    "title": "File:Camera Zenit 11 on a tripod.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Camera_Zenit_11_on_a_tripod.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Camera_Zenit_11_on_a_tripod.jpg/960px-Camera_Zenit_11_on_a_tripod.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "credit": "Dmitry Makeev",
+    "source": "Wikimedia Commons",
+    "group": "bilesik_ve_ince",
+    "slot": 5,
+    "size": [
+      960,
+      640
+    ],
+    "sha256": "4cb388d53628679c568e36571fa96b9aac957d55968977d2d5051c8205510376",
+    "photo": "bilesik_ve_ince-05-W85764671.jpg",
+    "visible_features": [
+      "Öne uzayan kamera lensi",
+      "Üç ayrı destek ayağı ve aralıklar"
+    ],
+    "quality_result": null,
+    "case": "camera-25"
+  },
+  {
+    "group": "insan",
+    "slot": 6,
+    "keyword": "bust",
+    "id": 231134,
+    "title": "Bust",
+    "kind": "Bust",
+    "license": "CC0",
+    "credit": "Purchase, Friends of European Sculpture and Decorative Arts Gifts, Edward J. Gallagher Jr. Bequest, in memory of his father, Edward Joseph Gallagher, his mother, Ann Hay Gallagher, and his son, Edward Gallagher III, and The Isak and Rose Weinman Foundation Inc. Gift, 2005",
+    "link": "https://www.metmuseum.org/art/collection/search/231134",
+    "url": "https://images.metmuseum.org/CRDImages/es/web-large/DP116788.jpg",
+    "sha256": "2e8cab06879b5dcb265e043b42a59e08b0944a1fd96059e04eb0a9ac87153290",
+    "size": [
+      600,
+      600
+    ],
+    "photo": "insan-06-231134.jpg",
+    "isPublicDomain": true,
+    "visible_features": [
+      "Yüz ve kabarık saç sınırı",
+      "Omuz ve ayrı koyu kaide"
+    ],
+    "quality_result": null,
+    "case": "person-26"
+  }
+]

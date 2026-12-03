@@ -1,0 +1,40 @@
+[
+  {
+    "name": "camera-25",
+    "inputSha": "93b60e0f944b02e99e9b2208123f590bb4577cedfdc8f8eb51995f8b06be58d8",
+    "outputSha": "84e539c5b34858eb29d62039c9e65f3ccfb6685364fabc211e2bedd38ca903a9",
+    "triangles": 14324,
+    "textures": 0,
+    "errors": 0,
+    "warnings": 0,
+    "externalRequests": 0,
+    "alerts": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ]
+  },
+  {
+    "name": "person-26",
+    "inputSha": "77e37e3f3e92f5db0ef77201af915bc88c69e7c71977e242b78898851c4320fe",
+    "outputSha": "e854df255d3e196e4538990ba8089df8fbb3b59dc0a0fb993a6f99435f9d3374",
+    "triangles": 23972,
+    "textures": 0,
+    "errors": 0,
+    "warnings": 0,
+    "externalRequests": 0,
+    "alerts": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ]
+  },
+  {
+    "negative": "broken GLB rejected",
+    "alerts": [
+      "Geçersiz GLB başlığı"
+    ]
+  }
+]
