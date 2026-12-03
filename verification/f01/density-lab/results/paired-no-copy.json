@@ -1,0 +1,92 @@
+{
+  "orders": {
+    "archer": [
+      {
+        "enabled": false,
+        "seconds": 2.113100282999767,
+        "exact": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "enabled": true,
+        "seconds": 2.123890087000291,
+        "exact": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "enabled": true,
+        "seconds": 2.0984632439999586,
+        "exact": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "enabled": false,
+        "seconds": 2.151375772999927,
+        "exact": [
+          true,
+          true,
+          true
+        ]
+      }
+    ],
+    "teapot": [
+      {
+        "enabled": true,
+        "seconds": 2.084228807999807,
+        "exact": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "enabled": false,
+        "seconds": 2.1824844629995823,
+        "exact": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "enabled": false,
+        "seconds": 2.228580144999796,
+        "exact": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "enabled": true,
+        "seconds": 2.4806062069997097,
+        "exact": [
+          true,
+          true,
+          true
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "archer": {
+      "off_s": 2.132238027999847,
+      "on_s": 2.1111766655001247,
+      "percent_reduction": 0.9877585064683836
+    },
+    "teapot": {
+      "off_s": 2.2055323039996892,
+      "on_s": 2.2824175074997584,
+      "percent_reduction": -3.486015750512439
+    }
+  }
+}
