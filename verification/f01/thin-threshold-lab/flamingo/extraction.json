@@ -1,0 +1,22 @@
+{
+  "25": {
+    "sha256": "761a6f94fde183294807fe0ed2e1f304ae0c1ff99edaea7d25744682d3cb11cc",
+    "archive_exact": true
+  },
+  "20": {
+    "sha256": "51b216f562c44c1af6e197255279180ceded6dae378a91974cd7a982ca1f97b7",
+    "vertices": 5546,
+    "triangles": 11056,
+    "watertight": true,
+    "seconds": 2.6851916179998625,
+    "bytes": 289252
+  },
+  "30": {
+    "sha256": "90f8938a2926e198842a96f2a9cc2cb04ce5c71dc4198069cf12d47809c2267e",
+    "vertices": 5248,
+    "triangles": 10452,
+    "watertight": true,
+    "seconds": 2.6323960169997918,
+    "bytes": 273660
+  }
+}
