@@ -49,6 +49,7 @@ def main():
     install.add_argument("--assets", type=Path, help="Dört doğrulanmış yerel varlığın klasörü")
     install.add_argument("--download-assets", action="store_true", help="İlk kurulumda internetten indir")
     p.add_argument("--reuse-python", type=Path, help="Önceden kurulmuş CPU Python ortamı")
+    p.add_argument("--wheelhouse", type=Path, help="Çevrimdışı, SHA kilitli CPython 3.11 bağımlılıkları")
     p.add_argument("--queue-directory", type=Path)
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--threads", type=int, choices=(1,2,3,4), default=4)
@@ -60,6 +61,8 @@ def main():
     if not 0 <= a.port <= 65535:
         p.error("Port 0–65535 arasında olmalı.")
     provision = bool(a.assets or a.download_assets)
+    if a.wheelhouse and (a.reuse_python or not a.assets):
+        p.error("--wheelhouse yalnız yerel --assets ile ve --reuse-python olmadan kullanılabilir.")
     if a.reuse_python and not provision:
         p.error("--reuse-python yalnız açık kurulum seçeneğiyle kullanılabilir.")
     if a.queue_directory and not (PACKAGE/"queue_guard.py").is_file():
@@ -71,6 +74,8 @@ def main():
                 raise ValueError("Var olan kurulumun üzerine yazılmaz. Yeni bir dizin seç.")
             args = [sys.executable,str(PACKAGE/"runtime.py"),"install","--runtime",str(root)]
             args.extend(["--assets",str(a.assets.resolve())] if a.assets else ["--download-assets"])
+            if a.wheelhouse:
+                args.extend(["--wheelhouse",str(a.wheelhouse.resolve())])
             if a.reuse_python:
                 # Do not resolve the symlink at the venv entry point.
                 args.extend(["--reuse-python",str(a.reuse_python.absolute())])

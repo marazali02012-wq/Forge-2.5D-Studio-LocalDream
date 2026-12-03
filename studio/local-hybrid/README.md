@@ -79,3 +79,16 @@ CPU Python'u doğrular, ardından 127.0.0.1 adresinde yerel arayüzü başlatır
 veya açıkça internetli `--download-assets` kullanılabilir.
 `--check-only` servis açmadan kontrol eder; `--queue-directory ./forge-local-queue`
 ve `--low-memory` isteğe bağlıdır. Var olan çalışma dizininin üzerine yazmaz.
+
+## Yeni CPython 3.11 ortamına çevrimdışı kurulum
+
+Linux x86_64 üzerinde Python 3.11 ve sistem kitaplıkları hazırsa, ayrı
+yerel wheel klasörüyle önceki Python kütüphanelerine gerek kalmaz.
+Dört yerel model varlığı yine gerekir. Bu mod paketleri internetten aramaz
+ve 54 sürümün her birini SHA-256 ile doğrular.
+
+```bash
+python3.11 pkg/launch.py --runtime ./forge-runtime --assets ./varliklar \
+  --wheelhouse ./wheelhouse --check-only
+python3.11 pkg/launch.py --runtime ./forge-runtime
+```

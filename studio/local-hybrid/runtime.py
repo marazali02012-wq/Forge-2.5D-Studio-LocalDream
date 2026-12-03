@@ -1,5 +1,5 @@
 """Forge H01: explicit asset provisioning and offline CPU CLI (Linux x86_64)."""
-import argparse, contextlib, hashlib, json, os, pathlib, shutil, subprocess, sys, tarfile, tempfile, urllib.request
+import argparse, contextlib, hashlib, json, os, pathlib, platform, shutil, subprocess, sys, tarfile, tempfile, urllib.request
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
@@ -21,7 +21,7 @@ def parse(argv=None):
  p=argparse.ArgumentParser(description=__doc__); subs=p.add_subparsers(dest="command",required=True)
  i=subs.add_parser("install");i.add_argument("--runtime",type=Path,required=True)
  a=i.add_mutually_exclusive_group(required=True);a.add_argument("--assets",type=Path);a.add_argument("--download-assets",action="store_true")
- i.add_argument("--source-archive",type=Path);i.add_argument("--reuse-python",type=Path)
+ i.add_argument("--source-archive",type=Path);i.add_argument("--reuse-python",type=Path);i.add_argument("--wheelhouse",type=Path)
  r=subs.add_parser("run");r.add_argument("--runtime",type=Path,required=True);r.add_argument("--image",type=Path,required=True);r.add_argument("--output",type=Path,required=True)
  r.add_argument("--resolution",type=int,choices=(128,192),default=128);r.add_argument("--threads",type=int,choices=(1,2,3,4),default=4)
  return p.parse_args(argv)
@@ -34,7 +34,20 @@ def source_archive(a, temp):
  s=temp/"source.tar"
  subprocess.run(["git","-C",str(git),"archive","--format=tar","-o",str(s),ENGINE,"tsr","LICENSE"],check=True)
  return s
+def install_wheels(interpreter,house,lock):
+ cmd=[interpreter,"-m","pip","--isolated","--disable-pip-version-check"]
+ subprocess.run(cmd+["install","--no-index","--no-cache-dir","--only-binary=:all:","--require-hashes",
+                    "--find-links",str(house),"-r",str(lock)],check=True)
+ subprocess.run(cmd+["check"],check=True)
+
 def install(a):
+ if a.wheelhouse:
+  if a.reuse_python or not a.assets: raise ValueError("--wheelhouse requires local --assets and no --reuse-python")
+  if platform.python_implementation()!="CPython" or sys.version_info[:2]!=(3,11) or sys.platform!="linux" or platform.machine()!="x86_64":
+   raise ValueError("--wheelhouse requires CPython 3.11 on Linux x86_64")
+  if not a.wheelhouse.is_dir():raise FileNotFoundError("Offline wheelhouse directory not found")
+  lock=ROOT/"requirements-linux-x86_64-cp311.lock"
+  if not lock.is_file():raise FileNotFoundError("Bundled offline wheel lock not found")
  rt=a.runtime.resolve()
  if rt.exists(): raise FileExistsError("Runtime directory already exists; choose a new directory")
  rt.parent.mkdir(parents=True,exist_ok=True)
@@ -66,8 +79,11 @@ def install(a):
   else:
    subprocess.run([sys.executable,"-m","venv",str(rt/".venv")],check=True)
    interpreter=str(rt/".venv/bin/python")
-   subprocess.run([interpreter,"-m","pip","install","--index-url","https://download.pytorch.org/whl/cpu","torch==2.5.1","torchvision==0.20.1"],check=True)
-   subprocess.run([interpreter,"-m","pip","install","-r",str(rt/"requirements.txt")],check=True)
+   if a.wheelhouse:
+    install_wheels(interpreter,a.wheelhouse.resolve(),lock)
+   else:
+    subprocess.run([interpreter,"-m","pip","install","--index-url","https://download.pytorch.org/whl/cpu","torch==2.5.1","torchvision==0.20.1"],check=True)
+    subprocess.run([interpreter,"-m","pip","install","-r",str(rt/"requirements.txt")],check=True)
   subprocess.run([interpreter,"-I","-c","import torch,torchvision,skimage,rembg; assert torch.version.cuda is None"],check=True)
   (rt/"runtime.json").write_text(json.dumps({"python":interpreter,"engine":ENGINE,"weights":WEIGHTS,"external_python":bool(a.reuse_python)},indent=2)+"\n")
  except Exception:
