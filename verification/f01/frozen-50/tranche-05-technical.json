@@ -1,0 +1,146 @@
+[
+  {
+    "file": "ev_esyasi-02.glb",
+    "input": {
+      "sha": "492ecdfe433d215be425fbb6920d48de85de2d962e3ba3f4f0e458d83be0164d",
+      "bytes": 733040,
+      "vertexCount": 14072,
+      "triangleCount": 28144,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 28144
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "c9b4e2ed403014ce27a1aa234393637c97f4a91358e18237adfa7953dbafdab2",
+      "bytes": 676540,
+      "vertexCount": 14072,
+      "triangleCount": 28144,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "mekanik-02.glb",
+    "input": {
+      "sha": "1c3afc04ea2d6b01b482b97af4002324d950df05943cef5607d3656af0e9adb5",
+      "bytes": 872964,
+      "vertexCount": 16761,
+      "triangleCount": 33530,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 33530
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "8f03414c976a2cbbafd307901bfa956cd68514bd0b51ba19303585114c8a24ec",
+      "bytes": 805660,
+      "vertexCount": 16761,
+      "triangleCount": 33530,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  },
+  {
+    "file": "bilesik_ve_ince-02.glb",
+    "input": {
+      "sha": "fe7c813cf6dbdd34a74a8764d4f60df22581c30c575bc00b0cb8f526a9daf3e0",
+      "bytes": 67644,
+      "vertexCount": 1278,
+      "triangleCount": 2548,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 2548
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "f611b8c4b32f8fb58449b135c9a60698b180854c9582b74c9d93db20fdc22e41",
+      "bytes": 62372,
+      "vertexCount": 1278,
+      "triangleCount": 2548,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]

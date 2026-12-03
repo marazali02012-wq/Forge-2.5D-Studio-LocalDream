@@ -1,0 +1,16 @@
+{
+  "source_id": "W14658402",
+  "sha256": "98594501f36af5674cc0032dcc396c9e6c2cdcda7b8aa122c0e0d2a27d919f17",
+  "size": [
+    960,
+    720
+  ],
+  "region_box": [
+    0,
+    0,
+    686,
+    720
+  ],
+  "method": "manual source-image region, reused default U2Netp and sample pad",
+  "counts_as_frozen_baseline": false
+}

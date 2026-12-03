@@ -1,0 +1,50 @@
+[
+  {
+    "file": "building-selected.glb",
+    "input": {
+      "sha": "b1a90437268abd2138fb938097a2db33fa0e9f3ed8475aa5d0dc0bec95db7eba",
+      "bytes": 945248,
+      "vertexCount": 18151,
+      "triangleCount": 36310,
+      "attributes": [
+        "POSITION",
+        "COLOR_0",
+        "NORMAL"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": [
+        "BUFFER_VIEW_TARGET_MISSING"
+      ]
+    },
+    "editor": {
+      "loaded": true,
+      "valid": true,
+      "triangles": 36310
+    },
+    "dialogs": [
+      [
+        "confirm",
+        "Mevcut modeli GLB ile değiştir? Önce projeni kaydet."
+      ]
+    ],
+    "jsErrors": [],
+    "networkRequests": 0,
+    "output": {
+      "sha": "90468fec8cb51bb4fe9ca2c17ab37ff12b4f53684c2d4f93620ddccf0c8af96e",
+      "bytes": 872416,
+      "vertexCount": 18151,
+      "triangleCount": 36310,
+      "attributes": [
+        "POSITION",
+        "NORMAL",
+        "COLOR_0"
+      ],
+      "textures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "issueCodes": []
+    }
+  }
+]
