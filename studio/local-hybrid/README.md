@@ -70,3 +70,12 @@ toplam RAM'li cihaz veya fiziksel CUDA doğrulanmadı.
 FORGE_CPU_LOW_MEMORY=1 python3 pkg/local_link.py --runtime ./forge-runtime \
   --queue-directory ./forge-local-queue
 ```
+
+## Tek komutla Linux açılışı
+
+Kurulu bir çalışma ortamı varsa `python3 pkg/launch.py` dört varlığı ve
+CPU Python'u doğrular, ardından 127.0.0.1 adresinde yerel arayüzü başlatır.
+İlk kurulum için `--assets ./varliklar --reuse-python /path/to/cpu/python`
+veya açıkça internetli `--download-assets` kullanılabilir.
+`--check-only` servis açmadan kontrol eder; `--queue-directory ./forge-local-queue`
+ve `--low-memory` isteğe bağlıdır. Var olan çalışma dizininin üzerine yazmaz.
