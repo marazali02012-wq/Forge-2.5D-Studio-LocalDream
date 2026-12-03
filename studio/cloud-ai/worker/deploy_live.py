@@ -199,6 +199,7 @@ def main():
                 {"name": "COORDINATOR", "type": "durable_object_namespace", "class_name": "ForgeCoordinator"}]
     for key, value in {"KAGGLE_OWNER": "nurettindon", "ALLOWED_ORIGINS": origin, "MAX_ACTIVE": "1",
                        "MAX_NEW_PER_DAY": per_day, "REQUIRE_COORDINATOR": "1", "FORGE_ACCOUNT_JOBS": "1",
+                       "FAST_ANIMATED_DELIVERY": "1",
                        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_AnhfCXMeiLyEqFMa60caFw_zXY-_0fn"}.items():
         bindings.append({"name": key, "type": "plain_text", "text": value})
     metadata = {"main_module": "forge_worker.mjs", "compatibility_date": "2026-11-01", "bindings": bindings}
