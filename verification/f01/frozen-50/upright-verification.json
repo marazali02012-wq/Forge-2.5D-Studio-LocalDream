@@ -1,0 +1,56 @@
+{
+  "33": {
+    "sha256": "dffa5605e03594cb448eea0c4f22f363091058cd1928b365c1fcb7aa0203e789",
+    "indices_equal": true,
+    "color_bytes_equal": true,
+    "rigid_axis_permutation": true,
+    "pre_transformed_source_rejected": true
+  },
+  "34": {
+    "sha256": "a8ca01a80b2bf0ac8a76d0cce121412f3eaac4002e68d56e94740655ce9920ea",
+    "indices_equal": true,
+    "color_bytes_equal": true,
+    "rigid_axis_permutation": true,
+    "pre_transformed_source_rejected": true
+  },
+  "editor": {
+    "out": [
+      {
+        "label": "upright-33",
+        "triangles": 24832,
+        "raw": [
+          0,
+          0
+        ],
+        "exported": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "upright-34",
+        "triangles": 18480,
+        "raw": [
+          0,
+          0
+        ],
+        "exported": [
+          0,
+          0
+        ]
+      }
+    ],
+    "errors": [],
+    "requests": []
+  },
+  "mask_iou": {
+    "33": {
+      "before": 0.5892,
+      "after": 0.7795
+    },
+    "34": {
+      "before": 0.3077,
+      "after": 0.6289
+    }
+  }
+}

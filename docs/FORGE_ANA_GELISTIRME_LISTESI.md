@@ -414,3 +414,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-03: **29 terazi ret, 30 iki şamdan kabul; stok 5/30, 20 denenmedi.** [Görsel ve teknik kanıt](../verification/f01/frozen-50/RESULTS-013.md). Terazide bağlantı ve ağırlıklar karıştı; şamdan gövdeleri ve tabanları ayrıldı. 2/2 editör, 4 Khronos 0/0. F01 açık; sırada 31–32.
 
 - 2026-12-03: **31 Zafer Başı ve 32 Balık görsel ret; stok 5/32, 18 denenmedi.** [Sonuç ve kök neden](../verification/f01/frozen-50/RESULTS-014.md). Balıkta maske boşluğu dolu bıraktı, GLB kapalı Euler 2. İki gerçek CPU GLB ve iki editör dışa aktarımı Khronos 0/0; F01 açık, varsayılan değişmedi.
+
+- 2026-12-04: **F01 33–34 kalite ve eksen deneyi.** [Görsel karar ve gerçek GLB denetimi](../verification/f01/frozen-50/RESULTS-015.md). Stok 5/34; yoğunluk 32 daha iyi değil, reddedildi. İki gerçek CPU çıktısında isteğe bağlı eksen düzeltmesi editörde doğru dik ön yönü verdi; indeks/renk değişmedi, yüzey ayrıntısı kazanımı yok. 6/6 gerçek editör, 12 GLB Khronos 0/0, beş açı. CPU işçi tepe RSS ~3,65 GiB. Varsayılan ve canlı değişmedi; Android ve dış üretim açık.

@@ -1,0 +1,189 @@
+{
+  "records": {
+    "stock-33": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "3310b710c0544d0aceeeffc0e6cc1d0cae0707b206342182e37c3730c839ac8c",
+      "foreground_bbox": [
+        100,
+        134,
+        435,
+        568
+      ],
+      "foreground_size": [
+        335,
+        434
+      ],
+      "load_seconds": 7.949265247000085,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 12414,
+      "faces": 24832,
+      "watertight": true,
+      "bytes": 646868,
+      "seconds": 22.177579409000145,
+      "peak_rss_kib_linux": 3818252,
+      "glb_sha256": "48ccfbd0ef5cf92c755be1aa82c484d34d9ec222593bd9b4e3d0b67880b11cde",
+      "export_sha256": "996e2860e237653a7b37c8ec24d294566d7139280336a8c721c5954ed3f7fa7e",
+      "density_threshold": 25
+    },
+    "stock-34": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "a1640f4a9c200e4a56a64538cf17c55b077e29b3a1738088e7c3a2df8fd1d142",
+      "foreground_bbox": [
+        0,
+        56,
+        694,
+        762
+      ],
+      "foreground_size": [
+        694,
+        706
+      ],
+      "load_seconds": 9.990171884999882,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 9234,
+      "faces": 18480,
+      "watertight": true,
+      "bytes": 481600,
+      "seconds": 22.67406923999988,
+      "peak_rss_kib_linux": 3830040,
+      "glb_sha256": "a8551328d573e0153269888a67e5aefb2261df104a60ef9b0cf64b4e929ae298",
+      "export_sha256": "acb8827e80c6c85bf1c7a04f7a15df6e25d28f7240254445013e4e89db922bfb",
+      "density_threshold": 25
+    },
+    "iso32-33": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "3310b710c0544d0aceeeffc0e6cc1d0cae0707b206342182e37c3730c839ac8c",
+      "foreground_bbox": [
+        100,
+        134,
+        435,
+        568
+      ],
+      "foreground_size": [
+        335,
+        434
+      ],
+      "load_seconds": 5.922503916000096,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 12248,
+      "faces": 24504,
+      "watertight": true,
+      "bytes": 638288,
+      "seconds": 19.10561202000008,
+      "peak_rss_kib_linux": 3819864,
+      "glb_sha256": "e52debf0f1928bdb595281a28376272aed1fa1f9cd247d6857382db521c6429b",
+      "export_sha256": "167bef597cc7227a1c65b6e4560656470ef7c04ade43e6a59980deba07b95e92",
+      "density_threshold": 32
+    },
+    "iso32-34": {
+      "device": "cpu",
+      "real_generation": true,
+      "model": "stabilityai/TripoSR",
+      "resolution": 128,
+      "input_sha256": "a1640f4a9c200e4a56a64538cf17c55b077e29b3a1738088e7c3a2df8fd1d142",
+      "foreground_bbox": [
+        0,
+        56,
+        694,
+        762
+      ],
+      "foreground_size": [
+        694,
+        706
+      ],
+      "load_seconds": 6.4335534910001115,
+      "components": 1,
+      "vertex_color": true,
+      "normals_exported": true,
+      "vertices": 9074,
+      "faces": 18160,
+      "watertight": true,
+      "bytes": 473284,
+      "seconds": 17.51987027600012,
+      "peak_rss_kib_linux": 3830096,
+      "glb_sha256": "645c62627451e7cd945a1adeef930ac091416351a69782da8994c3131d5870c6",
+      "export_sha256": "9f5045021be9cd830038e33f79ca918f8e1acbc256d57beaa0d4b224e1f8e698",
+      "density_threshold": 32
+    }
+  },
+  "editor_stock": {
+    "out": [
+      {
+        "label": "stock-33",
+        "triangles": 24832,
+        "raw": [
+          0,
+          0
+        ],
+        "exported": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "stock-34",
+        "triangles": 18480,
+        "raw": [
+          0,
+          0
+        ],
+        "exported": [
+          0,
+          0
+        ]
+      }
+    ],
+    "errors": [],
+    "requests": []
+  },
+  "editor_threshold_32": {
+    "out": [
+      {
+        "label": "iso32-33",
+        "triangles": 24504,
+        "raw": [
+          0,
+          0
+        ],
+        "exported": [
+          0,
+          0
+        ]
+      },
+      {
+        "label": "iso32-34",
+        "triangles": 18160,
+        "raw": [
+          0,
+          0
+        ],
+        "exported": [
+          0,
+          0
+        ]
+      }
+    ],
+    "errors": [],
+    "requests": []
+  },
+  "same_prepared_inputs": true,
+  "stock_visual_decisions": {
+    "33": "reject",
+    "34": "reject"
+  }
+}
