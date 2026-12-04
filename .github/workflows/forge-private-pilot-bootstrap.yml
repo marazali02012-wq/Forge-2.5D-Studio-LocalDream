@@ -14,6 +14,7 @@ jobs:
   closed-pilot:
     if: github.event_name == 'push' && github.ref == 'refs/heads/forge-r70-surface-lab' && github.repository == 'marazali02012-wq/Forge-2.5D-Studio-LocalDream'
     timeout-minutes: 8
+    environment: forge-private-bootstrap
     runs-on: ubuntu-latest
     defaults:
       run:

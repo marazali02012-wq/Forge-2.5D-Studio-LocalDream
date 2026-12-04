@@ -69,3 +69,19 @@ Dışarıya açmadan önce yalnız Forge deposu için yetkili GitHub
 bağlantısı, ayrı pilot Worker, Workers Free doğrulaması ve ayrı sırlar
 gereklidir. Mevcut canlı Forge dağıtımı kullanılmaz. Dış cihaz
 ve gerçek donanım kesintisi kabulü hâlâ açıktır.
+
+## İlk yayın için dar yetki
+
+Dashboard'da Workers Free doğrulandı. GitHub entegrasyonu yalnız
+Forge deposuyla sınırlı. Cloudflare'ın otomatik derleme anahtarı
+diğer servisleri ve bütün bölgeleri de kapsıyor; kullanılmaz.
+
+Deney dalındaki `forge-private-pilot-bootstrap.yml` yalnız
+`forge-r70-surface-lab` push olayında çalışır. GitHub'da
+`forge-private-bootstrap` ortamı yalnız bu dala izin vermeli;
+geçici Workers oluşturma anahtarı repo sırrı değil, bu ortamın
+sırrı olmalı. İlk çalıştırma istek dosyası olmadan sadece paket
+doğrulamasıdır. Uzaktan oluşturma ancak açık istek dosyası, geçici
+anahtar, doğru hesap ve route-disabled paketle mümkün. Önce CI'da
+gerçek kuru çalışmayı gör; sonra yalnız bir kapalı Worker oluştur
+ve geçici hesabı kapsayan yetkiyi kaldır. Bu kayıt yayın kanıtı değildir.
