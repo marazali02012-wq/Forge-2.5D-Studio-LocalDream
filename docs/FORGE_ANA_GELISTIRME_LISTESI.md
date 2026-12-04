@@ -426,3 +426,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-04: **F01 statik Kaggle durum hatası ve teslim gecikmesi deneysel düzeltmesi.** [Kök neden ve testler](../verification/f01/static-queue-latency/README.md). Statik QUEUED/NEW_SCRIPT artık üretim diye görünmez. İsteğe bağlı teslimde 1 tarayıcı turu düşürüldü; 32 Worker + 5 teslim senaryosu ve gerçek tarayıcı regresyonu. Motor veya canlı kuyruk hızı iddia edilmedi; üretim ve canlı değişmedi.
 
 - 2026-12-04: **İzole R70.34'e Hızlı statik CPU seçeneği eklendi.** [Kurulum ve gerçek editör testi](../verification/f01/fast-static-editor/README.md). 390×730 Chromium, gerçek fotoğraf→TripoSR→24,66 sn hazır→GLB indir; 19.700 üçgen, Khronos 0/0. Mevcut sunucu modları aynı; deney yalnız 127.0.0.1, canlı sunucu ve fiziksel Android değişmedi.
+
+- 2026-12-04: **İsteğe bağlı Model Deposu düğmesi ve tarayıcıda GLB kaydı.** [Gerçek R70.34 tarayıcı deneyi](../verification/f01/model-depot/README.md). Ön/arka, açılma klibi, yenileme sonrası kayıt ve SHA-256 aynı indirme doğrulandı. Cihazlar arası eşitleme yok; canlıya alınmadı, F01 açık.

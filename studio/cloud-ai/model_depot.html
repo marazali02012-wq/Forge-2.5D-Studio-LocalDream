@@ -1,0 +1,27 @@
+<style>
+#fdOpen{min-height:44px} #fd{width:min(650px,94vw);max-height:92dvh;overflow:auto;background:#121c29;color:#e6edf5;border:1px solid #46596f;border-radius:16px;padding:16px}
+#fd::backdrop{background:#07101bd9} #fd h2,#fd h3{margin:0;color:inherit} #fd p{margin:7px 0 12px;color:#b5c4d6}
+#fd .fd-bar{display:flex;align-items:center;justify-content:space-between;gap:8px} #fd .fd-actions{display:flex;flex-wrap:wrap;gap:8px}
+#fd button{min-height:44px;padding:7px 12px;border:1px solid #4a6079;border-radius:8px;background:#1b2c41;color:#eef6ff;cursor:pointer;font:inherit}
+#fd button[data-primary],#fd button[aria-pressed="true"]{background:#0c5b54;border-color:#4b9e93} #fd ul{list-style:none;padding:0;margin:0;display:grid;gap:7px;max-height:25dvh;overflow:auto}
+#fd li{display:block} #fd li button{width:100%;text-align:left;overflow-wrap:anywhere}
+#fdPreview{background:#162436;border-radius:10px;margin-top:10px;padding:10px;overflow:hidden}
+#fdPreview model-viewer,#fdPoster{display:block;width:100%;height:clamp(120px,33dvh,300px);object-fit:contain} #fd [hidden]{display:none!important}
+#fdStatus,#fdLoad,#fdName{overflow-wrap:anywhere} #fdStatus{min-height:1.2em}
+@media(max-height:450px) and (min-width:550px){#fd{padding:10px}#fd p{margin:4px 0 5px}#fdBody{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,3fr);gap:8px}#fd ul{max-height:44dvh}#fdPreview{margin-top:0;padding:7px}#fdPreview model-viewer,#fdPoster{height:104px}}
+</style>
+<dialog id="fd" aria-labelledby="fdTitle">
+ <div class="fd-bar"><h2 id="fdTitle">Model Deposu</h2><button type="button" id="fdClose">Kapat</button></div>
+ <p>Dosyalar bu tarayıcıda saklanır. Başka telefona veya hesaba eşitlenmez.</p>
+ <div class="fd-actions"><button type="button" id="fdAdd" data-primary>GLB ekle</button><button type="button" id="fdDemo" hidden>Örnek sandığı ekle</button></div>
+ <input type="file" id="fdFile" accept=".glb,model/gltf-binary" hidden>
+ <p id="fdStatus" role="status"></p><div id="fdBody"><ul id="fdList" aria-label="Kayıtlı modeller"></ul>
+ <section id="fdPreview" hidden aria-labelledby="fdName">
+  <h3 id="fdName"></h3>
+  <div class="fd-actions" aria-label="Görünüm"><button type="button" id="fdFront" aria-pressed="true">Ön</button><button type="button" id="fdBack" aria-pressed="false">Arka</button><button type="button" id="fdThree">3D / Animasyon</button></div>
+  <div class="fd-actions"><button type="button" id="fdDownload">GLB indir</button><button type="button" id="fdRemove">Depodan sil</button></div>
+  <img id="fdPoster" alt="" hidden>
+  <model-viewer id="fdModel" camera-controls interaction-prompt="none" alt="Kayıtlı model" hidden></model-viewer>
+  <p id="fdLoad" role="status"></p>
+ </section></div>
+</dialog>

@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+const dir=new URL('.',import.meta.url);
+const input=process.argv[2]||'Forge_R70_34_Studio.html', output=process.argv[3]||'Forge_R70_34_Depot.html';
+const seed=process.argv[4] ? JSON.parse(fs.readFileSync(process.argv[4],'utf8')) : null;
+let html=fs.readFileSync(input,'utf8');
+const anchor='<div id="headerTools">';
+if(!html.includes(anchor)||!html.includes('</body>')||html.includes('id="fdOpen"'))throw Error('Beklenen Forge R70.34 kaynağı değil');
+html=html.replace(anchor,anchor+'<button type="button" id="fdOpen">Depo</button>');
+const ui=fs.readFileSync(new URL('model_depot.html',dir),'utf8');
+const js=fs.readFileSync(new URL('model_depot.js',dir),'utf8');
+if(seed && (!/^data:model\/gltf-binary;base64,[A-Za-z0-9+/=]+$/.test(seed.glb)||![seed.front,seed.back].every(v=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v))))throw Error('Geçersiz örnek dosyası');
+if(seed)html=html.replace('<small>CANLI M2</small>','<small>DEPO DENEMESİ</small>').replace('<button id="cleanLive">','<button id="cleanLive" disabled title="Çevrimdışı depo denemesi">');
+const payload=JSON.stringify(seed).replaceAll('<','\\u003c');
+html=html.replace('</body>',()=>ui+'<script type="application/json" id="fdSeed">'+payload+'</script><script>'+js+'</script></body>');
+fs.writeFileSync(output,html);
