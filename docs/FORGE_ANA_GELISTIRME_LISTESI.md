@@ -305,3 +305,6 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 
 ## F01 — Mevcut Forge editörü / doğrudan CPU pilotu
 - [Doğrudan CPU bağlantısı ve gerçek indirme](../verification/f01/direct-cpu-host/RAPOR.md): yayındaki değiştirilmemiş R70.34 istemcisi yerel kökte + gerçek CPU API, 24,540 sn, 16.524 üçgen, iki GLB Khronos 0/0. Lightning kart gerektirmeyen geçici CPU pilotu adayı; ücretsiz oturum dört saat, dış sunucu ve fiziksel Android doğrulanmadı. Yeni ücret/hesap/yayın yok. F01 açık.
+
+### F01 Upstash geçici bağlantı adayı
+- [403 kökü ve korumalı ara servis](../verification/f01/upstash-arm-pilot/RELAY.md): canlı Forge'un ön kontrolü Upstash Basic kapısına doğrudan gitmez; tarayıcı ve işçi anahtarları ayrılır. Yalnız statik GLB. Canlı dağıtım ve dış Upstash ölçümü açık.
