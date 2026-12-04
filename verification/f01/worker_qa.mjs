@@ -150,7 +150,7 @@ await test('full lifecycle: one Kaggle CPU job per image, verified mobile GLB se
   k.report = goodReport(job.id);
   const states = [];
   for (let i = 0; i < 6; i++) states.push((await (await call(env, k, 'GET', '/v1/jobs/' + job.id)).json()).state);
-  assert.deepEqual(states, ['submitted', 'running', 'running', 'verifying', 'ready', 'ready']);
+  assert.deepEqual(states, ['submitted', 'submitted', 'running', 'verifying', 'ready', 'ready']);
   assert.equal(k.kernels.size, 1);
   const saved = [...k.kernels.values()][0];
   assert.equal(saved.enableGpu, false);
@@ -308,6 +308,18 @@ await test('concurrent requests for different images cannot exceed the active li
   assert.equal(JSON.parse(await env.JOBS.get('active')).length, 1);
 });
 
+await test('static queue and actual CPU session are distinct, including provider requeue', async () => {
+  const env=environment(), k=kaggleDouble({statusSeq:[{}, {status:1}, {status:'NEW_SCRIPT'}, {status:0}, {status:1}, {status:2}]});
+  const first=await call(env,k,'POST','/v1/kaggle-jobs',{body:PNG,type:'image/png'});
+  const {id}=await first.json(); k.report=goodReport(id);
+  const entries=[];
+  for(let i=0;i<9;i++) entries.push(await (await call(env,k,'GET','/v1/kaggle-jobs/'+id)).json());
+  assert.deepEqual(entries.map(x=>x.status),['submitted','submitted','running','submitted','submitted','running','verifying','ready','ready']);
+  assert.match(entries[1].message,/bekleniyor/);
+  assert.match(entries[2].message,/oturumu çalışıyor/);
+  assert.equal(k.calls.filter(x=>x==='SaveKernel').length,1);
+});
+
 await test('editor protocol: /v1/kaggle-jobs speaks the R70.34 dialog format (id, status, message)', async () => {
   // kaggle_jobs.js polls {id, status, message} until status is ready, error, cancelled or timed_out,
   // then downloads /model and checks Content-Type and Content-Length (<= 8 MB).
@@ -320,7 +332,7 @@ await test('editor protocol: /v1/kaggle-jobs speaks the R70.34 dialog format (id
   k.report = goodReport(job.id);
   const seen = [];
   for (let i = 0; i < 6; i++) seen.push((await (await call(env, k, 'GET', '/v1/kaggle-jobs/' + job.id)).json()).status);
-  assert.deepEqual(seen, ['submitted', 'running', 'running', 'verifying', 'ready', 'ready']);
+  assert.deepEqual(seen, ['submitted', 'submitted', 'running', 'verifying', 'ready', 'ready']);
   const model = await call(env, k, 'GET', `/v1/kaggle-jobs/${job.id}/model`);
   assert.equal(model.headers.get('content-type'), 'model/gltf-binary');
   assert.equal(Number(model.headers.get('content-length')), MODEL.length);

@@ -42,8 +42,8 @@ const MAX_MODEL = 8_000_000;
 const STATES = ['QUEUED', 'RUNNING', 'COMPLETE', 'ERROR', 'CANCEL_REQUESTED', 'CANCEL_ACKNOWLEDGED', 'NEW_SCRIPT'];
 const MESSAGES = {
   dataset: 'Görsel özel Kaggle veri kümesine yüklendi, hazırlanıyor.',
-  submitted: 'Kaggle CPU oturumu başlatıldı.',
-  running: 'Kaggle CPU oturumu 3D modeli üretiyor.',
+  submitted: 'Kaggle işi kabul etti. CPU oturumu bekleniyor.',
+  running: 'Kaggle CPU oturumu çalışıyor (kurulum, üretim veya doğrulama).',
   verifying: 'Üretim bitti, mobil model doğrulanıyor.',
   ready: 'Mobil model hazır.',
   rejected: 'Üretim bitti ama mobil kalite kapısı geçmedi; model teslim edilmedi.',
@@ -249,11 +249,11 @@ export class Kaggle {
 
   target(slug) { return {userName: this.owner, kernelSlug: slug}; }
 
-  async status(slug, mode) {
+  async status(slug) {
     const data = await this.rpc(KERNELS, 'GetKernelSessionStatus', this.target(slug));
     const raw = 'status' in data ? data.status : 0;     // proto3 omits QUEUED (0)
     const name = typeof raw === 'number' ? STATES[raw] : String(raw).toUpperCase();
-    return {QUEUED: mode === 'animated' ? 'queued' : 'running', RUNNING: 'running', NEW_SCRIPT: mode === 'animated' ? 'queued' : 'running', COMPLETE: 'complete',
+    return {QUEUED: 'queued', RUNNING: 'running', NEW_SCRIPT: 'queued', COMPLETE: 'complete',
       ERROR: 'error', CANCEL_REQUESTED: 'cancelled', CANCEL_ACKNOWLEDGED: 'cancelled'}[name] || 'unreported';
   }
 
@@ -543,15 +543,25 @@ async function advance(env, kaggle, job) {
   }
   let justCompleted = false;
   if (job.state === 'submitted' || job.state === 'running') {
-    const status = await kaggle.status(job.slug, job.mode);
+    const status = await kaggle.status(job.slug);
     if (status !== 'complete') {
       if (status === 'error' || status === 'cancelled') return finish(env, job, 'error', 'Kaggle oturumu hata verdi veya iptal edildi.');
-      if (status === 'running' && job.state !== 'running') { job.state = 'running'; return save(env, job); }
+      if (status === 'running' && job.state !== 'running') {
+        job.state = 'running'; job.message = undefined; return save(env, job);
+      }
+      // A legacy static job may already have been mislabeled running while queued.
+      // Recover the displayed stage without changing its identity or resubmitting.
+      if (status === 'queued' && job.state === 'running') {
+        job.state = 'submitted'; job.message = undefined; return save(env, job);
+      }
       return job;
     }
     job.state = 'verifying';
     await save(env, job); // keep a durable retry point; never resubmit a completed kernel
-    if (env.COORDINATED !== true || job.mode !== 'animated' || env.FAST_ANIMATED_DELIVERY !== '1') return job;
+    const fastDelivery = job.mode === 'animated'
+      ? env.FAST_ANIMATED_DELIVERY === '1'
+      : env.FAST_STATIC_DELIVERY === '1';
+    if (env.COORDINATED !== true || !fastDelivery) return job;
     justCompleted = true;
   }
   if (job.state === 'verifying') {

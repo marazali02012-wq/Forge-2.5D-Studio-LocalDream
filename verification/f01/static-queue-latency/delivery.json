@@ -1,0 +1,33 @@
+{
+  "tests": 5,
+  "old": {
+    "first": "verifying",
+    "polls": 2,
+    "outputLists": 1,
+    "sha256": "1254685c092174984101ba3301be6b2df96a3eacd7f0d72d65af4b7a25c17ba4"
+  },
+  "noCoordinator": {
+    "first": "verifying",
+    "polls": 2,
+    "outputLists": 1,
+    "sha256": "1254685c092174984101ba3301be6b2df96a3eacd7f0d72d65af4b7a25c17ba4"
+  },
+  "fast": {
+    "first": "ready",
+    "polls": 1,
+    "outputLists": 1,
+    "sha256": "1254685c092174984101ba3301be6b2df96a3eacd7f0d72d65af4b7a25c17ba4"
+  },
+  "late": {
+    "first": "verifying",
+    "polls": 2,
+    "outputLists": 2,
+    "sha256": "1254685c092174984101ba3301be6b2df96a3eacd7f0d72d65af4b7a25c17ba4"
+  },
+  "bad": {
+    "first": 502,
+    "servable": false,
+    "outputLists": 1
+  },
+  "physics": "local provider double; no computation"
+}

@@ -422,3 +422,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-04: **F01 stok 35–36 görsel ret.** [Beş açı ve teknik test](../verification/f01/frozen-50/RESULTS-016.md). Stok 5/36, 14 denenmedi; iki gerçek editör ve 4 Khronos 0/0. İnce mimari bölümler ve kalkan/gövde ayrımı korunmadı; canlı değişmedi.
 
 - 2026-12-04: **F01 CPU statik ABBA hız kontrolü.** [Dört gerçek ölçüm](../verification/f01/static-speed-abba/README.md). Aynı hazırlanmış görüntü ve %85 kadraj, 2→4 iş parçacığı duvar medyanı 31,31→23,51 sn; dört çıktı SHA eşit ve Khronos 0/0. Bu yerel TripoSR ölçümü, canlı TripoSG hız testi değil. Üretim ayarları ve canlı sistem değişmedi.
+
+- 2026-12-04: **F01 statik Kaggle durum hatası ve teslim gecikmesi deneysel düzeltmesi.** [Kök neden ve testler](../verification/f01/static-queue-latency/README.md). Statik QUEUED/NEW_SCRIPT artık üretim diye görünmez. İsteğe bağlı teslimde 1 tarayıcı turu düşürüldü; 32 Worker + 5 teslim senaryosu ve gerçek tarayıcı regresyonu. Motor veya canlı kuyruk hızı iddia edilmedi; üretim ve canlı değişmedi.
