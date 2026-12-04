@@ -3,6 +3,32 @@ const kaggleStatus = $('forgeKaggleStatus');
 const kaggleStart = $('forgeKaggleStart');
 const kaggleOpenModel = $('forgeKaggleOpenModel');
 let pendingKaggleModel = null;
+let forgeProductionClock = null;
+function updateForgeProductionMode() {
+  $('forgeProductionModeHint').textContent = $('forgeKaggleMode').value === 'animated'
+    ? 'Karakteri kemik ve hareketleriyle üretir.'
+    : 'Eşya veya nesneyi animasyonsuz GLB olarak üretir.';
+}
+function startForgeProductionClock() {
+  const elapsed = $('forgeProductionElapsed');
+  const started = performance.now();
+  const render = () => {
+    const seconds = Math.max(0, Math.floor((performance.now() - started) / 1000));
+    elapsed.textContent = 'Bu denemede geçen: ' + Math.floor(seconds / 60) + ' dk ' + seconds % 60 + ' sn';
+  };
+  clearInterval(forgeProductionClock);
+  elapsed.hidden = false;
+  render();
+  forgeProductionClock = setInterval(render, 1000);
+  return () => {clearInterval(forgeProductionClock); forgeProductionClock = null; render();};
+}
+function forgeProductionMessage(job) {
+  const message = typeof job.message === 'string' ? job.message : 'Üretim durumu bekleniyor.';
+  // Older servers attach the same generic estimate to both stages. It is not a job ETA.
+  return ['submitted','running'].includes(job.status)
+    ? message.replace(/\s*\(yaklaşık 2[-–]4 saat\)\.?$/i, '.')
+    : message;
+}
 let forgeAccountState=null;
 const forgeAccountHost=()=>location.protocol==='https:'&&location.hostname==='forge-f01-proxy.forge-8ebdafe353b8.workers.dev';
 async function restoreForgeAccount(){
@@ -27,6 +53,7 @@ async function updateForgeAccount(){
   let s;
   try{s=await restoreForgeAccount()}catch{forgeAccountState=null}
   const ready=accountMode(s);
+  $('forgeManualAccess').hidden=ready;
   for(const id of ['forgeKaggleAccess','forgeKaggleServer']){
     const input=$(id);input.hidden=ready;
     const label=kaggleDialog.querySelector('label[for="'+id+'"]');if(label){label.hidden=ready;label.style.display=ready?'none':'block';}
@@ -57,7 +84,8 @@ $('forgeKaggleOpen').onclick = () => {
   const server = $('forgeKaggleServer');
   if (!server.value && location.protocol === 'https:') server.value = location.origin + '/';
   if (!forgeAccountHost() && !server.dataset.modeChosen) $('forgeKaggleMode').value = 'static';
-  $('forgeKaggleMode').onchange = () => { server.dataset.modeChosen = '1'; };
+  $('forgeKaggleMode').onchange = () => { server.dataset.modeChosen = '1'; updateForgeProductionMode(); };
+  updateForgeProductionMode();
   kaggleDialog.showModal();
   updateForgeAccount();
 };
@@ -102,6 +130,7 @@ kaggleStart.onclick = async () => {
   $('forgeKaggleTextured').hidden = true;
   kaggleStart.disabled = true;
   kaggleStatus.textContent = 'İş kaydediliyor…';
+  const stopProductionClock = startForgeProductionClock();
 
   async function request(path, options = {}) {
     const controller = new AbortController();
@@ -146,8 +175,7 @@ kaggleStart.onclick = async () => {
     // The server reports "timed_out" by its provider's own limit (3 h, Kaggle CPU 10 h).
     const deadline = started + 10 * 3600_000;
     while (true) {
-      const minutes = Math.floor((Date.now() - started) / 60000);
-      kaggleStatus.textContent = job.message + (minutes ? ' · ' + minutes + ' dk' : '');
+      kaggleStatus.textContent = forgeProductionMessage(job);
       if (job.status === 'ready') {
         if (animated && job.mode !== 'animated') throw Error('Bu sunucu animasyonlu karakter teslim etmedi.');
         const bytes = await request(jobPath + '/model');
@@ -201,6 +229,7 @@ kaggleStart.onclick = async () => {
       ? 'Bağlantı zaman aşımına uğradı. Aynı görsel ile mevcut işi tekrar kontrol et.'
       : error.message;
   } finally {
+    stopProductionClock();
     kaggleStart.disabled = false;
   }
 };

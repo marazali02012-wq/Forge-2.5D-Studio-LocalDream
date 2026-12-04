@@ -61,6 +61,11 @@ try {
   await page.locator('#cleanLive').click();
   assert.equal(await page.locator('#forgeKaggleServer').inputValue(), ORIGIN + '/');   // same origin, pre-filled
   await page.screenshot({path: out + '/dialog.png'});
+  assert(await page.locator('#forgeManualAccess').isVisible());
+  await page.setViewportSize({width:667,height:375});
+  assert(await page.locator('#forgeKaggleDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+  await page.screenshot({path:out+'/production-landscape.png'});
+  await page.setViewportSize({width:412,height:915});
   const picture = Buffer.from(await page.evaluate(() => {
     const c = document.createElement('canvas');
     c.width = c.height = 160;
@@ -70,6 +75,7 @@ try {
     return c.toDataURL('image/png').split(',')[1];
   }), 'base64');
   await page.locator('#forgeKaggleMode').selectOption('static');
+  assert.match(await page.locator('#forgeProductionModeHint').innerText(), /animasyonsuz GLB/);
   await page.locator('#forgeKaggleImage').setInputFiles({name: 'phone.png', mimeType: 'image/png', buffer: picture});
   // Wrong key first: the Worker answers 401 and the dialog shows its Turkish reason.
   await page.locator('#forgeKaggleAccess').fill('x'.repeat(40));
@@ -88,6 +94,8 @@ try {
   await page.locator('#forgeKaggleImage').setInputFiles({name: 'phone.png', mimeType: 'image/png', buffer: picture});
   await page.locator('#forgeKaggleAccess').fill(TOKEN);
   await page.locator('#forgeKaggleStart').click();
+  assert.equal(await page.evaluate(() => forgeProductionMessage({status:'running',message:'Kaggle CPU oturumu 3D modeli üretiyor (yaklaşık 2-4 saat).'})), 'Kaggle CPU oturumu 3D modeli üretiyor.');
+  assert.equal(await page.evaluate(() => forgeProductionMessage({status:'error',message:'İş başarısız oldu.'})), 'İş başarısız oldu.');
   await page.waitForFunction(n => parts[0]?.type === 'aiMesh' && parts[0].geometry.i.length === n * 3, 58498, {timeout: 60000})
     .catch(async error => { console.error('status:', await page.locator('#forgeKaggleStatus').textContent(), seen); throw error; });
   await page.locator('#quickThree').click();
@@ -97,6 +105,8 @@ try {
   await page.screenshot({path: out + '/imported.png'});
   await page.locator('#cleanLive').click();
   assert(await page.locator('#forgeKaggleTextured').isVisible(), 'textured download offered');
+  assert.match(await page.locator('#forgeProductionElapsed').innerText(), /Bu denemede geçen: \d+ dk \d+ sn/);
+  assert(!((await page.locator('#forgeKaggleStatus').innerText()).includes('2-4 saat')));
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#forgeKaggleTextured').click()]);
   const texturedBytes = fs.readFileSync(await file.path());
   assert.equal(crypto.createHash('sha256').update(texturedBytes).digest('hex'), k.report.mobile.textured.glb_sha256);
@@ -172,7 +182,11 @@ try{
   await page.goto(origin+'/');
   await page.locator('#cleanLive').click();
   await page.waitForFunction(()=>document.getElementById('forgeAccountStatus').textContent.includes('Anahtarsız üretim'));
+  assert(!(await page.locator('#forgeManualAccess').isVisible()), 'Advanced settings hidden for normal account');
   for(const selector of ['#forgeKaggleAccess','#forgeKaggleServer','label[for="forgeKaggleAccess"]','label[for="forgeKaggleServer"]'])assert(!(await page.locator(selector).isVisible()),selector+' hidden');
+  const anchorEnd=await page.locator('#forgeKaggleImage').evaluate(e=>e.getBoundingClientRect().bottom);
+  const buttonTop=await page.locator('#forgeKaggleStart').evaluate(e=>e.getBoundingClientRect().top);
+  assert(anchorEnd<=buttonTop,'landscape footer does not hide file input');
   await page.screenshot({path:out+'/account-production-landscape.png'});
   await page.setViewportSize({width:412,height:915});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

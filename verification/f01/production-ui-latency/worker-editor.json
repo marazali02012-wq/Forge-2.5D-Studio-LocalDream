@@ -1,0 +1,24 @@
+{
+ "editor_served_by_worker": true,
+ "prefilled_origin": true,
+ "wrong_key": 401,
+ "kaggle_submissions": 1,
+ "uploads": 1,
+ "imported_triangles": 58498,
+ "model_bytes": 1404936,
+ "overflow_px": 0,
+ "textured_download": true,
+ "requests": [
+  "GET / 200",
+  "POST /v1/kaggle-jobs 401",
+  "POST /v1/kaggle-jobs 202",
+  "GET /v1/kaggle-jobs/<id> 200",
+  "GET /v1/kaggle-jobs/<id> 200",
+  "GET /v1/kaggle-jobs/<id> 200",
+  "GET /v1/kaggle-jobs/<id> 200",
+  "GET /v1/kaggle-jobs/<id> 200",
+  "GET /v1/kaggle-jobs/<id>/model 200",
+  "GET /v1/kaggle-jobs/<id>/textured 200"
+ ],
+ "compute": "Kaggle double (no real job)"
+}

@@ -42,8 +42,8 @@ const MAX_MODEL = 8_000_000;
 const STATES = ['QUEUED', 'RUNNING', 'COMPLETE', 'ERROR', 'CANCEL_REQUESTED', 'CANCEL_ACKNOWLEDGED', 'NEW_SCRIPT'];
 const MESSAGES = {
   dataset: 'Görsel özel Kaggle veri kümesine yüklendi, hazırlanıyor.',
-  submitted: 'Kaggle CPU oturumu başlatıldı (yaklaşık 2-4 saat).',
-  running: 'Kaggle CPU oturumu 3D modeli üretiyor (yaklaşık 2-4 saat).',
+  submitted: 'Kaggle CPU oturumu başlatıldı.',
+  running: 'Kaggle CPU oturumu 3D modeli üretiyor.',
   verifying: 'Üretim bitti, mobil model doğrulanıyor.',
   ready: 'Mobil model hazır.',
   rejected: 'Üretim bitti ama mobil kalite kapısı geçmedi; model teslim edilmedi.',

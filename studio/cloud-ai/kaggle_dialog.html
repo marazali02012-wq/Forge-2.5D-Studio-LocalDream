@@ -1,16 +1,31 @@
-<dialog id="forgeKaggleDialog" style="box-sizing:border-box;width:min(460px,94vw);max-height:92vh;overflow:auto;background:#202a36;color:white;padding:12px">
-  <h2 style="margin:0 0 8px;font-size:1.15rem">Sunucuda 3D üret</h2>
-  <p style="margin:0 0 8px">Görsel özel olarak işlenir. Tek görselde görünmeyen yüzeyler tahmin edilir.</p>
+<style>
+@media(max-height:480px){
+  #forgeKaggleDialog{padding:8px!important;font-size:13px;line-height:1.2}
+  #forgeKaggleDialog #forgeProductionPrivacy{margin-bottom:3px!important;font-size:12px}
+  #forgeKaggleDialog form{gap:3px!important}
+  #forgeKaggleDialog select,#forgeKaggleDialog input{min-height:32px!important;padding:4px}
+  #forgeKaggleDialog #forgeProductionModeHint{margin-bottom:2px!important}
+}
+</style>
+<dialog id="forgeKaggleDialog" aria-labelledby="forgeProductionTitle" style="box-sizing:border-box;width:min(500px,94vw);max-height:92vh;overflow:auto;background:#202a36;color:white;padding:12px">
+  <h2 id="forgeProductionTitle" style="margin:0 0 8px;font-size:1.15rem">Sunucuda 3D üret</h2>
+  <p id="forgeProductionPrivacy" style="margin:0 0 8px">Görsel özel olarak işlenir. Tek görselde görünmeyen yüzeyler tahmin edilir.</p>
   <p id="forgeAccountInfo" style="margin:6px 0" hidden><span id="forgeAccountStatus"></span> <a id="forgeAccountLink" href="/hesap" target="_blank" rel="noopener noreferrer" style="color:#f1d4a5">Hesabım / Giriş yap</a></p>
-  <form style="display:grid;gap:6px;grid-template-columns:max-content minmax(0,1fr);align-items:center" onsubmit="return false">
-    <label for="forgeKaggleMode">Üretim türü</label>
-    <select id="forgeKaggleMode"><option value="animated">Animasyonlu karakter · TripoSR</option><option value="static">Statik model · TripoSG</option></select>
-    <label style="display:block;margin:0" for="forgeKaggleImage">Görsel</label>
+  <form style="display:grid;gap:6px" onsubmit="return false">
+    <label style="display:block" for="forgeKaggleMode"><strong>1. Model türünü seç</strong></label>
+    <select id="forgeKaggleMode" aria-describedby="forgeProductionModeHint" style="min-height:40px;width:100%"><option value="animated">Animasyonlu karakter · TripoSR</option><option value="static">Statik model · TripoSG</option></select>
+    <p id="forgeProductionModeHint" style="margin:0 0 5px"></p>
+    <label style="display:block" for="forgeKaggleImage"><strong>2. Görsel seç</strong> <small>PNG, JPEG veya WebP · En fazla 5 MB</small></label>
     <input id="forgeKaggleImage" type="file" accept="image/png,image/jpeg,image/webp" style="box-sizing:border-box;width:100%;min-width:0">
-    <label style="display:block;margin:0" for="forgeKaggleServer">Forge sunucu adresi</label>
-    <input id="forgeKaggleServer" type="url" autocomplete="off" placeholder="https://">
-    <label style="display:block;margin:0" for="forgeKaggleAccess">Forge erişim anahtarı</label>
-    <input id="forgeKaggleAccess" type="password" autocomplete="off">
+    <details id="forgeManualAccess" open>
+      <summary>Gelişmiş bağlantı ayarları</summary>
+      <div style="display:grid;gap:4px;margin-top:5px">
+        <label style="display:block" for="forgeKaggleServer">Forge sunucu adresi</label>
+        <input id="forgeKaggleServer" type="url" autocomplete="off" placeholder="https://">
+        <label style="display:block" for="forgeKaggleAccess">Forge erişim anahtarı</label>
+        <input id="forgeKaggleAccess" type="password" autocomplete="off">
+      </div>
+    </details>
   </form>
   <section id="forgeTapPanel" hidden style="margin:6px 0">
     <p style="margin:0 0 6px">Otomatik kesit kâğıdı veya çerçeveyi seçerse (ör. çizimler) nesnenin üzerine dokun. Seçim telefonda yapılır.</p>
@@ -25,10 +40,15 @@
     <button id="forgeTapUse" type="button" disabled>Bu kesiti kullan</button>
     <button id="forgeTapCancel" type="button">Vazgeç</button>
   </section>
-  <p id="forgeKaggleStatus" role="status" aria-live="polite" style="min-height:2.4em;margin:8px 0">Arka planı saydam PNG'de kendi kesitin aynen kullanılır.</p>
-  <button id="forgeKaggleStart" type="button">Üret</button>
-  <button id="forgeTapOpen" type="button">Dokunarak seç</button>
-  <button id="forgeKaggleOpenModel" type="button" hidden>Editörde aç</button>
-  <button id="forgeKaggleTextured" type="button" hidden>Dokulu GLB indir</button>
-  <button id="forgeKaggleClose" type="button">Kapat</button>
+  <div style="margin:8px 0;padding:8px;border:1px solid #67798b;border-radius:8px;background:#17212c">
+    <p id="forgeKaggleStatus" role="status" aria-live="polite" style="min-height:1.4em;margin:0;overflow-wrap:anywhere">Görseli seçip üretimi başlat.</p>
+    <p id="forgeProductionElapsed" hidden style="margin:4px 0 0;color:#bfd2e6;font-variant-numeric:tabular-nums"></p>
+  </div>
+  <div style="position:sticky;bottom:0;background:#202a36;display:flex;flex-wrap:wrap;gap:6px;padding:3px 0">
+    <button id="forgeKaggleStart" type="button" style="min-height:42px;font-weight:bold">Üret</button>
+    <button id="forgeTapOpen" type="button" style="min-height:42px">Dokunarak seç</button>
+    <button id="forgeKaggleOpenModel" type="button" hidden>Editörde aç</button>
+    <button id="forgeKaggleTextured" type="button" hidden>Dokulu GLB indir</button>
+    <button id="forgeKaggleClose" type="button" style="min-height:42px">Kapat</button>
+  </div>
 </dialog>

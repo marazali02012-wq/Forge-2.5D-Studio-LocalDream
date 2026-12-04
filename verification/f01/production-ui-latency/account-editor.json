@@ -1,0 +1,76 @@
+{
+  "login": true,
+  "session_cookie": true,
+  "hidden_key": true,
+  "account_owned": true,
+  "submissions": 1,
+  "imported_triangles": 58498,
+  "requests": [
+    [
+      "GET",
+      "/hesap",
+      200
+    ],
+    [
+      "GET",
+      "/v1/session/status",
+      200
+    ],
+    [
+      "POST",
+      "/v1/session/login",
+      200
+    ],
+    [
+      "GET",
+      "/",
+      200
+    ],
+    [
+      "GET",
+      "/v1/session/status",
+      200
+    ],
+    [
+      "GET",
+      "/v1/session/status",
+      200
+    ],
+    [
+      "POST",
+      "/v1/session/jobs",
+      202
+    ],
+    [
+      "GET",
+      "/v1/session/jobs/<id>",
+      200
+    ],
+    [
+      "GET",
+      "/v1/session/jobs/<id>",
+      200
+    ],
+    [
+      "GET",
+      "/v1/session/jobs/<id>",
+      200
+    ],
+    [
+      "GET",
+      "/v1/session/jobs/<id>",
+      200
+    ],
+    [
+      "GET",
+      "/v1/session/jobs/<id>",
+      200
+    ],
+    [
+      "GET",
+      "/v1/session/jobs/<id>/model",
+      200
+    ]
+  ],
+  "compute": "local doubles only"
+}
