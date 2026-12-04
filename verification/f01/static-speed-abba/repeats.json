@@ -1,0 +1,55 @@
+{
+  "order": [
+    "2a",
+    "4a",
+    "4b",
+    "2b"
+  ],
+  "samples": {
+    "2a": {
+      "wall_seconds": 34.218658878,
+      "model_and_mesh_seconds": 29.822084004000317,
+      "model_load_seconds": 8.030782315000124,
+      "peak_rss_kib": 3827568,
+      "faces": 19700,
+      "input_sha256": "66b0b8f7dd759e97d20665999885e0548f96c95dadee6bf9762ccd877c596b8c",
+      "prepared_sha256": "3e4bb2d1b45c4a9583ca8fb22e7e5921c54d16e729ce284dfa9333d929c6b541",
+      "glb_sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778"
+    },
+    "4a": {
+      "wall_seconds": 23.209789283,
+      "model_and_mesh_seconds": 20.107108543999857,
+      "model_load_seconds": 7.744615489999887,
+      "peak_rss_kib": 3826180,
+      "faces": 19700,
+      "input_sha256": "66b0b8f7dd759e97d20665999885e0548f96c95dadee6bf9762ccd877c596b8c",
+      "prepared_sha256": "3e4bb2d1b45c4a9583ca8fb22e7e5921c54d16e729ce284dfa9333d929c6b541",
+      "glb_sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778"
+    },
+    "4b": {
+      "wall_seconds": 23.81857769,
+      "model_and_mesh_seconds": 20.54965530599975,
+      "model_load_seconds": 7.166938064999613,
+      "peak_rss_kib": 3826004,
+      "faces": 19700,
+      "input_sha256": "66b0b8f7dd759e97d20665999885e0548f96c95dadee6bf9762ccd877c596b8c",
+      "prepared_sha256": "3e4bb2d1b45c4a9583ca8fb22e7e5921c54d16e729ce284dfa9333d929c6b541",
+      "glb_sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778"
+    },
+    "2b": {
+      "wall_seconds": 28.400401147,
+      "model_and_mesh_seconds": 25.096626055999877,
+      "model_load_seconds": 8.125910211000246,
+      "peak_rss_kib": 3826120,
+      "faces": 19700,
+      "input_sha256": "66b0b8f7dd759e97d20665999885e0548f96c95dadee6bf9762ccd877c596b8c",
+      "prepared_sha256": "3e4bb2d1b45c4a9583ca8fb22e7e5921c54d16e729ce284dfa9333d929c6b541",
+      "glb_sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778"
+    }
+  },
+  "wall_median_seconds": {
+    "2": 31.309530012499998,
+    "4": 23.514183486500002
+  },
+  "four_thread_wall_reduction_pct": 24.897679789149773
+}

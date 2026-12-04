@@ -420,3 +420,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-04: **F01 üretim penceresi sadeleştirildi; 2–4 saat yazısının kaynağı bulundu.** [Kanıt ve sınırlar](../verification/f01/production-ui-latency/README.md). Sabit etiketi geçen süre ve aşamayla değiştiren deney; 31 Worker kontrolü, 3 mobil görünüm ve gerçek editör örnek GLB. Önceki ölçüm 236,49 sn animasyonlu tek iş; farklı işler için garanti değil. Canlı sürüm değişmedi.
 
 - 2026-12-04: **F01 stok 35–36 görsel ret.** [Beş açı ve teknik test](../verification/f01/frozen-50/RESULTS-016.md). Stok 5/36, 14 denenmedi; iki gerçek editör ve 4 Khronos 0/0. İnce mimari bölümler ve kalkan/gövde ayrımı korunmadı; canlı değişmedi.
+
+- 2026-12-04: **F01 CPU statik ABBA hız kontrolü.** [Dört gerçek ölçüm](../verification/f01/static-speed-abba/README.md). Aynı hazırlanmış görüntü ve %85 kadraj, 2→4 iş parçacığı duvar medyanı 31,31→23,51 sn; dört çıktı SHA eşit ve Khronos 0/0. Bu yerel TripoSR ölçümü, canlı TripoSG hız testi değil. Üretim ayarları ve canlı sistem değişmedi.
