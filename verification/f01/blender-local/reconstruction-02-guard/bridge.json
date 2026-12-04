@@ -1,0 +1,54 @@
+{
+  "source_type": "fresh_triposr",
+  "blender_cli": "Blender 4.3.2",
+  "source": {
+    "clips": [
+      "attack",
+      "death",
+      "hurt",
+      "idle",
+      "walk"
+    ],
+    "skin_joint_counts": [
+      26
+    ],
+    "embedded_images": 1,
+    "bytes": 1455512,
+    "sha256": "44daa6355127d49e69fd0ca5d46b9458c00cf2f1b3bdc66689e5503e09378871"
+  },
+  "output_glb": {
+    "clips": [
+      "attack",
+      "death",
+      "hurt",
+      "idle",
+      "walk"
+    ],
+    "skin_joint_counts": [
+      26
+    ],
+    "embedded_images": 1,
+    "bytes": 1406932,
+    "sha256": "4ae82f93bd1e1b0ab0c32c78c5730b1f519d7af26d7a8ca45892bcd42d53c29f"
+  },
+  "metrics": {
+    "triposr": {
+      "wall_seconds": 55.8046,
+      "child_cpu_seconds": 95.021,
+      "max_child_rss_so_far_kib": 3889852
+    },
+    "humanoid_rig": {
+      "wall_seconds": 5.2888,
+      "child_cpu_seconds": 13.4219,
+      "max_child_rss_so_far_kib": 3889852
+    },
+    "blender": {
+      "wall_seconds": 3.7375,
+      "child_cpu_seconds": 5.4019,
+      "max_child_rss_so_far_kib": 3889852
+    }
+  },
+  "format_limits": {
+    "obj": "static geometry only"
+  }
+}

@@ -300,3 +300,6 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 ### 4 Aralık 2026 — F01 isteğe bağlı bağımsız Blender hattı
 - `experiment/f01-blender-local-engine`: resmî Blender 4.5.14 LTS, gerçek yerel TripoSR→Blender, 26 kemik/5 klip ve GLB/FBX/OBJ; ayrı 10 parametrik model 30/30 dosya yeniden açıldı, Khronos 10/10 temiz. Uyumlu FBX 4 hareket aktarımı doğrulandı, uyumsuz model reddedildi. [Kaynak ve denetim](../verification/f01/blender-local/RAPOR.md), [gerçek örnek](../verification/f01/blender-local/sample-aster.glb).
 - Görsel: yanlış eksen düzeldi, UV eksikliği giderildi; yüz/eller ve renk sadakati fotoğraf/oyun kalitesi kabulü değil. Android boyutlu gerçek Forge Chromium açılışı geçti; fiziksel Android ve GPU, 10 ayrı görüntü uçtan uca ve genel F01 kalite kapısı açık. Varsayılan uygulama ve F02 değişmedi.
+
+### F01 Blender: ikinci farklı rekonstrüksiyon girdisi
+- [Muhafız QA](../verification/f01/blender-local/reconstruction-02-guard/RAPOR.md): sentetik çizimden gerçek CPU üretimi ve Blender 4.3.2 ile üç format yeniden açıldı (65,42 sn, Khronos 0/0); görsel RED: kalkan/kol ayrımı, yüz ve renk. FBX yardımcı nesnesi açık. Oyun kalitesi ve fiziksel Android kabulü yok; sonraki girdi büyücü.
