@@ -428,3 +428,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-04: **İzole R70.34'e Hızlı statik CPU seçeneği eklendi.** [Kurulum ve gerçek editör testi](../verification/f01/fast-static-editor/README.md). 390×730 Chromium, gerçek fotoğraf→TripoSR→24,66 sn hazır→GLB indir; 19.700 üçgen, Khronos 0/0. Mevcut sunucu modları aynı; deney yalnız 127.0.0.1, canlı sunucu ve fiziksel Android değişmedi.
 
 - 2026-12-04: **İsteğe bağlı Model Deposu düğmesi ve tarayıcıda GLB kaydı.** [Gerçek R70.34 tarayıcı deneyi](../verification/f01/model-depot/README.md). Ön/arka, açılma klibi, yenileme sonrası kayıt ve SHA-256 aynı indirme doğrulandı. Cihazlar arası eşitleme yok; canlıya alınmadı, F01 açık.
+
+- 2026-12-04: **F01 stok 37–38, 5/38 kabul.** [Ejder ve kalp kutusu](../verification/f01/frozen-50/RESULTS-017.md) görsel ret; 2/2 R70.34 içe/dışa aktarım ve 4 GLB Khronos 0/0. 12 girdi denenmedi; canlı değişmedi.
