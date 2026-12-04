@@ -308,3 +308,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 
 ### F01 Upstash geçici bağlantı adayı
 - [403 kökü ve korumalı ara servis](../verification/f01/upstash-arm-pilot/RELAY.md): canlı Forge'un ön kontrolü Upstash Basic kapısına doğrudan gitmez; tarayıcı ve işçi anahtarları ayrılır. Yalnız statik GLB. Canlı dağıtım ve dış Upstash ölçümü açık.
+
+- [Statik tekli istek bekleme sınırı](../verification/f01/upstash-arm-pilot/STATIC_DEADLINE.md): ayrı aday 4 dk 30 sn sonra sonuç yoksa istemci isteğini durdurur, sahneyi ve yeniden denemeyi korur. Canlı değere uygulanmadı, başarı garantisi değil.

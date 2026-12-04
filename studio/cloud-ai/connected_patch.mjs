@@ -44,7 +44,9 @@ $('forgeAiImage').onchange=async()=>{
    ab=await r.arrayBuffer();if(ab.byteLength!==length)throw Error('Eksik GLB');
   }finally{clearTimeout(timer)}
   showForgeAI(orientRawTripo(parseForgeAiGLB(ab)));
- }catch(e){msg.textContent='AI hatası: '+e.message}
+ }catch(e){msg.textContent=e.name==='AbortError'&&!rigRequested
+  ?'Statik üretim 4 dk 30 sn içinde sonuç vermedi. Dosya gelmedi; mevcut model korundu.'
+  :'AI hatası: '+e.message}
  finally{token=null;forgeAiBusy=false;$('forgeAiGenerate').disabled=false;input.value=''}
 };
 `;
@@ -55,7 +57,8 @@ edit('<button id="forgeAiGenerate">','<button id="openRig">Animasyonlu GLB aç</
 edit("let forgeAiBusy=false;", "let forgeAiBusy=false, rigRequested=false; $('forgeRigGenerate').onclick=()=>{if(!forgeAiBusy){rigRequested=true;$('forgeAiImage').click()}};");
 edit("if(!forgeAiBusy)$('forgeAiImage').click()", "if(!forgeAiBusy){rigRequested=false;$('forgeAiImage').click()}");
 edit("url.origin+'/v1/generate'", "url.origin+(rigRequested?'/v1/generate-rig':($('forgeStaticQuality').value==='192'?'/v1/generate?resolution=192':'/v1/generate'))");
-edit('controller.abort(),330000','controller.abort(),rigRequested?430000:330000');
+// Bound the static download wait; this is not a GLB success or an inference SLA.
+edit('controller.abort(),330000','controller.abort(),rigRequested?430000:270000');
 edit("length>8e6","length>(rigRequested?32*1024*1024:8e6)");
 edit("showForgeAI(orientRawTripo(parseForgeAiGLB(ab)));","if(rigRequested){openAnimated(new Blob([ab],{type:'model/gltf-binary'}));msg.textContent='Animasyonlu GLB hazır'}else showForgeAI(orientRawTripo(parseForgeAiGLB(ab)));");
 edit("if(!r.ok)throw Error('Üretim başarısız: HTTP '+r.status);","if(!r.ok){const detail=await r.json().catch(()=>({}));throw Error(detail.error||('HTTP '+r.status))}");
