@@ -1,0 +1,42 @@
+"""Optional Render start target. Generation is disabled without explicit activation."""
+import os
+import re
+
+from serve_static import Handler, LIVE, Server
+from upstash_relay import make_relay
+
+
+class InactiveHandler(Handler):
+    def unavailable(self):
+        if not self.host_ok():
+            return self.info(404, error="Bulunamadı.")
+        return self.info(503, service="forge-upstash-relay", active=False)
+
+    do_POST = do_OPTIONS = unavailable
+
+    def do_GET(self):
+        if not self.host_ok() or self.path != "/health":
+            return self.info(404, error="Bulunamadı.")
+        return self.info(200, service="forge-upstash-relay", active=False)
+
+
+def make_app(address, host, env):
+    if env.get("FORGE_ACTIVATE_PILOT") == "1":
+        try:
+            return make_relay(address, {host}, LIVE, env.get("FORGE_RELAY_CLIENT_TOKEN", ""),
+                              env.get("FORGE_WORKER_TOKEN", ""), env.get("FORGE_UPSTASH_BASIC_PAIR", ""),
+                              env.get("FORGE_UPSTASH_HOST", ""))
+        except ValueError:
+            # No public detail, token, or upstream attempt when misconfigured.
+            pass
+    app = Server(address, None, b"", "", {host}, 0)
+    app.RequestHandlerClass = InactiveHandler
+    return app
+
+
+if __name__ == "__main__":
+    host = os.environ["RENDER_EXTERNAL_HOSTNAME"]
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,61}\.onrender\.com", host):
+        raise SystemExit("Expected the exact Render service hostname.")
+    with make_app(("0.0.0.0", int(os.environ["PORT"])), host, os.environ) as app:
+        app.serve_forever()
