@@ -1,0 +1,124 @@
+{
+  "stock": {
+    "triangles": 8152,
+    "vertices": 4084,
+    "extents": [
+      0.30421531200408936,
+      0.26250898838043213,
+      0.911833256483078
+    ],
+    "vertical_axis": 2,
+    "projection": [
+      {
+        "degrees": 0,
+        "upper_clear": 0.0,
+        "lower_clear": 0.0
+      },
+      {
+        "degrees": 45,
+        "upper_clear": 0.0,
+        "lower_clear": 0.0
+      },
+      {
+        "degrees": 90,
+        "upper_clear": 0.0,
+        "lower_clear": 0.0
+      },
+      {
+        "degrees": 135,
+        "upper_clear": 0.0,
+        "lower_clear": 0.0
+      }
+    ],
+    "largest_components": [
+      8040,
+      52,
+      52,
+      8
+    ]
+  },
+  "candidate": {
+    "triangles": 582220,
+    "vertices": 290950,
+    "extents": [
+      1.9026497602462769,
+      1.574264645576477,
+      1.8958657383918762
+    ],
+    "vertical_axis": 1,
+    "projection": [
+      {
+        "degrees": 0,
+        "upper_clear": 0.7195,
+        "lower_clear": 0.7513
+      },
+      {
+        "degrees": 45,
+        "upper_clear": 0.7986,
+        "lower_clear": 0.8128
+      },
+      {
+        "degrees": 90,
+        "upper_clear": 0.7517,
+        "lower_clear": 0.7471
+      },
+      {
+        "degrees": 135,
+        "upper_clear": 0.8099,
+        "lower_clear": 0.8149
+      }
+    ],
+    "largest_components": [
+      344620,
+      237160,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16
+    ]
+  },
+  "plate_cut_editor": {
+    "triangles": 31973,
+    "vertices": 15866,
+    "extents": [
+      0.4762998968362808,
+      1.495773732662201,
+      0.47331249713897705
+    ],
+    "vertical_axis": 1,
+    "projection": [
+      {
+        "degrees": 0,
+        "upper_clear": 0.2319,
+        "lower_clear": 0.3589
+      },
+      {
+        "degrees": 45,
+        "upper_clear": 0.2636,
+        "lower_clear": 0.2791
+      },
+      {
+        "degrees": 90,
+        "upper_clear": 0.3827,
+        "lower_clear": 0.3382
+      },
+      {
+        "degrees": 135,
+        "upper_clear": 0.2582,
+        "lower_clear": 0.2694
+      }
+    ],
+    "largest_components": [
+      31805,
+      12,
+      10,
+      8,
+      8,
+      8,
+      8,
+      8
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{"event": "load_start", "seconds": 4.42, "rss_mib": 382.4}
+Loading pipeline components...:   0%|          | 0/5 [00:00<?, ?it/s]Loading pipeline components...:  40%|████      | 2/5 [00:00<00:00, 13.58it/s]Loading pipeline components...:  80%|████████  | 4/5 [00:00<00:00, 14.63it/s]Loading pipeline components...: 100%|██████████| 5/5 [00:00<00:00,  9.32it/s]
+{"event": "model_loaded", "seconds": 4.96, "rss_mib": 608.3, "model": "transformer", "params": 1439556160}
+{"event": "model_loaded", "seconds": 4.96, "rss_mib": 608.3, "model": "image_encoder_dinov2", "params": 304368640}
+{"event": "model_loaded", "seconds": 4.97, "rss_mib": 608.3, "model": "vae", "params": 242662017}
+{"event": "image_encoder_start", "seconds": 5.13, "rss_mib": 646.0}
+{"event": "image_encoder_done", "seconds": 5.82, "rss_mib": 1187.9}
+{"event": "flow_step", "seconds": 46.16, "rss_mib": 4111.1, "step": 1, "total": 12}
+{"event": "flow_step", "seconds": 87.36, "rss_mib": 4106.7, "step": 2, "total": 12}
+{"event": "flow_step", "seconds": 137.75, "rss_mib": 4116.4, "step": 3, "total": 12}
+{"event": "flow_step", "seconds": 187.38, "rss_mib": 4075.9, "step": 4, "total": 12}
+{"event": "flow_step", "seconds": 227.67, "rss_mib": 4057.1, "step": 5, "total": 12}
+{"event": "flow_step", "seconds": 269.28, "rss_mib": 4063.5, "step": 6, "total": 12}
+{"event": "flow_step", "seconds": 306.86, "rss_mib": 4030.5, "step": 7, "total": 12}
+{"event": "flow_step", "seconds": 347.25, "rss_mib": 3960.1, "step": 8, "total": 12}
+{"event": "flow_step", "seconds": 387.58, "rss_mib": 3881.4, "step": 9, "total": 12}
+{"event": "flow_step", "seconds": 428.92, "rss_mib": 3828.9, "step": 10, "total": 12}
+{"event": "flow_step", "seconds": 475.49, "rss_mib": 3852.8, "step": 11, "total": 12}
+{"event": "flow_step", "seconds": 519.54, "rss_mib": 3828.9, "step": 12, "total": 12}
+{"event": "decode_setup", "seconds": 519.55, "rss_mib": 3829.3}
+{"event": "decode_start", "seconds": 521.1, "rss_mib": 1344.6}
+{"dense_queries": 262144, "dense_seconds": 30.2}
+{"dense_queries": 262144, "dense_seconds": 30.2, "band_queries_128": 418536, "band_seconds_128": 31.5}
+{"dense_queries": 262144, "dense_seconds": 30.2, "band_queries_128": 418536, "band_seconds_128": 31.5, "band_queries_256": 2054432, "band_seconds_256": 132.3}
+{"event": "finished", "seconds": 716.42, "rss_mib": 1514.2, "vertices": 290950, "triangles": 582220, "max_rss_mib": 4434.6, "extraction": {"dense_queries": 262144, "dense_seconds": 30.2, "band_queries_128": 418536, "band_seconds_128": 31.5, "band_queries_256": 2054432, "band_seconds_256": 132.3}}

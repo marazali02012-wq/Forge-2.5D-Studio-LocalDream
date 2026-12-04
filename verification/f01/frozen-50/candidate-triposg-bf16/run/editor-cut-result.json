@@ -1,0 +1,24 @@
+[
+  {
+    "name": "50-triposg-bf16-plate-cut-editor",
+    "triangles": 31973,
+    "valid": true,
+    "source": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 0,
+      "numHints": 0,
+      "messages": [],
+      "truncated": false
+    },
+    "exported": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 0,
+      "numHints": 0,
+      "messages": [],
+      "truncated": false
+    },
+    "pageErrors": []
+  }
+]

@@ -1,5 +1,5 @@
 # Tam ağırlık doğrulaması
-Resmî sabit TripoSG revizyonunda BF16/FP16 varyant yok ve üç başlıkta tüm parametreler F32. Üç dosya disk-akış dönüşümünde tam LFS SHA-256 doğrulandı. Ham 7.946.488.460 → BF16 3.972.315.666 bayt; büyük F32 geçici dosya olmadan.
+Resmî sabit TripoSG revizyonunda BF16/FP16 varyant yok ve üç başlıkta tüm parametreler F32. Üç dosya disk-akış dönüşümünde tam LFS SHA-256 doğrulandı. Ham 7.946.488.460 → BF16 3.973.315.666 bayt; büyük F32 geçici dosya olmadan.
 
 | Modül | BF16 bayt | BF16 SHA-256 |
 |---|---:|---|

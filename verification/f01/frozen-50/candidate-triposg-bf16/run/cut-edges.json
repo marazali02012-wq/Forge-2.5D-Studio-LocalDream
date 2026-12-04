@@ -1,0 +1,20 @@
+{
+  "50-triposg-bf16.glb": {
+    "edges": 0,
+    "near_bottom_cut": 0,
+    "extent_min_y": -0.7629332542419434,
+    "extent_max_y": 0.8113313913345337
+  },
+  "50-triposg-bf16-plate-cut.glb": {
+    "edges": 103,
+    "near_bottom_cut": 103,
+    "extent_min_y": -0.7494134902954102,
+    "extent_max_y": 0.7462508678436279
+  },
+  "50-triposg-bf16-plate-cut-editor.glb": {
+    "edges": 131,
+    "near_bottom_cut": 53,
+    "extent_min_y": -0.7495132684707642,
+    "extent_max_y": 0.7462604641914368
+  }
+}
