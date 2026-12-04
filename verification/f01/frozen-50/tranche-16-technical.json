@@ -1,0 +1,30 @@
+{
+  "out": [
+    {
+      "label": "stock-35",
+      "triangles": 9764,
+      "raw": [
+        0,
+        0
+      ],
+      "exported": [
+        0,
+        0
+      ]
+    },
+    {
+      "label": "stock-36",
+      "triangles": 28432,
+      "raw": [
+        0,
+        0
+      ],
+      "exported": [
+        0,
+        0
+      ]
+    }
+  ],
+  "errors": [],
+  "requests": []
+}
