@@ -1,0 +1,14 @@
+# Private test only. This name must not match the existing live Forge Worker.
+name = "forge-dot-bridge-lab"
+main = "queue.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = false
+preview_urls = false
+[[durable_objects.bindings]]
+name = "QUEUE"
+class_name = "ForgePrivateQueue"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ForgePrivateQueue"]
+# Secrets: EDITOR_TOKEN and WORKER_TOKEN. Set separate values; never commit them.
+# External pilot requires a separate private Access-protected hostname.

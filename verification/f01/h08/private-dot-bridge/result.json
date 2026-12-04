@@ -1,0 +1,20 @@
+{
+  "environment": "Miniflare / workerd local; no Cloudflare deployment",
+  "browser": "headless Chromium 390x740; not a physical phone",
+  "staged_worker_seconds": 34.58641252699999,
+  "worker_start_to_browser_download_seconds": 42.94,
+  "cpu": true,
+  "sha256": "91847ea377d070807b2de5b067a2b18fdab3fb469d2d56c5eff4013836a42778",
+  "bytes": 513496,
+  "khronos": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "waits_without_dot": true,
+  "deduplication": true,
+  "role_isolation": true,
+  "second_claim_refused": true,
+  "invalid_inputs_rejected": true,
+  "unauthorized_input_refused": true,
+  "external_browser_requests": 0
+}

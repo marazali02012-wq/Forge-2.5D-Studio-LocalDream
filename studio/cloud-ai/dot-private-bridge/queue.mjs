@@ -1,0 +1,184 @@
+import { DurableObject } from "cloudflare:workers";
+import { EDITOR } from "./editor.mjs";
+
+const MAX = 1500000;
+const CAP = 6;
+const LEASE = 6 * 60 * 1000;
+const TTL = 24 * 60 * 60 * 1000;
+const headers = { "cache-control": "no-store", "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer" };
+const json = (obj, status = 200) => Response.json(obj, { status, headers });
+const err = (s, status) => json({ error: s }, status);
+const binary = (body, mime) => new Response(body, { headers: { ...headers, "content-type": mime } });
+const encoder = new TextEncoder();
+const sha = async (b) => new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+const hex = (d) => [...d].map(x => x.toString(16).padStart(2, "0")).join("");
+const jobPublic = (j) => ({ id: j.id, status: j.status, sha256: j.sha256 || null,
+  bytes: j.bytes || 0, device: j.device || null });
+const isValidKey = (k) => typeof k === "string" && k.length >= 32 && k.length <= 128;
+async function isToken(request, token) {
+  if (!isValidKey(token)) return false;
+  const str = request.headers.get("authorization") || "";
+  if (str.length > 144 || !str.startsWith("Bearer ")) return false;
+  const a = await sha(encoder.encode(str.slice(7))), b = await sha(encoder.encode(token));
+  let different = 0;
+  for (let i = 0; i < 32; ++i) different |= a[i] ^ b[i];
+  return different === 0;
+}
+async function readBounded(request) {
+  if (!request.body) return null;
+  const declared = Number(request.headers.get("content-length"));
+  if (declared > MAX) return null;
+  const read = request.body.getReader();
+  const parts = [];
+  let n = 0;
+  try {
+    while (true) {
+      const { value, done } = await read.read();
+      if (done) break;
+      n += value.byteLength;
+      if (n > MAX) { await read.cancel(); return null; }
+      parts.push(value);
+    }
+  } finally { read.releaseLock(); }
+  if (!n) return null;
+  const bytes = new Uint8Array(n);
+  let pos = 0;
+  for (const p of parts) { bytes.set(p, pos); pos += p.byteLength; }
+  return bytes.buffer;
+}
+function imageType(b) {
+  const d = new Uint8Array(b);
+  if (d.length > 8 && [137,80,78,71,13,10,26,10].every((x,i) => x === d[i])) return "image/png";
+  if (d.length > 4 && d[0] === 255 && d[1] === 216 && d[2] === 255) return "image/jpeg";
+  if (d.length > 16 && String.fromCharCode(...d.slice(0,4)) === "RIFF" &&
+      String.fromCharCode(...d.slice(8,12)) === "WEBP") return "image/webp";
+  return null;
+}
+function glb(b) {
+  if (b.byteLength < 28) return false;
+  const d = new DataView(b);
+  return d.getUint32(0,true) === 0x46546c67 && d.getUint32(4,true) === 2 && d.getUint32(8,true) === b.byteLength;
+}
+
+export default {
+  async fetch(request, env) {
+    const path = new URL(request.url).pathname;
+    if (request.method === "GET" && path === "/") return new Response(EDITOR, { headers: { ...headers,
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+    if (!isValidKey(env.EDITOR_TOKEN) || !isValidKey(env.WORKER_TOKEN) || env.EDITOR_TOKEN === env.WORKER_TOKEN)
+      return err("Test anahtarları yapılandırılmadı.", 503);
+    if (path.startsWith("/api/")) {
+      if (!await isToken(request, env.EDITOR_TOKEN)) return err("Yetki gerekli.", 401);
+    } else if (path.startsWith("/worker/")) {
+      if (!await isToken(request, env.WORKER_TOKEN)) return err("Yetki gerekli.", 401);
+    } else return err("Bulunamadı.", 404);
+    return env.QUEUE.getByName("private-owner-v1").fetch(request);
+  }
+};
+export class ForgePrivateQueue extends DurableObject {
+  async purge(store, now) {
+    const jobs = await store.list({ prefix: "job:", limit: CAP + 1 });
+    for (const [key, j] of jobs) {
+      if (j.created + TTL <= now) await store.delete([key, "in:" + j.id, "out:" + j.id]);
+    }
+  }
+  async alarm() {
+    await this.ctx.storage.transaction(async store => { await this.purge(store, Date.now()); });
+    const jobs = await this.ctx.storage.list({ prefix: "job:", limit: CAP });
+    if (jobs.size) await this.ctx.storage.setAlarm(Math.min(...[...jobs.values()].map(j => j.created + TTL)));
+  }
+  async fetch(request) {
+    const url = new URL(request.url), method = request.method, st = this.ctx.storage;
+    if (method === "POST" && url.pathname === "/api/jobs") {
+      const bytes = await readBounded(request);
+      if (!bytes) return err("Görsel boş veya 1,5 MB sınırını aşıyor.", 413);
+      const mime = imageType(bytes);
+      if (!mime) return err("PNG, JPEG veya WebP gerekli.", 415);
+      const digest = hex(await sha(bytes)), id = crypto.randomUUID(), now = Date.now();
+      const res = await st.transaction(async store => {
+        await this.purge(store, now);
+        const jobs = await store.list({ prefix: "job:", limit: CAP + 1 });
+        for (const j of jobs.values()) {
+          if (j.input_sha256 === digest && j.status !== "failed") return j;
+        }
+        if (jobs.size >= CAP) return null;
+        const j = { id, status: "queued", created: now, input_sha256: digest, mime, attempts: 0 };
+        await store.put({ ["job:" + id]: j, ["in:" + id]: bytes });
+        const alarm = await store.getAlarm();
+        if (alarm === null || alarm > now + TTL) await store.setAlarm(now + TTL);
+        return j;
+      });
+      return res ? json(jobPublic(res), 202) : err("Özel test kuyruğu dolu (6 iş).", 429);
+    }
+    if (method === "POST" && url.pathname === "/worker/claim") {
+      const lease = crypto.randomUUID(), now = Date.now();
+      const result = await st.transaction(async store => {
+        await this.purge(store, now);
+        const jobs = [...(await store.list({ prefix: "job:", limit: CAP })).values()].sort((a,b) => a.created - b.created);
+        // Expire abandoned leases before deciding whether another producer is active.
+        for (const j of jobs) {
+          if (j.status !== "running" || j.until > now) continue;
+          j.status = j.attempts >= 2 ? "failed" : "queued";
+          delete j.lease;
+          delete j.until;
+          await store.put("job:" + j.id, j);
+          if (j.status === "failed") await store.delete("in:" + j.id);
+        }
+        if (jobs.some(j => j.status === "running")) return null;
+        const j = jobs.find(j => j.status === "queued");
+        if (!j) return null;
+        const n = { ...j, status: "running", lease, until: now + LEASE, attempts: j.attempts + 1 };
+        await store.put("job:" + n.id, n);
+        return { id: n.id, lease, input_sha256: n.input_sha256, mime: n.mime };
+      });
+      return result ? json(result) : new Response(null, { status: 204, headers });
+    }
+    const m = url.pathname.match(/^\/(api|worker)\/jobs\/([0-9a-f-]{36})(?:\/(input|result|fail|model))?$/);
+    if (!m) return err("Bulunamadı.", 404);
+    const [, role, id, action] = m, key = "job:" + id;
+    if (role === "api" && method === "GET" && (!action || action === "model")) {
+      const j = await st.get(key);
+      if (!j || j.created + TTL <= Date.now()) return err("İş bulunamadı.", 404);
+      if (!action) return json(jobPublic(j));
+      if (j.status !== "done") return err("Model hazır değil.", 409);
+      const model = await st.get("out:" + id);
+      return model ? new Response(model, { headers: { ...headers, "content-type": "model/gltf-binary",
+        "content-disposition": 'attachment; filename="forge.glb"', "x-sha256": j.sha256 } }) : err("Model bulunamadı.", 404);
+    }
+    const lease = request.headers.get("x-forge-lease") || "";
+    const active = (j) => j && j.status === "running" && j.lease === lease && j.until > Date.now();
+    if (role === "worker" && method === "GET" && action === "input") {
+      const j = await st.get(key);
+      if (!active(j)) return err("Süreli iş izni geçersiz.", 409);
+      const inBytes = await st.get("in:" + id);
+      return inBytes ? binary(inBytes, j.mime) : err("Görsel bulunamadı.", 404);
+    }
+    if (role === "worker" && method === "POST" && (action === "fail" || action === "result")) {
+      if (!active(await st.get(key))) return err("Süreli iş izni geçersiz.", 409);
+      let bytes, digest, device;
+      if (action === "result") {
+        bytes = await readBounded(request);
+        if (!bytes || !glb(bytes)) return err("Geçersiz veya sınırı aşan GLB.", 400);
+        digest = hex(await sha(bytes));
+        device = request.headers.get("x-forge-device");
+        if (request.headers.get("x-sha256") !== digest || !(device === "cpu" || /^cuda:\d+$/.test(device || "")))
+          return err("GLB özeti veya aygıt eşleşmedi.", 422);
+      }
+      const ok = await st.transaction(async store => {
+        const j = await store.get(key);
+        if (!active(j)) return false;
+        const n = { ...j, status: action === "result" ? "done" : "failed" };
+        delete n.lease;
+        delete n.until;
+        if (bytes) { n.sha256 = digest; n.device = device; n.bytes = bytes.byteLength; await store.put("out:" + id, bytes); }
+        await store.delete("in:" + id);
+        await store.put(key, n);
+        return true;
+      });
+      return ok ? json({ id, status: action === "result" ? "done" : "failed" }) : err("Süreli iş izni geçersiz.", 409);
+    }
+    return err("Bulunamadı.", 404);
+  }
+}
