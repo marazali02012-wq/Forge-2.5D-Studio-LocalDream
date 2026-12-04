@@ -1,0 +1,109 @@
+{
+  "fresh_triposr_glb": {
+    "triangles": 14076,
+    "vertices": 9978,
+    "degenerate_triangles": 0,
+    "walk": {
+      "animated_bones_world": 26,
+      "range_frames": [
+        0.0,
+        21.0
+      ]
+    },
+    "attack": {
+      "animated_bones_world": 15,
+      "range_frames": [
+        0.0,
+        19.0
+      ]
+    },
+    "hurt": {
+      "animated_bones_world": 15,
+      "range_frames": [
+        0.0,
+        12.0
+      ]
+    },
+    "death": {
+      "animated_bones_world": 26,
+      "range_frames": [
+        0.0,
+        33.0
+      ]
+    },
+    "bones": 26
+  },
+  "fresh_triposr_fbx": {
+    "triangles": 14156,
+    "vertices": 9976,
+    "degenerate_triangles": 0,
+    "walk": {
+      "animated_bones_world": 26,
+      "range_frames": [
+        1.0,
+        22.0
+      ]
+    },
+    "attack": {
+      "animated_bones_world": 15,
+      "range_frames": [
+        1.0,
+        20.0
+      ]
+    },
+    "hurt": {
+      "animated_bones_world": 15,
+      "range_frames": [
+        1.0,
+        13.0
+      ]
+    },
+    "death": {
+      "animated_bones_world": 26,
+      "range_frames": [
+        1.0,
+        34.0
+      ]
+    },
+    "bones": 26
+  },
+  "fresh_triposr_obj": {
+    "triangles": 14076,
+    "vertices": 9934,
+    "degenerate_triangles": 0
+  },
+  "fbx_transferred_glb": {
+    "triangles": 2716,
+    "vertices": 5852,
+    "degenerate_triangles": 0,
+    "fbx-01-attack": {
+      "animated_bones_world": 26,
+      "range_frames": [
+        1.0,
+        25.0
+      ]
+    },
+    "fbx-02-death": {
+      "animated_bones_world": 26,
+      "range_frames": [
+        1.0,
+        35.0
+      ]
+    },
+    "fbx-03-hurt": {
+      "animated_bones_world": 26,
+      "range_frames": [
+        1.0,
+        17.0
+      ]
+    },
+    "fbx-04-walk": {
+      "animated_bones_world": 26,
+      "range_frames": [
+        1.0,
+        25.0
+      ]
+    },
+    "bones": 26
+  }
+}

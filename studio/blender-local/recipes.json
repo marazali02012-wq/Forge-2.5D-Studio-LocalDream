@@ -1,0 +1,12 @@
+[
+ {"id":"aster-scout","form":"antenna","color":"36afc0","accent":"ffc85c","height":1.0,"width":0.9},
+ {"id":"bastion","form":"shield","color":"304a80","accent":"f99739","height":1.04,"width":1.42},
+ {"id":"coral-diver","form":"tank","color":"bb3f56","accent":"62e4ca","height":0.91,"width":1.1},
+ {"id":"dune-runner","form":"fins","color":"e0a24b","accent":"48658a","height":1.07,"width":0.88},
+ {"id":"ember-smith","form":"hammer","color":"ad4a35","accent":"ffbe64","height":1.02,"width":1.3},
+ {"id":"frost-keeper","form":"crystals","color":"708ed1","accent":"a8f4ff","height":1.09,"width":1.04},
+ {"id":"grove-mender","form":"leaves","color":"488451","accent":"f4d765","height":0.93,"width":1.12},
+ {"id":"horizon-post","form":"satchel","color":"a367ae","accent":"f9ae70","height":0.98,"width":0.99},
+ {"id":"ion-warden","form":"halo","color":"325861","accent":"74ff9d","height":1.12,"width":1.18},
+ {"id":"jolt-miner","form":"drill","color":"bf752c","accent":"f5e246","height":0.89,"width":1.46}
+]

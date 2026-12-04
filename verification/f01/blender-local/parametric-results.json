@@ -1,0 +1,1490 @@
+{
+  "aster-scout": {
+    "id": "aster-scout",
+    "form": "antenna",
+    "mode": "original-parametric-not-image-reconstruction",
+    "blender": [
+      4,
+      5,
+      14
+    ],
+    "device": "CPU mesh, no inference",
+    "vertices": 1452,
+    "triangles": 2716,
+    "bones": 26,
+    "uv_layers": 1,
+    "export_wall_s": 1.054,
+    "export_cpu_s": 1.458,
+    "wall_s": 2.5,
+    "cpu_s": 3.349,
+    "process_peak_rss_mib": 406.43,
+    "outputs": {
+      "fbx": {
+        "bytes": 656204,
+        "sha256": "61329070ed83374c33b51b8deb31b856c7a5fabb470c54bd6fe9e0e96d2a6484"
+      },
+      "glb": {
+        "bytes": 390708,
+        "sha256": "2cee22633f09889a05af7f365c6a7cc2cfc084a158da953d2b188dff02600936"
+      },
+      "mtl": {
+        "bytes": 779,
+        "sha256": "f9fca8a380c5dd7c8b8b090c3695642f95e865e71201cb90f40e05ea8868f01d"
+      },
+      "obj": {
+        "bytes": 174093,
+        "sha256": "d6a53df993e32b3612e8192168c7fc41a8d9a5521cf077787b6458585f549fa3"
+      }
+    },
+    "khronos": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 4,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/2/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/3/attributes/TEXCOORD_0"
+        }
+      ],
+      "truncated": false,
+      "validatorVersion": "2.0.0-dev.3.10"
+    },
+    "reimport": {
+      "fbx": {
+        "triangles": 2716,
+        "vertices": 1452,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "glb": {
+        "triangles": 2796,
+        "vertices": 5802,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "obj": {
+        "triangles": 2716,
+        "vertices": 1452,
+        "degenerate_triangles": 0
+      }
+    }
+  },
+  "bastion": {
+    "id": "bastion",
+    "form": "shield",
+    "mode": "original-parametric-not-image-reconstruction",
+    "blender": [
+      4,
+      5,
+      14
+    ],
+    "device": "CPU mesh, no inference",
+    "vertices": 1248,
+    "triangles": 2312,
+    "bones": 26,
+    "uv_layers": 1,
+    "export_wall_s": 0.711,
+    "export_cpu_s": 1.182,
+    "wall_s": 1.651,
+    "cpu_s": 2.687,
+    "process_peak_rss_mib": 413.5,
+    "outputs": {
+      "fbx": {
+        "bytes": 649420,
+        "sha256": "342d78812331a3f63a04b5e46f32aa02f2d621ac21966fcc8cf7c7a4432b5902"
+      },
+      "glb": {
+        "bytes": 347684,
+        "sha256": "baf4116745e82b91483382e34020d6357476368a848c342d4aaec8d16dfa0139"
+      },
+      "mtl": {
+        "bytes": 779,
+        "sha256": "296cc13d5c20a88f3096a6c563c0a1ece1cb1559f45c6cad6ba318bcbe4b8d0d"
+      },
+      "obj": {
+        "bytes": 149111,
+        "sha256": "fe447afdc1b20cd896198831eb007152ddf3a4f92bee6c0b2221c766d1967b14"
+      }
+    },
+    "khronos": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 4,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/2/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/3/attributes/TEXCOORD_0"
+        }
+      ],
+      "truncated": false,
+      "validatorVersion": "2.0.0-dev.3.10"
+    },
+    "reimport": {
+      "fbx": {
+        "triangles": 2312,
+        "vertices": 1248,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "glb": {
+        "triangles": 2392,
+        "vertices": 4998,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "obj": {
+        "triangles": 2312,
+        "vertices": 1248,
+        "degenerate_triangles": 0
+      }
+    }
+  },
+  "coral-diver": {
+    "id": "coral-diver",
+    "form": "tank",
+    "mode": "original-parametric-not-image-reconstruction",
+    "blender": [
+      4,
+      5,
+      14
+    ],
+    "device": "CPU mesh, no inference",
+    "vertices": 1406,
+    "triangles": 2624,
+    "bones": 26,
+    "uv_layers": 1,
+    "export_wall_s": 0.919,
+    "export_cpu_s": 1.577,
+    "wall_s": 1.703,
+    "cpu_s": 2.882,
+    "process_peak_rss_mib": 413.79,
+    "outputs": {
+      "fbx": {
+        "bytes": 655276,
+        "sha256": "806eeddcc0520710a056c90153725de06edf6e39ca83e063e3cf706ac7b9aefc"
+      },
+      "glb": {
+        "bytes": 380332,
+        "sha256": "1b9da4c571199a3bb36cd2d293779a4538f254393ae4ff7379622caac1221093"
+      },
+      "mtl": {
+        "bytes": 960,
+        "sha256": "bb9c7fc2449a8e5fdfbb5ab55d3a419102a5f1f6a1be43c708264846c5827c28"
+      },
+      "obj": {
+        "bytes": 167474,
+        "sha256": "aca2884fe9d40dfdd5d444f39a919cd9db586c40ce1d0fe0f356a5d390978220"
+      }
+    },
+    "khronos": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 5,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/2/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/3/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/4/attributes/TEXCOORD_0"
+        }
+      ],
+      "truncated": false,
+      "validatorVersion": "2.0.0-dev.3.10"
+    },
+    "reimport": {
+      "fbx": {
+        "triangles": 2624,
+        "vertices": 1406,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "glb": {
+        "triangles": 2704,
+        "vertices": 5562,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "obj": {
+        "triangles": 2624,
+        "vertices": 1406,
+        "degenerate_triangles": 0
+      }
+    }
+  },
+  "dune-runner": {
+    "id": "dune-runner",
+    "form": "fins",
+    "mode": "original-parametric-not-image-reconstruction",
+    "blender": [
+      4,
+      5,
+      14
+    ],
+    "device": "CPU mesh, no inference",
+    "vertices": 1388,
+    "triangles": 2592,
+    "bones": 26,
+    "uv_layers": 1,
+    "export_wall_s": 0.563,
+    "export_cpu_s": 1.029,
+    "wall_s": 1.261,
+    "cpu_s": 2.257,
+    "process_peak_rss_mib": 414.71,
+    "outputs": {
+      "fbx": {
+        "bytes": 655180,
+        "sha256": "f3e7bf984642fb86c8caa546d6b015536cf7602ade0c3a23e045d907d4978777"
+      },
+      "glb": {
+        "bytes": 384644,
+        "sha256": "db33ef6e5a2c223f264c2c62b4e773d57c276554da5c51955fabbe9f46ad26cf"
+      },
+      "mtl": {
+        "bytes": 779,
+        "sha256": "6e6459e8df4149e032f19158db70963a902df29da59a97572b4b827eee8fffd7"
+      },
+      "obj": {
+        "bytes": 167460,
+        "sha256": "2523b244692ec2270c9067013afc791db44f5bea154924bf5765ac3e93589834"
+      }
+    },
+    "khronos": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 4,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/2/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/3/attributes/TEXCOORD_0"
+        }
+      ],
+      "truncated": false,
+      "validatorVersion": "2.0.0-dev.3.10"
+    },
+    "reimport": {
+      "fbx": {
+        "triangles": 2592,
+        "vertices": 1388,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "glb": {
+        "triangles": 2672,
+        "vertices": 5634,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "obj": {
+        "triangles": 2592,
+        "vertices": 1388,
+        "degenerate_triangles": 0
+      }
+    }
+  },
+  "ember-smith": {
+    "id": "ember-smith",
+    "form": "hammer",
+    "mode": "original-parametric-not-image-reconstruction",
+    "blender": [
+      4,
+      5,
+      14
+    ],
+    "device": "CPU mesh, no inference",
+    "vertices": 1332,
+    "triangles": 2484,
+    "bones": 26,
+    "uv_layers": 1,
+    "export_wall_s": 0.592,
+    "export_cpu_s": 1.057,
+    "wall_s": 1.284,
+    "cpu_s": 2.275,
+    "process_peak_rss_mib": 415.41,
+    "outputs": {
+      "fbx": {
+        "bytes": 651916,
+        "sha256": "f06a7e7f2e32a7b35c13eeda7b209f9f5076c58550b6788b50e1b5a72cb8273a"
+      },
+      "glb": {
+        "bytes": 364912,
+        "sha256": "671d2296d11d871e1257c5d60fd79626125737dda2ea61b1376c1e4b652c4ad3"
+      },
+      "mtl": {
+        "bytes": 779,
+        "sha256": "7b97b2cc5e1d3c7f39dd2123d535d8afc2342d8be2341b5c0c9df660a837c731"
+      },
+      "obj": {
+        "bytes": 159238,
+        "sha256": "20a0be3a645b70a4cce119b3c30956279fae35fdba8eb34b79d5672fb1d505ef"
+      }
+    },
+    "khronos": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 4,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/2/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/3/attributes/TEXCOORD_0"
+        }
+      ],
+      "truncated": false,
+      "validatorVersion": "2.0.0-dev.3.10"
+    },
+    "reimport": {
+      "fbx": {
+        "triangles": 2484,
+        "vertices": 1332,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "glb": {
+        "triangles": 2564,
+        "vertices": 5310,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "obj": {
+        "triangles": 2484,
+        "vertices": 1332,
+        "degenerate_triangles": 0
+      }
+    }
+  },
+  "frost-keeper": {
+    "id": "frost-keeper",
+    "form": "crystals",
+    "mode": "original-parametric-not-image-reconstruction",
+    "blender": [
+      4,
+      5,
+      14
+    ],
+    "device": "CPU mesh, no inference",
+    "vertices": 1200,
+    "triangles": 2212,
+    "bones": 26,
+    "uv_layers": 1,
+    "export_wall_s": 0.522,
+    "export_cpu_s": 0.886,
+    "wall_s": 1.17,
+    "cpu_s": 2.01,
+    "process_peak_rss_mib": 415.41,
+    "outputs": {
+      "fbx": {
+        "bytes": 650508,
+        "sha256": "1b1f6ce59049121f6dc5a0dfbd711fc9f2713f939dd321fc47df1517221cd30b"
+      },
+      "glb": {
+        "bytes": 340424,
+        "sha256": "947a964bd71b43ecfa644b30cc1d908e78df333380d80a77eeee3ec2f29a216e"
+      },
+      "mtl": {
+        "bytes": 960,
+        "sha256": "9fb24364ca5b67ae759a9cbbb1738f5ef3f8d440d3667746ce0224a6bf96ce0c"
+      },
+      "obj": {
+        "bytes": 143948,
+        "sha256": "d99e73ae0d71312827cebf006395bdb75640dac98c01dd1165e4d1d00cb48a9d"
+      }
+    },
+    "khronos": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 5,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/2/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/3/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/4/attributes/TEXCOORD_0"
+        }
+      ],
+      "truncated": false,
+      "validatorVersion": "2.0.0-dev.3.10"
+    },
+    "reimport": {
+      "fbx": {
+        "triangles": 2212,
+        "vertices": 1200,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "glb": {
+        "triangles": 2292,
+        "vertices": 4878,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "obj": {
+        "triangles": 2212,
+        "vertices": 1200,
+        "degenerate_triangles": 0
+      }
+    }
+  },
+  "grove-mender": {
+    "id": "grove-mender",
+    "form": "leaves",
+    "mode": "original-parametric-not-image-reconstruction",
+    "blender": [
+      4,
+      5,
+      14
+    ],
+    "device": "CPU mesh, no inference",
+    "vertices": 1450,
+    "triangles": 2712,
+    "bones": 26,
+    "uv_layers": 1,
+    "export_wall_s": 0.664,
+    "export_cpu_s": 0.917,
+    "wall_s": 1.387,
+    "cpu_s": 2.122,
+    "process_peak_rss_mib": 415.41,
+    "outputs": {
+      "fbx": {
+        "bytes": 657388,
+        "sha256": "ebe4c27ac439fd17accbd376b635c00e8b4bced5e2f0bc94cea0afe4aac5c831"
+      },
+      "glb": {
+        "bytes": 397244,
+        "sha256": "8847ca2dff3340dffacbf4cf7016155f0058fd219265c4f16e7e70b7166e17af"
+      },
+      "mtl": {
+        "bytes": 779,
+        "sha256": "7eea38db566186a1c0443f365aeed585d9d1b3ebf0e8f9bb257e4cbd988e2ee6"
+      },
+      "obj": {
+        "bytes": 175276,
+        "sha256": "b360ab54244275a2b5a0617dda2c873fc79668dd1740c2002ca7ea2d2db35d6d"
+      }
+    },
+    "khronos": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 4,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/2/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/3/attributes/TEXCOORD_0"
+        }
+      ],
+      "truncated": false,
+      "validatorVersion": "2.0.0-dev.3.10"
+    },
+    "reimport": {
+      "fbx": {
+        "triangles": 2712,
+        "vertices": 1450,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "glb": {
+        "triangles": 2792,
+        "vertices": 5898,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "obj": {
+        "triangles": 2712,
+        "vertices": 1450,
+        "degenerate_triangles": 0
+      }
+    }
+  },
+  "horizon-post": {
+    "id": "horizon-post",
+    "form": "satchel",
+    "mode": "original-parametric-not-image-reconstruction",
+    "blender": [
+      4,
+      5,
+      14
+    ],
+    "device": "CPU mesh, no inference",
+    "vertices": 1360,
+    "triangles": 2536,
+    "bones": 26,
+    "uv_layers": 1,
+    "export_wall_s": 0.611,
+    "export_cpu_s": 1.077,
+    "wall_s": 1.254,
+    "cpu_s": 2.27,
+    "process_peak_rss_mib": 415.41,
+    "outputs": {
+      "fbx": {
+        "bytes": 652956,
+        "sha256": "0b2bd0ac8a5cb16b9c23ea2b9a5b8ad3a8d8724a57da12642ee8dbde3eaf4f6b"
+      },
+      "glb": {
+        "bytes": 371980,
+        "sha256": "902a610f4b781e1d5784829d8b748d6dc65c87fb7cb95cca0a4a9a7fcece53ab"
+      },
+      "mtl": {
+        "bytes": 779,
+        "sha256": "bb218c0ad17e6b051abd2a72ee437891f963d62a04e72af2e16ebad2961141ed"
+      },
+      "obj": {
+        "bytes": 162683,
+        "sha256": "bdf2fa5b5020d2465e9976598da3baee7bf69ad4108c54b17498dfddb763fddb"
+      }
+    },
+    "khronos": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 4,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/2/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/3/attributes/TEXCOORD_0"
+        }
+      ],
+      "truncated": false,
+      "validatorVersion": "2.0.0-dev.3.10"
+    },
+    "reimport": {
+      "fbx": {
+        "triangles": 2536,
+        "vertices": 1360,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "glb": {
+        "triangles": 2616,
+        "vertices": 5442,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "obj": {
+        "triangles": 2536,
+        "vertices": 1360,
+        "degenerate_triangles": 0
+      }
+    }
+  },
+  "ion-warden": {
+    "id": "ion-warden",
+    "form": "halo",
+    "mode": "original-parametric-not-image-reconstruction",
+    "blender": [
+      4,
+      5,
+      14
+    ],
+    "device": "CPU mesh, no inference",
+    "vertices": 1532,
+    "triangles": 2896,
+    "bones": 26,
+    "uv_layers": 1,
+    "export_wall_s": 0.564,
+    "export_cpu_s": 1.04,
+    "wall_s": 1.35,
+    "cpu_s": 2.291,
+    "process_peak_rss_mib": 415.41,
+    "outputs": {
+      "fbx": {
+        "bytes": 660716,
+        "sha256": "f45111ff93088d58d6f152e71d78aefb030292ab54789058a66a2e30912d8f6d"
+      },
+      "glb": {
+        "bytes": 406392,
+        "sha256": "60514694ead2e4b8b32c5c4686598568f68bcf03a60b5fba624931b72c38e8cb"
+      },
+      "mtl": {
+        "bytes": 960,
+        "sha256": "e6681c878ebed3e9636b2ef3f2cf7fc077b11f2f9c88da8a8c968b26f6790f1b"
+      },
+      "obj": {
+        "bytes": 186187,
+        "sha256": "9478f524c477ed53779275d65e86b0a47ad63d5c2e5ea4d8af0813d4014d9bbd"
+      }
+    },
+    "khronos": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 5,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/2/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/3/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/4/attributes/TEXCOORD_0"
+        }
+      ],
+      "truncated": false,
+      "validatorVersion": "2.0.0-dev.3.10"
+    },
+    "reimport": {
+      "fbx": {
+        "triangles": 2896,
+        "vertices": 1532,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "glb": {
+        "triangles": 2976,
+        "vertices": 6042,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "obj": {
+        "triangles": 2896,
+        "vertices": 1532,
+        "degenerate_triangles": 0
+      }
+    }
+  },
+  "jolt-miner": {
+    "id": "jolt-miner",
+    "form": "drill",
+    "mode": "original-parametric-not-image-reconstruction",
+    "blender": [
+      4,
+      5,
+      14
+    ],
+    "device": "CPU mesh, no inference",
+    "vertices": 1357,
+    "triangles": 2534,
+    "bones": 26,
+    "uv_layers": 1,
+    "export_wall_s": 0.833,
+    "export_cpu_s": 1.318,
+    "wall_s": 1.568,
+    "cpu_s": 2.636,
+    "process_peak_rss_mib": 415.41,
+    "outputs": {
+      "fbx": {
+        "bytes": 652332,
+        "sha256": "6a615893b935e2a1bf86aa18242fe55fae45befd62d453b7a1e5f3d4b15c0ba1"
+      },
+      "glb": {
+        "bytes": 370256,
+        "sha256": "98318da62519d08799a06fe0f6c208133be6cbd92f19849d21366901489dfba9"
+      },
+      "mtl": {
+        "bytes": 779,
+        "sha256": "1148af09092ed78349f6f6c94ea301a9af962edbcf5d88b42bdc615acbd5ac03"
+      },
+      "obj": {
+        "bytes": 162879,
+        "sha256": "27f016a178b73277ded3ffa4e410c5d033f798ca459d3ae23dd89927de4a917c"
+      }
+    },
+    "khronos": {
+      "numErrors": 0,
+      "numWarnings": 0,
+      "numInfos": 4,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/1/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/2/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/0/primitives/3/attributes/TEXCOORD_0"
+        }
+      ],
+      "truncated": false,
+      "validatorVersion": "2.0.0-dev.3.10"
+    },
+    "reimport": {
+      "fbx": {
+        "triangles": 2534,
+        "vertices": 1357,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "glb": {
+        "triangles": 2614,
+        "vertices": 5422,
+        "degenerate_triangles": 0,
+        "walk": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "attack": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            25.0
+          ]
+        },
+        "hurt": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            17.0
+          ]
+        },
+        "death": {
+          "animated_bones_world": 26,
+          "range_frames": [
+            1.0,
+            35.0
+          ]
+        },
+        "bones": 26
+      },
+      "obj": {
+        "triangles": 2534,
+        "vertices": 1357,
+        "degenerate_triangles": 0
+      }
+    }
+  }
+}

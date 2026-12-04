@@ -1,0 +1,658 @@
+{
+  "archer-mobile-upright": {
+    "bridge.json": {
+      "source_type": "existing_glb",
+      "blender_cli": "Blender 4.5.14 LTS",
+      "source": {
+        "clips": [],
+        "skin_joint_counts": [],
+        "embedded_images": 0,
+        "bytes": 367324,
+        "sha256": "36f3858814b1950d21bd294622ff4c3cd1c7880090f42a1b7095084231fae1a4"
+      },
+      "output_glb": {
+        "clips": [],
+        "skin_joint_counts": [],
+        "embedded_images": 0,
+        "bytes": 551276,
+        "sha256": "52ec36bbb96fe528d83b5df6e02aa975b3a3674315ee6f3f3b2b39931b015595"
+      },
+      "metrics": {
+        "blender": {
+          "wall_seconds": 1.569,
+          "child_cpu_seconds": 2.1161,
+          "max_child_rss_so_far_kib": 305684
+        }
+      },
+      "format_limits": {
+        "obj": "static geometry only"
+      }
+    },
+    "blender.json": {
+      "blender": "4.5.14 LTS",
+      "before": [
+        {
+          "mesh": "geometry_0",
+          "vertices": 7040,
+          "triangles": 14076,
+          "degenerate": 0,
+          "uv_layers": 0,
+          "color_layers": 1,
+          "materials": 1
+        }
+      ],
+      "after": [
+        {
+          "mesh": "geometry_0",
+          "vertices": 7040,
+          "triangles": 14076,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 1,
+          "materials": 1
+        }
+      ],
+      "armatures": [],
+      "import_actions": [],
+      "root_skin_meshes": [],
+      "triposr_axis_corrected": true,
+      "images": [],
+      "fbx_motion": null,
+      "obj_carries_animation": false,
+      "obj_base_color_maps": [],
+      "render": {
+        "backend": "CPU",
+        "devices": []
+      }
+    }
+  },
+  "final-archer": {
+    "bridge.json": {
+      "source_type": "fresh_triposr",
+      "blender_cli": "Blender 4.5.14 LTS",
+      "source": {
+        "clips": [
+          "attack",
+          "death",
+          "hurt",
+          "idle",
+          "walk"
+        ],
+        "skin_joint_counts": [
+          26
+        ],
+        "embedded_images": 1,
+        "bytes": 1293772,
+        "sha256": "ad560ee7549b8795cea76ef8f97b819d9861a7d45eb5b5d2b9575a85640d4ebe"
+      },
+      "output_glb": {
+        "clips": [
+          "attack",
+          "death",
+          "hurt",
+          "idle",
+          "walk"
+        ],
+        "skin_joint_counts": [
+          26
+        ],
+        "embedded_images": 1,
+        "bytes": 1235420,
+        "sha256": "c19f18166e6005ee5d35a15f6680cc223c3498d0079b6a235ceed46d981f5776"
+      },
+      "metrics": {
+        "triposr": {
+          "wall_seconds": 37.182,
+          "child_cpu_seconds": 67.7547,
+          "max_child_rss_so_far_kib": 3805308
+        },
+        "humanoid_rig": {
+          "wall_seconds": 6.2062,
+          "child_cpu_seconds": 17.725,
+          "max_child_rss_so_far_kib": 3805308
+        },
+        "blender": {
+          "wall_seconds": 1.8268,
+          "child_cpu_seconds": 2.892,
+          "max_child_rss_so_far_kib": 3805308
+        }
+      },
+      "format_limits": {
+        "obj": "static geometry only"
+      }
+    },
+    "blender.json": {
+      "blender": "4.5.14 LTS",
+      "before": [
+        {
+          "mesh": "AI character",
+          "vertices": 9934,
+          "triangles": 14076,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 1
+        },
+        {
+          "mesh": "Icosphere",
+          "vertices": 42,
+          "triangles": 80,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 0
+        }
+      ],
+      "after": [
+        {
+          "mesh": "AI character",
+          "vertices": 9934,
+          "triangles": 14076,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 1
+        },
+        {
+          "mesh": "Icosphere",
+          "vertices": 42,
+          "triangles": 80,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 0
+        }
+      ],
+      "armatures": [
+        [
+          "Armature",
+          26
+        ]
+      ],
+      "import_actions": [
+        "attack",
+        "death",
+        "hurt",
+        "idle",
+        "walk"
+      ],
+      "root_skin_meshes": [
+        "AI character"
+      ],
+      "images": [
+        [
+          "Image_0",
+          [
+            1024,
+            1024
+          ],
+          true
+        ]
+      ],
+      "fbx_motion": null,
+      "obj_carries_animation": false,
+      "render": {
+        "backend": "CPU",
+        "devices": []
+      }
+    },
+    "rig": {
+      "experimental": true,
+      "recentered": true,
+      "joints": 26,
+      "triangles": 14076,
+      "neck_height": 1.5000000000000004,
+      "joint_positions": {
+        "root": [
+          -0.09451626096320373,
+          0.0,
+          -0.07386247235725432
+        ],
+        "hips": [
+          -0.09451626096320373,
+          0.3950000000000001,
+          -0.07386247235725432
+        ],
+        "spine": [
+          -0.09451626096320373,
+          0.6712500000000001,
+          -0.07386247235725432
+        ],
+        "chest": [
+          -0.09451626096320373,
+          1.1132500000000003,
+          -0.07386247235725432
+        ],
+        "neck": [
+          -0.09451626096320373,
+          1.5000000000000002,
+          -0.07386247235725432
+        ],
+        "head": [
+          -0.09451626096320373,
+          1.5800000000000005,
+          -0.07386247235725432
+        ],
+        "shoulder.L": [
+          -0.01856858923797486,
+          1.2800000000000018,
+          -0.07386247235725432
+        ],
+        "upperarm.L": [
+          0.20927442593771178,
+          1.2800000000000018,
+          -0.17962577390912238
+        ],
+        "forearm.L": [
+          0.301570128028303,
+          1.0000000000000002,
+          -0.17705709800987823
+        ],
+        "hand.L": [
+          0.31938358931167715,
+          0.8565000000000006,
+          -0.12372331834909939
+        ],
+        "shoulder.R": [
+          -0.168140555524257,
+          1.2800000000000018,
+          -0.07386247235725432
+        ],
+        "upperarm.R": [
+          -0.38901343920741677,
+          1.2800000000000018,
+          -0.18476351867751675
+        ],
+        "forearm.R": [
+          -0.48613415328627935,
+          1.0000000000000002,
+          -0.1718816175837
+        ],
+        "hand.R": [
+          -0.49154807596198175,
+          0.8565000000000005,
+          -0.10712475509572271
+        ],
+        "thigh.L": [
+          0.053116591435926,
+          0.3950000000000001,
+          -0.07209389639245878
+        ],
+        "shin.L": [
+          0.07926441816086731,
+          0.19999999999999996,
+          -0.06628532133782891
+        ],
+        "foot.L": [
+          0.10035370142585788,
+          0.07500000000000012,
+          0.0729772357375757
+        ],
+        "toe.L": [
+          0.10035370142585788,
+          0.05,
+          0.1429772357375757
+        ],
+        "thigh.R": [
+          -0.23832251666669535,
+          0.3950000000000001,
+          -0.06820179561278637
+        ],
+        "shin.R": [
+          -0.2576374458497365,
+          0.19999999999999993,
+          -0.06842980002960071
+        ],
+        "foot.R": [
+          -0.27530236757251164,
+          0.07500000000000012,
+          0.07196793053877626
+        ],
+        "toe.R": [
+          -0.27530236757251164,
+          0.05,
+          0.14196793053877627
+        ],
+        "weapon": [
+          -0.49154807596198175,
+          0.8165000000000004,
+          -0.10712475509572271
+        ],
+        "cape.1": [
+          -0.09451626096320373,
+          1.1132500000000003,
+          -0.12386247235725432
+        ],
+        "cape.2": [
+          -0.09451626096320373,
+          0.3950000000000001,
+          -0.12386247235725432
+        ],
+        "shield": [
+          0.31938358931167715,
+          0.8165000000000006,
+          -0.12372331834909939
+        ]
+      },
+      "rest_error": 6.133746777159388e-08,
+      "clips": {
+        "idle": {
+          "amplitude": 1.0,
+          "frames": 31,
+          "p99_edge_ratio_max": 1.077577640865638,
+          "max_motion": 0.043250451531111365,
+          "accepted": true,
+          "max_floor_error": 0.0
+        },
+        "walk": {
+          "amplitude": 1.0,
+          "frames": 31,
+          "p99_edge_ratio_max": 1.4054314236126697,
+          "max_motion": 0.3265169774281336,
+          "accepted": true,
+          "max_floor_error": 0.0,
+          "stance_horizontal_error_over_height": 0.0,
+          "sole_horizontal_excursion_over_height": [
+            0.12601586395366293,
+            0.125390543051468
+          ]
+        },
+        "attack": {
+          "amplitude": 1.0,
+          "frames": 31,
+          "p99_edge_ratio_max": 1.3610883540653285,
+          "max_motion": 0.2720675449933419,
+          "accepted": true,
+          "max_floor_error": 0.0
+        },
+        "hurt": {
+          "amplitude": 1.0,
+          "frames": 31,
+          "p99_edge_ratio_max": 1.156412619294836,
+          "max_motion": 0.20379591499368313,
+          "accepted": true,
+          "max_floor_error": 0.0
+        },
+        "death": {
+          "amplitude": 1.0,
+          "frames": 31,
+          "p99_edge_ratio_max": 1.2851786223275758,
+          "max_motion": 2.5854772425679378,
+          "accepted": true,
+          "max_floor_error": 0.0
+        }
+      },
+      "note": "Adaptive bilateral section prototype, no universal rig or visual approval."
+    }
+  },
+  "archer-export-final": {
+    "bridge.json": {
+      "source_type": "existing_glb",
+      "blender_cli": "Blender 4.5.14 LTS",
+      "source": {
+        "clips": [
+          "attack",
+          "death",
+          "hurt",
+          "idle",
+          "walk"
+        ],
+        "skin_joint_counts": [
+          26
+        ],
+        "embedded_images": 1,
+        "bytes": 1293772,
+        "sha256": "ad560ee7549b8795cea76ef8f97b819d9861a7d45eb5b5d2b9575a85640d4ebe"
+      },
+      "output_glb": {
+        "clips": [
+          "attack",
+          "death",
+          "hurt",
+          "idle",
+          "walk"
+        ],
+        "skin_joint_counts": [
+          26
+        ],
+        "embedded_images": 1,
+        "bytes": 1235420,
+        "sha256": "c19f18166e6005ee5d35a15f6680cc223c3498d0079b6a235ceed46d981f5776"
+      },
+      "metrics": {
+        "blender": {
+          "wall_seconds": 1.9687,
+          "child_cpu_seconds": 2.3618,
+          "max_child_rss_so_far_kib": 293832
+        }
+      },
+      "format_limits": {
+        "obj": "static geometry only"
+      }
+    },
+    "blender.json": {
+      "blender": "4.5.14 LTS",
+      "before": [
+        {
+          "mesh": "AI character",
+          "vertices": 9934,
+          "triangles": 14076,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 1
+        },
+        {
+          "mesh": "Icosphere",
+          "vertices": 42,
+          "triangles": 80,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 0
+        }
+      ],
+      "after": [
+        {
+          "mesh": "AI character",
+          "vertices": 9934,
+          "triangles": 14076,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 1
+        },
+        {
+          "mesh": "Icosphere",
+          "vertices": 42,
+          "triangles": 80,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 0
+        }
+      ],
+      "armatures": [
+        [
+          "Armature",
+          26
+        ]
+      ],
+      "import_actions": [
+        "attack",
+        "death",
+        "hurt",
+        "idle",
+        "walk"
+      ],
+      "root_skin_meshes": [
+        "AI character"
+      ],
+      "triposr_axis_corrected": false,
+      "images": [
+        [
+          "Image_0",
+          [
+            1024,
+            1024
+          ],
+          true
+        ]
+      ],
+      "fbx_motion": null,
+      "obj_carries_animation": false,
+      "obj_base_color_maps": [
+        {
+          "material": "Material_0",
+          "map": "base-color-001.png"
+        }
+      ],
+      "render": null
+    }
+  },
+  "fbx-transfer-final": {
+    "bridge.json": {
+      "source_type": "existing_glb",
+      "blender_cli": "Blender 4.5.14 LTS",
+      "source": {
+        "clips": [
+          "attack",
+          "death",
+          "hurt",
+          "walk"
+        ],
+        "skin_joint_counts": [
+          26
+        ],
+        "embedded_images": 0,
+        "bytes": 390708,
+        "sha256": "2cee22633f09889a05af7f365c6a7cc2cfc084a158da953d2b188dff02600936"
+      },
+      "output_glb": {
+        "clips": [
+          "attack",
+          "death",
+          "fbx-01-attack",
+          "fbx-02-death",
+          "fbx-03-hurt",
+          "fbx-04-walk",
+          "hurt",
+          "walk"
+        ],
+        "skin_joint_counts": [
+          26
+        ],
+        "embedded_images": 0,
+        "bytes": 464064,
+        "sha256": "b29c02c99a8856cb75027514d1d443252168de1421a20b3db7c55cc4e52cea52"
+      },
+      "metrics": {
+        "blender": {
+          "wall_seconds": 2.8709,
+          "child_cpu_seconds": 4.1759,
+          "max_child_rss_so_far_kib": 288284
+        }
+      },
+      "format_limits": {
+        "obj": "static geometry only"
+      }
+    },
+    "blender.json": {
+      "blender": "4.5.14 LTS",
+      "before": [
+        {
+          "mesh": "aster-scout-Skin",
+          "vertices": 5760,
+          "triangles": 2716,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 4
+        },
+        {
+          "mesh": "Icosphere",
+          "vertices": 42,
+          "triangles": 80,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 0
+        }
+      ],
+      "after": [
+        {
+          "mesh": "aster-scout-Skin",
+          "vertices": 5760,
+          "triangles": 2716,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 4
+        },
+        {
+          "mesh": "Icosphere",
+          "vertices": 42,
+          "triangles": 80,
+          "degenerate": 0,
+          "uv_layers": 1,
+          "color_layers": 0,
+          "materials": 0
+        }
+      ],
+      "armatures": [
+        [
+          "Forge26",
+          26
+        ]
+      ],
+      "import_actions": [
+        "attack",
+        "death",
+        "hurt",
+        "walk",
+        "fbx-01-attack",
+        "fbx-02-death",
+        "fbx-03-hurt",
+        "fbx-04-walk"
+      ],
+      "root_skin_meshes": [
+        "aster-scout-Skin"
+      ],
+      "triposr_axis_corrected": false,
+      "images": [],
+      "fbx_motion": {
+        "joints": 26,
+        "max_rest_position_delta": 3.324775530374145e-07,
+        "clips": [
+          {
+            "clip": "fbx-01-attack",
+            "donor_clip": "Forge26.001|attack",
+            "sampled_frames": 25,
+            "max_joint_motion": 0.8371909005272961
+          },
+          {
+            "clip": "fbx-02-death",
+            "donor_clip": "Forge26.001|death",
+            "sampled_frames": 35,
+            "max_joint_motion": 2.34437593367012
+          },
+          {
+            "clip": "fbx-03-hurt",
+            "donor_clip": "Forge26.001|hurt",
+            "sampled_frames": 17,
+            "max_joint_motion": 0.28733889332712403
+          },
+          {
+            "clip": "fbx-04-walk",
+            "donor_clip": "Forge26.001|walk",
+            "sampled_frames": 25,
+            "max_joint_motion": 0.4215765551837047
+          }
+        ]
+      },
+      "obj_carries_animation": false,
+      "obj_base_color_maps": [],
+      "render": null
+    }
+  }
+}
