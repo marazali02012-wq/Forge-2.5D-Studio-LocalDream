@@ -1,0 +1,1 @@
+{"seconds": 4.64, "max_rss_mib": 948.5, "dtype": "torch.bfloat16", "shape": [1, 257, 1024], "minimum": -14.8125, "maximum": 19.0, "image": "frozen case 50, exact stock alpha"}
