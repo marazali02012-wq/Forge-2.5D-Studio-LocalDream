@@ -23,7 +23,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 class Queue:
-    def __init__(self, url, token):
+    def __init__(self, url, token, access_id="", access_secret=""):
         u = urlsplit(url)
         if (not u.hostname or u.username is not None or u.password is not None
                 or u.path not in ("", "/") or u.query or u.fragment
@@ -31,12 +31,20 @@ class Queue:
             raise ValueError("Özel HTTPS adresi veya yerel 127.0.0.1 gerekli.")
         if not 32 <= len(token) <= 128:
             raise ValueError("Ayrı işçi anahtarı eksik.")
+        local = u.hostname == "127.0.0.1"
+        self.access = {}
+        if local and (access_id or access_secret):
+            raise ValueError("Test loopback adresine Cloudflare Access sırrı gönderilmez.")
+        if not local:
+            if not access_id or not access_secret or any("\r" in v or "\n" in v for v in (access_id, access_secret)):
+                raise ValueError("Uzak pilot için Cloudflare Access servis kimliği ve sırrı gerekli.")
+            self.access = {"CF-Access-Client-Id": access_id, "CF-Access-Client-Secret": access_secret}
         self.url, self.token = url.rstrip("/"), token
         # Do not send a local-test secret through proxy environment variables.
         self.opener = build_opener(NoRedirect(), *([ProxyHandler({})] if u.hostname == "127.0.0.1" else []))
 
     def call(self, path, method="GET", data=None, lease=None, meta=None):
-        h = {"Authorization": "Bearer " + self.token, **(meta or {})}
+        h = {"Authorization": "Bearer " + self.token, **(meta or {}), **self.access}
         if lease:
             h["X-Forge-Lease"] = lease
         with self.opener.open(Request(self.url + path, data=data, headers=h, method=method), timeout=18) as result:
@@ -110,6 +118,7 @@ def main():
     p.add_argument("--runtime", type=Path, required=True)
     p.add_argument("--gpu-python", type=Path)
     p.add_argument("--wait-seconds", type=int, default=0)
+    p.add_argument("--max-jobs", type=int, choices=range(1,7), default=1)
     a = p.parse_args()
     runtime = a.runtime.resolve()
     if not (runtime / "manager.py").is_file() or not (runtime / "runtime.json").is_file():
@@ -117,14 +126,22 @@ def main():
     if not 0 <= a.wait_seconds <= 1800:
         p.error("Bekleme sınırı 0–1800 saniye.")
     try:
-        q = Queue(a.url, os.environ.get("FORGE_BRIDGE_WORKER_TOKEN", ""))
+        q = Queue(a.url, os.environ.get("FORGE_BRIDGE_WORKER_TOKEN", ""),
+                  os.environ.get("FORGE_BRIDGE_ACCESS_ID", ""), os.environ.get("FORGE_BRIDGE_ACCESS_SECRET", ""))
         until = time.monotonic() + a.wait_seconds
-        while True:
+        done = 0
+        while done < a.max_jobs:
             result = one(q, runtime, a.gpu_python)
-            if result or time.monotonic() >= until:
-                print(json.dumps(result or {"status":"idle"}, ensure_ascii=False))
+            if result:
+                print(json.dumps(result, ensure_ascii=False), flush=True)
+                done += 1
+                continue
+            if time.monotonic() >= until:
+                if not done:
+                    print(json.dumps({"status":"idle"}), flush=True)
                 return 0
             time.sleep(min(3, max(0, until - time.monotonic())))
+        return 0
     except HTTPError as e:
         print(f"Özel kuyruk isteği reddedildi (HTTP {e.code}).", file=sys.stderr)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyError, TypeError) as e:

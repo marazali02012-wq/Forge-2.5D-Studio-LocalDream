@@ -1,5 +1,8 @@
 # Forge Studio ↔ Dot özel bağlantı pilotu
 
+**Güncel pilot:** [Kesinti denetimi, sayısal kapasite ve yayın kapısı](HARDENING.md).
+Aşağıdaki süreler ilk pilotun ölçümleridir; güncel sonuçlar ayrı kayıtta.
+
 **Yerel doğrulama, Cloudflare'a dağıtılmadı.** Canlı çalışma dalındaki
 Forge Worker doğrudan Kaggle iş akışını kullanıyor; değiştirilmedi.
 Bu ayrı kuyruk uygulaması Cloudflare Durable Object/SQLite içindir.
@@ -17,7 +20,7 @@ doğrulanmış gerçek Forge TripoSR CPU kurulumu ile çalıştırıldı.
 - Eş zamanlı üç talepte aynı fotoğraf tek iş; eş zamanlı üç işçi
   başvurusundan yalnız biri izin aldı. Ayrı yerel testte Workerd
   yeniden başlatıldığında bekleyen iş SQLite'da duruyordu.
-- Pilot tek kullanıcı; en fazla altı kayıt, fotoğraf ve GLB başına
+- Pilot tek kullanıcı; en fazla altı açık iş ve 48 saklanan kayıt, fotoğraf ve GLB başına
   1,5 MB, çalışma izni 6 dk. İşçi hazır olduğunda giden bağlantıyla
   tek iş alır. Geçici üretim dizini kapatılır; başarılı veya başarısız
   işler kaynak fotoğrafı siler. Kuyrukta kalma ve sonuç üst süresi

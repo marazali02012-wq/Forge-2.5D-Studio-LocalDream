@@ -14,19 +14,58 @@ button:disabled{opacity:.6} #status{min-height:3rem}
 <label>Özel test anahtarı<input id="token" type="password" autocomplete="off" maxlength="128"></label>
 <label>Fotoğraf<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
 <button id="submit">Üret</button><p id="status" role="status" aria-live="polite">Fotoğraf bekleniyor.</p>
-<button id="download" hidden>GLB indir</button></main>
+<button id="resume" hidden>Son işi takip et</button>
+<button id="download" hidden>GLB indir</button>
+<button id="discard" hidden>Kuyruktaki kaydı sil</button></main>
 <script>
 "use strict";
 const el = (id) => document.getElementById(id);
 const status = (s) => { el("status").textContent = s; };
 let token, job, busy = false;
+const key = "forge-last-job-id";
+function previous() {
+  try { return sessionStorage.getItem(key); } catch { return null; }
+}
+function remember(id) {
+  try { if (id) sessionStorage.setItem(key, id); else sessionStorage.removeItem(key); } catch {}
+  el("resume").hidden = !id;
+}
+el("resume").hidden = !previous();
 const stateText = { queued:"Sırada. Dot açıldığında işi alacak.", running:"Dot modeli üretiyor.",
   failed:"Üretim tamamlanamadı.", done:"GLB hazır." };
 async function request(path, init = {}) {
   const res = await fetch(path, { ...init, cache:"no-store", redirect:"error",
     headers:{ ...init.headers, Authorization:"Bearer " + token } });
-  if (!res.ok) throw new Error((await res.json()).error || "Bağlantı kurulamadı.");
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const e = new Error(data.error || "Bağlantı kurulamadı.");
+    e.status = res.status;
+    throw e;
+  }
   return res;
+}
+function setBusy(value) {
+  busy = value;
+  el("submit").disabled = value;
+  el("resume").disabled = value;
+}
+async function follow(initial) {
+  job = initial;
+  el("discard").hidden = true;
+  remember(job.id);
+  const end = Date.now() + 6 * 60 * 1000;
+  while (true) {
+    status(job.failure === "worker_lost" ? "Dot iki denemeyi tamamlamadı. Fotoğrafı yeniden gönderebilirsin."
+      : (stateText[job.status] || "Bekliyor."));
+    if (job.status === "done") { el("download").hidden = false; el("discard").hidden = false; return; }
+    if (job.status === "failed") { el("discard").hidden = false; return; }
+    if (Date.now() >= end) {
+      status("İş hâlâ bekliyor. Son işi takip et düğmesiyle tekrar bakabilirsin.");
+      return;
+    }
+    await new Promise(r => setTimeout(r, job.status === "queued" ? 8000 : 3000));
+    job = await (await request("/api/jobs/" + job.id)).json();
+  }
 }
 el("submit").onclick = async () => {
   if (busy) return;
@@ -34,21 +73,37 @@ el("submit").onclick = async () => {
   token = el("token").value.trim();
   if (!token || !img) { status("Anahtarı ve fotoğrafı seç."); return; }
   if (img.size > 1500000) { status("Fotoğraf 1,5 MB sınırını aşıyor."); return; }
-  busy = true;
-  el("submit").disabled = true;
+  setBusy(true);
   el("download").hidden = true;
   try {
-    job = await (await request("/api/jobs",{ method:"POST", body:img, headers:{"content-type":img.type} })).json();
-    for (let n = 0; n < 240; n++) {
-      status(stateText[job.status] || "Bekliyor.");
-      if (job.status === "done" || job.status === "failed") break;
-      await new Promise(r => setTimeout(r, 2500));
-      job = await (await request("/api/jobs/" + job.id)).json();
-    }
-    if (job.status === "done") el("download").hidden = false;
-    else if (job.status !== "failed") status("İş kuyrukta. Aynı fotoğrafla tekrar bakabilirsin.");
+    await follow(await (await request("/api/jobs",{ method:"POST", body:img,
+      headers:{"content-type":img.type} })).json());
   } catch (e) { status(e.message); }
-  finally { busy = false; el("submit").disabled = false; }
+  finally { setBusy(false); }
+};
+el("resume").onclick = async () => {
+  if (busy) return;
+  const id = previous();
+  token = el("token").value.trim();
+  if (!id || !token) { status("Son işi görmek için test anahtarını gir."); return; }
+  setBusy(true);
+  el("download").hidden = true;
+  try { await follow(await (await request("/api/jobs/" + id)).json()); }
+  catch (e) { if (e.status === 404) remember(null); status(e.message); }
+  finally { setBusy(false); }
+};
+el("discard").onclick = async () => {
+  if (busy || !job || !confirm("Bu sonuç kuyruktan silinsin mi? İndirdiğin dosya silinmez.")) return;
+  setBusy(true);
+  try {
+    await request("/api/jobs/" + job.id, { method:"DELETE" });
+    remember(null);
+    job = null;
+    el("download").hidden = true;
+    el("discard").hidden = true;
+    status("Kayıt silindi.");
+  } catch (e) { status(e.message); }
+  finally { setBusy(false); }
 };
 el("download").onclick = async () => {
   try {

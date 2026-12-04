@@ -53,6 +53,13 @@ async function main() {
   assert.ok(dup.every(x=>x.id===id));
   await page.getByLabel("Özel test anahtarı").fill("");
   await page.screenshot({path:path.join(out,"01-kuyrukta.png"),fullPage:true});
+  await page.reload();
+  assert.equal(await page.locator("#token").inputValue(),"");
+  await page.getByRole("button",{name:"Son işi takip et",exact:true}).waitFor();
+  await page.getByLabel("Özel test anahtarı").fill(app);
+  await page.getByRole("button",{name:"Son işi takip et",exact:true}).click();
+  await page.getByText("Sırada. Dot açıldığında işi alacak.").waitFor();
+  await page.getByLabel("Özel test anahtarı").fill("");
   const start=Date.now();
   child=spawn("python3",[path.join(__dirname,"dot_worker.py"),"--url",host,"--runtime",runtime],
     {env:{...process.env,FORGE_BRIDGE_WORKER_TOKEN:worker}});
@@ -86,13 +93,21 @@ async function main() {
   const v=await validateBytes(new Uint8Array(data));
   assert.equal(v.issues.numErrors,0);
   assert.equal(v.issues.numWarnings,0);
+  page.once("dialog", d => d.dismiss());
+  await page.getByRole("button",{name:"Kuyruktaki kaydı sil",exact:true}).click();
+  assert.equal((await call("/api/jobs/"+id,{headers:auth(app)})).status,200);
+  page.once("dialog", d => d.accept());
+  await page.getByRole("button",{name:"Kuyruktaki kaydı sil",exact:true}).click();
+  await page.getByText("Kayıt silindi.").waitFor();
+  assert.equal((await call("/api/jobs/"+id,{headers:auth(app)})).status,404);
+  assert.equal(sha(fs.readFileSync(file)),state.sha256);
   assert.deepEqual(uiErrors,[]);
   assert.deepEqual(outside,[]);
   const result={environment:"Miniflare / workerd local; no Cloudflare deployment",
     browser:"headless Chromium 390x740; not a physical phone", staged_worker_seconds: w.worker_seconds,
     worker_start_to_browser_download_seconds:Math.round((Date.now()-start)/10)/100,
     cpu:true, sha256:sha(data), bytes:data.length, khronos:{errors:0,warnings:0},
-    waits_without_dot:true,deduplication:true,role_isolation:true,second_claim_refused:true,
+    waits_without_dot:true,explicit_delete_keeps_browser_download:true,resumes_after_reload_without_stored_token:true,deduplication:true,role_isolation:true,second_claim_refused:true,
     invalid_inputs_rejected:true,unauthorized_input_refused:true, external_browser_requests:0};
   fs.writeFileSync(path.join(out,"result.json"),JSON.stringify(result,null,2)+"\n");
   console.log(JSON.stringify(result));
