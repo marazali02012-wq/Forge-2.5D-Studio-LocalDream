@@ -302,3 +302,6 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 
 ## F01 — 5 dakikalık GLB teslim bütçesi / canlı hazırlık
 - [Kanıt ve canlı engel](../verification/f01/five-minute-glb/RAPOR.md): özel pilotta 45 sn işin alınması, 190 sn işlem, sunucuda 280 sn toplam, tarayıcıda 300 sn bütçe. Üç farklı sentetik karakterin gerçek yerel CPU GLB indirmesi 23,537–29,808 sn. Sürekli işçi test edildi. Render Forge statik; doğrulanmış sürekli motor ve gerçek Android/lansman açık. F01 tamamlanmadı.
+
+## F01 — Mevcut Forge editörü / doğrudan CPU pilotu
+- [Doğrudan CPU bağlantısı ve gerçek indirme](../verification/f01/direct-cpu-host/RAPOR.md): yayındaki değiştirilmemiş R70.34 istemcisi yerel kökte + gerçek CPU API, 24,540 sn, 16.524 üçgen, iki GLB Khronos 0/0. Lightning kart gerektirmeyen geçici CPU pilotu adayı; ücretsiz oturum dört saat, dış sunucu ve fiziksel Android doğrulanmadı. Yeni ücret/hesap/yayın yok. F01 açık.

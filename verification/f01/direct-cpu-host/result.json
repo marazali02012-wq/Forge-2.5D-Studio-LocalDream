@@ -1,0 +1,16 @@
+{
+  "frontend": "unmodified live Render HTML served from loopback for QA",
+  "frontend_sha256": "1408ee749aba12de378078d47395bcbfd2803f28015e7b39bb5c7dbc09b63516",
+  "api": "real offline TripoSR CPU via local HTTP",
+  "width": 740,
+  "height": 360,
+  "upload_to_editor_download_seconds": 24.54,
+  "server_timing": "cpu;dur=23959",
+  "triangles": 16524,
+  "raw_sha256": "650805387527d35b89f2649d19e38deac44687a279bc050e4b6d55b10295e4a5",
+  "editor_sha256": "d20c10e1c03ef155bc1e80aa0636f882761df21292301693a5390d8ee7619061",
+  "editor_bytes": 397760,
+  "auth_and_origin_guards": true,
+  "physical_android": false,
+  "public_cpu_endpoint": false
+}
