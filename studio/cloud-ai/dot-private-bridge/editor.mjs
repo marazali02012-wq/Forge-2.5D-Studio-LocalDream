@@ -63,8 +63,12 @@ async function follow(initial) {
   remember(job.id);
   const end = Date.now() + 6 * 60 * 1000;
   while (true) {
-    status(job.failure === "worker_lost" ? "Dot iki denemeyi tamamlamadı. Fotoğrafı yeniden gönderebilirsin."
-      : (stateText[job.status] || "Bekliyor."));
+    const seconds = (ms) => Math.max(0, Math.round(ms / 1000)) + " sn";
+    const detail = Number.isFinite(job.queue_ms) && job.status !== "failed"
+      ? " Sıra: " + seconds(job.queue_ms) + (Number.isFinite(job.production_ms) ? " · Motor ve sonuç aktarımı: " + seconds(job.production_ms) : "") : "";
+    status(job.failure === "claim_timeout" ? "Motor 90 saniyede işi almadı. Üretim başlamadı ve görsel kuyruktan kaldırıldı."
+      : job.failure === "worker_lost" ? "Motor yanıt vermedi; iş sonlandırıldı. Yeniden deneyebilirsin."
+      : (stateText[job.status] || "Bekliyor.") + detail);
     if (job.status === "done") { el("download").hidden = false; el("discard").hidden = false; return; }
     if (job.status === "failed") { el("discard").hidden = false; return; }
     if (Date.now() >= end) {
@@ -124,3 +128,4 @@ el("download").onclick = async () => {
   } catch (e) { status(e.message); }
 };
 </script></html>`;
+

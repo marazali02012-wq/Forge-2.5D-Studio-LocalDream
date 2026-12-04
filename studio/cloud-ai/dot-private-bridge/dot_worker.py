@@ -79,7 +79,7 @@ def generate(runtime, image, output, gpu_python):
                 child.wait()
 
 def one(queue, runtime, gpu_python):
-    state, raw = queue.call("/worker/claim", "POST", b"")
+    state, raw = queue.call("/worker/claim", "POST", b"", meta={"X-Forge-Capability": "upright-v1"})
     if state == 204:
         return None
     j = json.loads(raw)
@@ -103,6 +103,11 @@ def one(queue, runtime, gpu_python):
                     or not 28 <= model.stat().st_size <= MAX):
                 raise ValueError("Gerçek ve ağsız model çıktısı doğrulanamadı.")
             data = model.read_bytes()
+            if j.get("upright") is True:
+                from static_frame import forge_upright
+                data = forge_upright(data)
+                if len(data) > MAX:
+                    raise ValueError("Dik model boyut sınırını aşıyor.")
             sha = hashlib.sha256(data).hexdigest()
             queue.call(path + "/result", "POST", data, lease=lease, meta={
                 "Content-Type": "model/gltf-binary", "X-SHA256": sha, "X-Forge-Device": report["device"]
@@ -157,3 +162,4 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

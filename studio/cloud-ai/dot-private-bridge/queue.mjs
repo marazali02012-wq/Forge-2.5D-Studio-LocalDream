@@ -7,6 +7,8 @@ const ACTIVE_CAP = 6;
 const RETAINED_CAP = 48;
 const LEASE = 6 * 60 * 1000;
 const TTL = 24 * 60 * 60 * 1000;
+const RECENT_WORKER = 15000, WORKER_WRITE_INTERVAL = 6000, CLAIM_DEADLINE = 90000;
+const WORKER_SEEN = "bounded-worker-seen";
 const headers = { "cache-control": "no-store", "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer" };
 const json = (obj, status = 200) => Response.json(obj, { status, headers });
@@ -17,7 +19,9 @@ const sha = async (b) => new Uint8Array(await crypto.subtle.digest("SHA-256", b)
 const hex = (d) => [...d].map(x => x.toString(16).padStart(2, "0")).join("");
 const jobPublic = (j) => ({ id: j.id, status: j.status, sha256: j.sha256 || null,
   bytes: j.bytes || 0, device: j.device || null, attempts: j.attempts,
-  failure: j.failure || null });
+  failure: j.failure || null,
+  ...(j.claimBy ? { queue_ms: (j.started || j.finished || Date.now()) - j.created,
+    production_ms: j.started ? (j.finished || Date.now()) - j.started : null } : {}) });
 const isValidKey = (k) => typeof k === "string" && k.length >= 32 && k.length <= 128;
 async function isToken(request, token) {
   if (!isValidKey(token)) return false;
@@ -101,12 +105,21 @@ export class ForgePrivateQueue extends DurableObject {
         await store.delete([key, "in:" + j.id, "out:" + j.id]);
         continue;
       }
+      if (this.env.FORGE_BOUNDED_WAIT === "1" && !j.claimBy && (j.status === "queued" || j.status === "running")) {
+        j.claimBy = j.created + CLAIM_DEADLINE;
+        await store.put(key, j);
+      }
+      if (j.status === "queued" && j.claimBy && j.claimBy <= now) {
+        j.status = "failed"; j.failure = "claim_timeout"; j.finished = now;
+        await store.delete("in:" + j.id);
+        await store.put(key, j);
+      }
       if (j.status === "running" && j.until <= now) {
-        j.status = j.attempts >= 2 ? "failed" : "queued";
+        j.status = j.claimBy || j.attempts >= 2 ? "failed" : "queued";
         delete j.lease;
         delete j.until;
         if (j.status === "failed") {
-          j.failure = "worker_lost";
+          j.failure = "worker_lost"; j.finished = now;
           await store.delete("in:" + j.id);
         }
         await store.put(key, j);
@@ -116,7 +129,7 @@ export class ForgePrivateQueue extends DurableObject {
     return jobs.sort((a, b) => a.created - b.created);
   }
   async schedule(store, jobs) {
-    const times = jobs.flatMap(j => j.status === "running" ? [j.until, j.created + TTL] : [j.created + TTL]);
+    const times = jobs.flatMap(j => j.status === "running" ? [j.until, j.created + TTL] : j.status === "queued" && j.claimBy ? [j.claimBy, j.created + TTL] : [j.created + TTL]);
     const next = times.length ? Math.min(...times) : null;
     const previous = await store.getAlarm();
     if (previous === next) return;
@@ -132,6 +145,7 @@ export class ForgePrivateQueue extends DurableObject {
   }
   async fetch(request) {
     const url = new URL(request.url), method = request.method, st = this.ctx.storage;
+    const bounded = this.env.FORGE_BOUNDED_WAIT === "1";
     if (method === "POST" && url.pathname === "/api/jobs") {
       const bytes = await readBounded(request);
       if (!bytes) return err("Görsel boş veya 1,5 MB sınırını aşıyor.", 413);
@@ -141,30 +155,45 @@ export class ForgePrivateQueue extends DurableObject {
       const res = await st.transaction(async store => {
         const jobs = await this.sweep(store, now);
         const duplicate = jobs.find(j => j.input_sha256 === digest && j.status !== "failed");
+        if (!duplicate && bounded) {
+          const seen = await store.get(WORKER_SEEN);
+          const active = jobs.some(j => j.status === "queued" || j.status === "running");
+          if (active || !Number.isFinite(seen) || now < seen || now - seen > RECENT_WORKER) {
+            await this.schedule(store, jobs);
+            return active ? "busy" : "offline";
+          }
+        }
         if (duplicate || jobs.length >= RETAINED_CAP || jobs.filter(j => j.status === "queued" || j.status === "running").length >= ACTIVE_CAP) {
           await this.schedule(store, jobs);
           return duplicate || null;
         }
-        const j = { id, status: "queued", created: now, input_sha256: digest, mime, attempts: 0 };
+        const j = { id, status: "queued", created: now, input_sha256: digest, mime, attempts: 0, ...(bounded ? { claimBy: now + CLAIM_DEADLINE } : {}) };
         await store.put({ ["job:" + id]: j, ["in:" + id]: bytes });
         await this.schedule(store, [...jobs, j]);
         return j;
       });
+      if (res === "busy") return err("Motor başka bir model üretiyor. Saatlerce süren sıraya eklenmedi; bitince yeniden dene.", 429);
+      if (res === "offline") return err("Üretim motoru çevrimdışı. Fotoğraf kuyruğa alınmadı; motor bağlanınca tekrar dene.", 503);
       return res ? json(jobPublic(res), 202) : err("Pilot sınırı dolu: 6 açık iş veya 48 saklanan kayıt.", 429);
     }
     if (method === "POST" && url.pathname === "/worker/claim") {
+      if (bounded && request.headers.get("x-forge-capability") !== "upright-v1") return err("Uyumlu üretim motoru gerekli.", 426);
       const lease = crypto.randomUUID(), now = this.now();
       const result = await st.transaction(async store => {
         const jobs = await this.sweep(store, now);
+        if (bounded) {
+          const seen = await store.get(WORKER_SEEN);
+          if (!Number.isFinite(seen) || now < seen || now - seen >= WORKER_WRITE_INTERVAL) await store.put(WORKER_SEEN, now);
+        }
         const j = jobs.some(x => x.status === "running") ? null : jobs.find(x => x.status === "queued");
         if (!j) {
           await this.schedule(store, jobs);
           return null;
         }
-        Object.assign(j, { status: "running", lease, until: now + LEASE, attempts: j.attempts + 1 });
+        Object.assign(j, { status: "running", lease, until: now + LEASE, started: now, attempts: j.attempts + 1 });
         await store.put("job:" + j.id, j);
         await this.schedule(store, jobs);
-        return { id: j.id, lease, input_sha256: j.input_sha256, mime: j.mime };
+        return { id: j.id, lease, input_sha256: j.input_sha256, mime: j.mime, ...(j.claimBy ? { upright: true } : {}) };
       });
       return result ? json(result) : new Response(null, { status: 204, headers });
     }
@@ -172,7 +201,11 @@ export class ForgePrivateQueue extends DurableObject {
     if (!m) return err("Bulunamadı.", 404);
     const [, role, id, action] = m, key = "job:" + id;
     if (role === "api" && method === "GET" && (!action || action === "model")) {
-      const j = await st.get(key);
+      const j = !action && bounded ? await st.transaction(async store => {
+        const jobs = await this.sweep(store, this.now());
+        await this.schedule(store, jobs);
+        return jobs.find(x => x.id === id);
+      }) : await st.get(key);
       if (!j || j.created + TTL <= this.now()) return err("İş bulunamadı.", 404);
       if (!action) return json(jobPublic(j));
       if (j.status !== "done") return err("Model hazır değil.", 409);
@@ -219,7 +252,7 @@ export class ForgePrivateQueue extends DurableObject {
       const ok = await st.transaction(async store => {
         const j = await store.get(key);
         if (!active(j)) return false;
-        const n = { ...j, status: action === "result" ? "done" : "failed" };
+        const n = { ...j, status: action === "result" ? "done" : "failed", finished: this.now() };
         if (action === "fail") n.failure = "worker_reported";
         delete n.lease;
         delete n.until;
@@ -233,3 +266,4 @@ export class ForgePrivateQueue extends DurableObject {
     return err("Bulunamadı.", 404);
   }
 }
+

@@ -296,3 +296,6 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 - 2026-12-04: **Özel Dot pilotunun dış rotası kapalı yayın paketi doğrulandı.** [Paketleme, test ve sınırlar](../studio/cloud-ai/dot-private-bridge/CARDLESS.md). Yeni bağlı NVIDIA yok; eski T4/CPU üretim testleri tekrarlanmadı. Paketleme 3/3 (8 olumsuz yapılandırma); Wrangler 4.171.0 dry-run, SQLite bağlama doğru. Canlı dal aynı; Forge'a özel GitHub izni, dış uçtan uca test ve fiziksel Android açık.
 
 - 2026-12-04: **Ayrı kapalı pilot için GitHub CI yayın koruması eklendi.** [Kapsam ve koşullar](../studio/cloud-ai/dot-private-bridge/CARDLESS.md). Workers Free ve yalnız Forge GitHub bağlantısı panelde doğrulandı. Yerel iş akışı kapsam testi geçti; GitHub koşusu ve uzak yayın henüz doğrulanmadı. Geçici anahtar üretilmedi; fiziksel Android ve kalıcı GPU açık.
+
+## F01 — Özel GLB tesliminde sınırlı bekleme
+- [Özel pilot ve gerçek GLB](../verification/f01/bounded-glb-delivery/RAPOR.md): son gerçek yerel CPU yükleme→indirme 23,649 sn; ilk ham koşu 59,972 sn. Motor çevrimdışıysa kabul yok; 90 saniyelik başlatma sınırı, tek aktif iş ve SHA/Khronos 0/0. İndirilen aday Forge R70.34’te dik açıldı. Canlı uygulama ve fiziksel Android doğrulanmadı. F01 açık.
