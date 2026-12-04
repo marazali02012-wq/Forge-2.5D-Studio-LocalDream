@@ -1,5 +1,7 @@
 # Forge Studio ↔ Dot özel bağlantı pilotu
 
+**Kartsız giriş alternatifi:** [Güvenlik, kanıt ve yayın durumu](CARDLESS.md).
+
 **Güncel pilot:** [Kesinti denetimi, sayısal kapasite ve yayın kapısı](HARDENING.md).
 Aşağıdaki süreler ilk pilotun ölçümleridir; güncel sonuçlar ayrı kayıtta.
 

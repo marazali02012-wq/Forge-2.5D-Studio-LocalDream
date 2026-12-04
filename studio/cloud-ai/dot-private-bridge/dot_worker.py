@@ -23,7 +23,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 class Queue:
-    def __init__(self, url, token, access_id="", access_secret=""):
+    def __init__(self, url, token, access_id="", access_secret="", pilot_host=""):
         u = urlsplit(url)
         if (not u.hostname or u.username is not None or u.password is not None
                 or u.path not in ("", "/") or u.query or u.fragment
@@ -33,9 +33,14 @@ class Queue:
             raise ValueError("Ayrı işçi anahtarı eksik.")
         local = u.hostname == "127.0.0.1"
         self.access = {}
-        if local and (access_id or access_secret):
+        if local and (access_id or access_secret or pilot_host):
             raise ValueError("Test loopback adresine Cloudflare Access sırrı gönderilmez.")
-        if not local:
+        if pilot_host:
+            if local or u.hostname != pilot_host or bool(u.port) or access_id or access_secret:
+                raise ValueError("Özel pilotun onaylanan HTTPS adresi gerekli; Access ile karıştırılamaz.")
+            if not SHA.fullmatch(token):
+                raise ValueError("Özel pilotta 32 bayt rastgele işçi anahtarı gerekli.")
+        elif not local:
             if not access_id or not access_secret or any("\r" in v or "\n" in v for v in (access_id, access_secret)):
                 raise ValueError("Uzak pilot için Cloudflare Access servis kimliği ve sırrı gerekli.")
             self.access = {"CF-Access-Client-Id": access_id, "CF-Access-Client-Secret": access_secret}
@@ -116,6 +121,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--url", required=True)
     p.add_argument("--runtime", type=Path, required=True)
+    p.add_argument("--private-pilot-host", default="")
     p.add_argument("--gpu-python", type=Path)
     p.add_argument("--wait-seconds", type=int, default=0)
     p.add_argument("--max-jobs", type=int, choices=range(1,7), default=1)
@@ -127,7 +133,8 @@ def main():
         p.error("Bekleme sınırı 0–1800 saniye.")
     try:
         q = Queue(a.url, os.environ.get("FORGE_BRIDGE_WORKER_TOKEN", ""),
-                  os.environ.get("FORGE_BRIDGE_ACCESS_ID", ""), os.environ.get("FORGE_BRIDGE_ACCESS_SECRET", ""))
+                  os.environ.get("FORGE_BRIDGE_ACCESS_ID", ""), os.environ.get("FORGE_BRIDGE_ACCESS_SECRET", ""),
+                  a.private_pilot_host)
         until = time.monotonic() + a.wait_seconds
         done = 0
         while done < a.max_jobs:

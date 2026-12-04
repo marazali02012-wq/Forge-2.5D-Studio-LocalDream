@@ -1,0 +1,10 @@
+{
+  "test_only": true,
+  "physical_android": false,
+  "unauthenticated_login_only": true,
+  "invalid_key_rejected": true,
+  "valid_key_opens_editor": true,
+  "secret_not_in_editor": true,
+  "logout_returns_to_login": true,
+  "viewport": "390x740"
+}

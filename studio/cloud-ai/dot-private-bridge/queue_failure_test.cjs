@@ -9,6 +9,7 @@ const file = fs.mkdtempSync(path.join(__dirname, ".forge-clock-"));
 const token = randomBytes(40).toString("hex"), worker = randomBytes(40).toString("hex");
 fs.copyFileSync(path.join(__dirname,"queue.mjs"),path.join(file,"queue.mjs"));
 fs.copyFileSync(path.join(__dirname,"editor.mjs"),path.join(file,"editor.mjs"));
+fs.copyFileSync(path.join(__dirname,"pilot_auth.mjs"),path.join(file,"pilot_auth.mjs"));
 const entry = path.join(file, "test-only.mjs");
 fs.writeFileSync(entry,`
 import worker, {ForgePrivateQueue} from "./queue.mjs";

@@ -12,3 +12,9 @@ tag = "v1"
 new_sqlite_classes = ["ForgePrivateQueue"]
 # Secrets: EDITOR_TOKEN and WORKER_TOKEN. Set separate values; never commit them.
 # External pilot requires a separate private Access-protected hostname.
+# Optional cardless pilot (routes remain disabled by default).
+# [vars]
+# FORGE_AUTH_MODE = "private-pilot"
+# FORGE_PILOT_HOST = "<approved-exact-https-host>"
+# Secret in addition to EDITOR_TOKEN and WORKER_TOKEN:
+# FORGE_PILOT_SESSION_SECRET (different 64-hex random value).

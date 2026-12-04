@@ -6,20 +6,28 @@ export const EDITOR = `<!doctype html>
 body{margin:0 auto;max-width:38rem;padding:1rem}
 main{background:#1c2b3e;border:1px solid #40556b;border-radius:1rem;padding:1.1rem}
 h1{margin:0 0 .45rem;font-size:1.5rem}p{line-height:1.5}
-label{display:block;margin-top:1rem} input,button{box-sizing:border-box;width:100%;max-width:100%;margin-top:.35rem;padding:.72rem;border:1px solid #657c93;border-radius:.55rem}
+label[hidden]{display:none}label{display:block;margin-top:1rem} input,button{box-sizing:border-box;width:100%;max-width:100%;margin-top:.35rem;padding:.72rem;border:1px solid #657c93;border-radius:.55rem}
 button{font-weight:bold;color:#122627;background:#82dfc9;border:0}
 button:disabled{opacity:.6} #status{min-height:3rem}
 </style>
 <main><h1>Forge Studio</h1><p>Özel Dot bağlantı testi. Görseli kuyruğa ekle, sonuç hazır olunca GLB’yi al.</p>
-<label>Özel test anahtarı<input id="token" type="password" autocomplete="off" maxlength="128"></label>
+<label id="token-label">Özel test anahtarı<input id="token" type="password" autocomplete="off" maxlength="128"></label>
 <label>Fotoğraf<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
-<button id="submit">Üret</button><p id="status" role="status" aria-live="polite">Fotoğraf bekleniyor.</p>
+<button id="submit">Üret</button>
+<button id="exit" hidden>Çıkış yap</button><p id="status" role="status" aria-live="polite">Fotoğraf bekleniyor.</p>
 <button id="resume" hidden>Son işi takip et</button>
 <button id="download" hidden>GLB indir</button>
 <button id="discard" hidden>Kuyruktaki kaydı sil</button></main>
 <script>
 "use strict";
 const el = (id) => document.getElementById(id);
+const embeddedAuth = false;
+el("token-label").hidden = embeddedAuth;
+el("exit").hidden = !embeddedAuth;
+el("exit").onclick = async () => {
+  const res = await fetch("/session/end", {method:"POST",cache:"no-store",redirect:"error"});
+  if (res.status === 204) location.replace("/");
+};
 const status = (s) => { el("status").textContent = s; };
 let token, job, busy = false;
 const key = "forge-last-job-id";
@@ -35,7 +43,7 @@ const stateText = { queued:"Sırada. Dot açıldığında işi alacak.", running
   failed:"Üretim tamamlanamadı.", done:"GLB hazır." };
 async function request(path, init = {}) {
   const res = await fetch(path, { ...init, cache:"no-store", redirect:"error",
-    headers:{ ...init.headers, Authorization:"Bearer " + token } });
+    headers:{ ...init.headers, ...(embeddedAuth ? {} : {Authorization:"Bearer " + token}) } });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     const e = new Error(data.error || "Bağlantı kurulamadı.");
@@ -71,7 +79,7 @@ el("submit").onclick = async () => {
   if (busy) return;
   const img = el("photo").files[0];
   token = el("token").value.trim();
-  if (!token || !img) { status("Anahtarı ve fotoğrafı seç."); return; }
+  if ((!embeddedAuth && !token) || !img) { status("Anahtarı ve fotoğrafı seç."); return; }
   if (img.size > 1500000) { status("Fotoğraf 1,5 MB sınırını aşıyor."); return; }
   setBusy(true);
   el("download").hidden = true;
@@ -85,7 +93,7 @@ el("resume").onclick = async () => {
   if (busy) return;
   const id = previous();
   token = el("token").value.trim();
-  if (!id || !token) { status("Son işi görmek için test anahtarını gir."); return; }
+  if (!id || (!embeddedAuth && !token)) { status("Son işi görmek için test anahtarını gir."); return; }
   setBusy(true);
   el("download").hidden = true;
   try { await follow(await (await request("/api/jobs/" + id)).json()); }

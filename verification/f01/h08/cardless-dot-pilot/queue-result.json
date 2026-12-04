@@ -1,0 +1,1 @@
+{"active_capacity":6,"seventh":429,"retained_cap":48,"terminal_frees_active_slot":true,"explicit_delete_only_terminal":true,"duplicate_retained_at_capacity":true,"alarm_scheduled_at_lease_end":true,"offline_lease_requeued":true,"old_lease_blocked":true,"two_attempts_terminal":true,"expired_images_removed":true,"expired_jobs_removed":true,"time_advanced_in_workerd_test_only":true}

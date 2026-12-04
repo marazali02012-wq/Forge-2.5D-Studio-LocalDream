@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { EDITOR } from "./editor.mjs";
+import { LOGIN, modeFor, validSession, sessionRoute } from "./pilot_auth.mjs";
 
 const MAX = 1500000;
 const ACTIVE_CAP = 6;
@@ -65,14 +66,26 @@ function glb(b) {
 
 export default {
   async fetch(request, env) {
-    const path = new URL(request.url).pathname;
-    if (request.method === "GET" && path === "/") return new Response(EDITOR, { headers: { ...headers,
-      "content-type": "text/html; charset=utf-8",
-      "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+    const url = new URL(request.url), path = url.pathname;
+    const mode = modeFor(url, env);
+    if (!mode) return err("Özel test adresi henüz etkin değil.", 503);
+    if (mode === "pilot" && (path === "/session" || path === "/session/end"))
+      return sessionRoute(request, env, url, isToken);
+    if (request.method === "GET" && path === "/") {
+      const html = mode === "local" ? EDITOR : await validSession(request, env)
+        ? EDITOR.replace("const embeddedAuth = false;", "const embeddedAuth = true;")
+        : LOGIN;
+      return new Response(html, { headers: { ...headers,
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+    }
     if (!isValidKey(env.EDITOR_TOKEN) || !isValidKey(env.WORKER_TOKEN) || env.EDITOR_TOKEN === env.WORKER_TOKEN)
       return err("Test anahtarları yapılandırılmadı.", 503);
     if (path.startsWith("/api/")) {
-      if (!await isToken(request, env.EDITOR_TOKEN)) return err("Yetki gerekli.", 401);
+      if (mode === "pilot" && request.method !== "GET" && request.headers.get("origin") !== url.origin)
+        return err("İstek kaynağı geçersiz.", 403);
+      if (!(mode === "pilot" ? await validSession(request, env) : await isToken(request, env.EDITOR_TOKEN)))
+        return err("Yetki gerekli.", 401);
     } else if (path.startsWith("/worker/")) {
       if (!await isToken(request, env.WORKER_TOKEN)) return err("Yetki gerekli.", 401);
     } else return err("Bulunamadı.", 404);
