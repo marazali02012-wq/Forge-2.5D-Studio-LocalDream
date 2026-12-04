@@ -1,0 +1,48 @@
+{
+  "source_rgb_same": true,
+  "input_alpha_bbox": [
+    8,
+    5,
+    597,
+    378
+  ],
+  "input_alpha_share": 0.91324,
+  "stock": {
+    "prepared_foreground_bbox": [
+      25,
+      22,
+      599,
+      344
+    ],
+    "prepared_foreground_size": [
+      574,
+      322
+    ],
+    "triangle_count": 7008,
+    "components": 2,
+    "watertight": true,
+    "small_to_large_aabb": 0.23008,
+    "medium_to_large_aabb": 0.56246,
+    "sha256": "f76040b1463068c116436145641ab48322d14192759729486f0249d735dde89f",
+    "seconds": 15.601815996000028
+  },
+  "manual": {
+    "prepared_foreground_bbox": [
+      8,
+      5,
+      597,
+      378
+    ],
+    "prepared_foreground_size": [
+      589,
+      373
+    ],
+    "triangle_count": 17376,
+    "components": 1,
+    "watertight": true,
+    "small_to_large_aabb": 0.13048,
+    "medium_to_large_aabb": 0.63596,
+    "sha256": "7145f9c220d4c4073b1c0d356c6b133b6eca5232c84638f0b4d7228b91c3adc6",
+    "seconds": 17.749665144000005
+  }
+}
