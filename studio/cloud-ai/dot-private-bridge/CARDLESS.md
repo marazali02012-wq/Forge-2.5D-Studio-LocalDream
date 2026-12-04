@@ -44,3 +44,28 @@ sır olarak kaydedilir; repoya yazılmaz. İşçide
 `--private-pilot-host <onaylanan-host>` yalnız bu mod için
 kullanılır. Örnek Wrangler yapılandırmasında bütün dış rotalar
 kapalıdır.
+
+## Dış rotası kapalı hazırlık paketi
+
+Kısıtlı yayın erişimi tamamlanana kadar, Python 3.11+ ile yalnız
+pilot modüllerini yeni bir dizine kopyala:
+
+```sh
+python3 prepare_pilot.py /tmp/forge-private-pilot-new
+python3 -m unittest -v test_prepare_pilot
+cd /tmp/forge-private-pilot-new
+npx --yes wrangler@4.171.0 deploy --dry-run --config wrangler.toml --outdir build
+```
+
+Hazırlayıcı canlı adı, workers.dev, önizleme, özel rota, farklı hesaba
+veya başka Worker'a bağlama ve yapılandırma içinde sır verilmesini
+reddeder. Dosya SHA-256 değerleri `pilot-manifest.json` içindedir.
+Hazırlayıcı ve kuru çalışma hiçbir şey yayımlamaz. Kontrol 3 test,
+8 yanlış yapılandırma ve Wrangler SQLite bağlantısı ile geçti.
+Kod değişikliği yalnız paketleme aracında: GLB ve ekran yeniden
+üretilmedi; mevcut görsel kanıt önceki testten, fiziksel Android yok.
+
+Dışarıya açmadan önce yalnız Forge deposu için yetkili GitHub
+bağlantısı, ayrı pilot Worker, Workers Free doğrulaması ve ayrı sırlar
+gereklidir. Mevcut canlı Forge dağıtımı kullanılmaz. Dış cihaz
+ve gerçek donanım kesintisi kabulü hâlâ açıktır.
