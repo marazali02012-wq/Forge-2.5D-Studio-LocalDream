@@ -1,0 +1,32 @@
+{
+  "base": {
+    "first_status_get_ms": 15042,
+    "provider_submit_ms": 15041,
+    "kaggle_submissions": 1,
+    "uploads": 1,
+    "imported_triangles": 58498,
+    "model_bytes": 1404936,
+    "overflow_px": 0,
+    "textured_download": true
+  },
+  "fast": {
+    "first_status_get_ms": 3033,
+    "provider_submit_ms": 3032,
+    "kaggle_submissions": 1,
+    "uploads": 1,
+    "imported_triangles": 58498,
+    "model_bytes": 1404936,
+    "overflow_px": 0,
+    "textured_download": true
+  },
+  "late": {
+    "first_status_get_ms": 3005,
+    "provider_submit_ms": 15041,
+    "kaggle_submissions": 1,
+    "uploads": 1,
+    "imported_triangles": 58498,
+    "model_bytes": 1404936,
+    "overflow_px": 0,
+    "textured_download": true
+  }
+}

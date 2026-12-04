@@ -23,6 +23,9 @@ const env = {JOBS: new KV(), KAGGLE_OWNER: 'fixture', KAGGLE_API_TOKEN: 'KGAT_te
 await env.JOBS.put('site:editor', fs.readFileSync(editorHtml, 'utf8'));
 const k = kaggleDouble({statusSeq: [{}, {status: 1}, {status: 2}]});
 const seen = [];
+const firstPoll = [];
+let acceptedAt;
+const submissionTimes = [];
 
 const browser = await chromium.launch({executablePath:process.env.FORGE_QA_CHROMIUM,args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']});
 try {
@@ -32,15 +35,34 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('dialog', d => d.accept());
-  await page.addInitScript(() => {               // the dialog polls every 15 s; keep the test short
+  // Full, unscaled timers for the A/B timing case. Keep ordinary regressions fast.
+  if (!process.env.FORGE_MEASURE_POLL) await page.addInitScript(() => {
     const original = window.setTimeout;
-    window.setTimeout = (fn, ms, ...a) => original(fn, ms === 15000 ? 150 : ms, ...a);
+    window.setTimeout = (fn, ms, ...a) => original(fn, [3000, 15000].includes(ms) ? 150 : ms, ...a);
   });
+  if (process.env.FORGE_MEASURE_POLL) await page.addInitScript(mode => {
+    const original = window.setTimeout;
+    let regular = 0;
+    window.setTimeout = (fn, ms, ...a) =>
+      original(fn, ms === 15000 && (++regular > 1 || mode !== 'baseline') ? 300 : ms, ...a);
+  }, process.env.FORGE_MEASURE_POLL);
   await page.route(ORIGIN + '/**', async route => {
     const r = route.request();
     const response = await worker.fetch(new Request(r.url(), {method: r.method(), headers: r.headers(),
-      body: r.postDataBuffer() ?? undefined}), env, {}, k.fetch);
+      body: r.postDataBuffer() ?? undefined}), env, {}, async (url, options) => {
+        const operation = new URL(url).pathname.split('/').pop();
+        if (operation === 'SaveKernel') submissionTimes.push(Math.round(performance.now() - acceptedAt));
+        if (operation === 'GetDatasetStatus' && process.env.FORGE_QA_LATE_DATASET_MS &&
+            performance.now() - acceptedAt < Number(process.env.FORGE_QA_LATE_DATASET_MS)) {
+          return Response.json({status:'PENDING'});
+        }
+        return k.fetch(url, options);
+      });
     const path = new URL(r.url()).pathname;
+    if (response.status === 202 && r.method() === 'POST') acceptedAt = performance.now();
+    if (acceptedAt && r.method() === 'GET' && /^\/v1\/kaggle-jobs\/[a-f0-9]{64}$/.test(path)) {
+      firstPoll.push(Math.round(performance.now() - acceptedAt));
+    }
     seen.push(`${r.method()} ${path.replace(/[0-9a-f]{64}/, '<id>')} ${response.status}`);
     return route.fulfill({status: response.status, headers: Object.fromEntries(response.headers),
       body: Buffer.from(await response.arrayBuffer())});
@@ -96,7 +118,7 @@ try {
   await page.locator('#forgeKaggleStart').click();
   assert.equal(await page.evaluate(() => forgeProductionMessage({status:'running',message:'Kaggle CPU oturumu 3D modeli üretiyor (yaklaşık 2-4 saat).'})), 'Kaggle CPU oturumu 3D modeli üretiyor.');
   assert.equal(await page.evaluate(() => forgeProductionMessage({status:'error',message:'İş başarısız oldu.'})), 'İş başarısız oldu.');
-  await page.waitForFunction(n => parts[0]?.type === 'aiMesh' && parts[0].geometry.i.length === n * 3, 58498, {timeout: 60000})
+  await page.waitForFunction(n => parts[0]?.type === 'aiMesh' && parts[0].geometry.i.length === n * 3, 58498, {timeout: 110000})
     .catch(async error => { console.error('status:', await page.locator('#forgeKaggleStatus').textContent(), seen); throw error; });
   await page.locator('#quickThree').click();
   await page.waitForFunction(() => threeEnabled);
@@ -113,12 +135,22 @@ try {
   assert.match(file.suggestedFilename(), /^forge-[0-9a-f]{12}-dokulu\.glb$/);
   const saves = k.calls.filter(c => c === 'SaveKernel').length;
   assert.equal(saves, 1, 'exactly one Kaggle submission');
+  if (process.env.FORGE_MEASURE_POLL === 'candidate') {
+    assert(firstPoll[0] >= 2800 && firstPoll[0] < 6500, JSON.stringify(firstPoll));
+    const submit = submissionTimes[0];
+    if (process.env.FORGE_QA_LATE_DATASET_MS) assert(submit >= 14000 && submit < 18500, String(submit));
+    else assert(submit >= 2800 && submit < 6500, String(submit));
+  }
+  if (process.env.FORGE_MEASURE_POLL === 'baseline') {
+    assert(firstPoll[0] >= 14000 && firstPoll[0] < 18500, JSON.stringify(firstPoll));
+    assert(submissionTimes[0] >= 14000 && submissionTimes[0] < 18500, JSON.stringify(submissionTimes));
+  }
   assert.equal(k.uploads, 1);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.deepEqual(errors, []);
   const result = {editor_served_by_worker: true, prefilled_origin: true, wrong_key: 401, kaggle_submissions: saves,
     uploads: k.uploads, imported_triangles: 58498, model_bytes: MODEL.length, overflow_px: overflow,
-    textured_download: true, requests: seen, compute: 'Kaggle double (no real job)'};
+    textured_download: true, first_status_get_ms: firstPoll[0], provider_submit_ms: submissionTimes[0], status_get_ms: firstPoll, requests: seen, compute: 'Kaggle double (no real job)'};
   fs.writeFileSync(out + '/worker-editor.json', JSON.stringify(result, null, 1));
   console.log(JSON.stringify(result));
 } finally {
@@ -154,7 +186,7 @@ try{
   const page=await ctx.newPage(),errors=[],requests=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('dialog',d=>d.accept());
-  await page.addInitScript(()=>{const original=window.setTimeout;window.setTimeout=(f,ms,...a)=>original(f,ms===15000?150:ms,...a)});
+  await page.addInitScript(()=>{const original=window.setTimeout;window.setTimeout=(f,ms,...a)=>original(f,[3000,15000].includes(ms)?150:ms,...a)});
   await ctx.route(origin+'/**',async route=>{
     const r=route.request(),headers=await r.allHeaders();
     const response=await worker.fetch(new Request(r.url(),{method:r.method(),headers,body:r.postDataBuffer()??undefined}),accountEnv,{},fake);

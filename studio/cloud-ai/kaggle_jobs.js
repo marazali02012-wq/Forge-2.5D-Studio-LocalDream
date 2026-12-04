@@ -174,6 +174,11 @@ kaggleStart.onclick = async () => {
     const started = Date.now();
     // The server reports "timed_out" by its provider's own limit (3 h, Kaggle CPU 10 h).
     const deadline = started + 10 * 3600_000;
+    // The Worker starts the notebook on a status GET once the uploaded dataset is ready.
+    // Probe once after 3 s, then resume the old cadence. If indexing is still pending,
+    // preserve the original second checkpoint at 15 s instead of waiting another 15 s.
+    let earlyDatasetPoll = job.status === 'dataset';
+    let nextDelay = earlyDatasetPoll ? 3000 : 15000;
     while (true) {
       kaggleStatus.textContent = forgeProductionMessage(job);
       if (job.status === 'ready') {
@@ -208,12 +213,18 @@ kaggleStart.onclick = async () => {
         kaggleStatus.textContent = 'Bekleme süresi doldu. Aynı görsel ile mevcut işi tekrar kontrol et.';
         break;
       }
-      await new Promise(resolve => setTimeout(resolve, 15000));
+      await new Promise(resolve => setTimeout(resolve, nextDelay));
+      const wasEarlyDatasetPoll = earlyDatasetPoll;
+      earlyDatasetPoll = false;
+      nextDelay = 15000;
       // Mobile networks and server restarts drop single polls. The job is
       // server-side and idempotent, so retry transient failures a few times.
       for (let attempt = 1; ; attempt++) {
         try {
           job = await request(jobPath);
+          if (wasEarlyDatasetPoll && attempt === 1 && job.status === 'dataset') {
+            nextDelay = Math.max(3000, started + 15000 - Date.now());
+          }
           break;
         } catch (error) {
           const transient = error.name === 'AbortError' || error instanceof TypeError
