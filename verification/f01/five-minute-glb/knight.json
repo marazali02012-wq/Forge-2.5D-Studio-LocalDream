@@ -1,0 +1,28 @@
+{
+  "environment": "Miniflare / workerd local; no Cloudflare deployment",
+  "browser": "headless Chromium 390x740; not a physical phone",
+  "staged_worker_seconds": 22.02045142899999,
+  "worker_start_to_browser_download_seconds": 29.74,
+  "cpu": true,
+  "sha256": "88979995a4035fce20d8966f481b546b385b644992db9d1f872a4e6178aac0a4",
+  "bytes": 419260,
+  "khronos": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "upload_to_download_seconds": 29.808,
+  "offline_reject_seconds": 0.073,
+  "queue_ms": 259,
+  "production_and_worker_delivery_ms": 26514,
+  "accepted_when_worker_recent": true,
+  "rejects_instead_of_waiting_when_worker_offline": true,
+  "rejects_second_unique_job": true,
+  "explicit_delete_keeps_browser_download": true,
+  "resumes_after_reload_without_stored_token": true,
+  "deduplication": true,
+  "role_isolation": true,
+  "second_claim_refused": true,
+  "invalid_inputs_rejected": true,
+  "unauthorized_input_refused": true,
+  "external_browser_requests": 0
+}

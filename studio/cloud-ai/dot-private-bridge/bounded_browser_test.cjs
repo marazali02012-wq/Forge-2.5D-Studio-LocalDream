@@ -6,13 +6,14 @@ const assert = require("node:assert/strict");
 const { Miniflare } = require("miniflare");
 const { chromium } = require("playwright");
 const { validateBytes } = require("gltf-validator");
+const continuous=process.argv.includes("--continuous");
 const [runtime, image, chrome, out] = process.argv.slice(2).map(p => path.resolve(p));
 const app = randomBytes(32).toString("hex"), worker = randomBytes(32).toString("hex");
 const mf = new Miniflare({ modules:true, scriptPath:path.join(__dirname,"queue.mjs"),
   compatibilityDate:"2026-01-01", durableObjects:{QUEUE:{className:"ForgePrivateQueue",useSQLite:true}},
   bindings:{EDITOR_TOKEN:app,WORKER_TOKEN:worker,FORGE_BOUNDED_WAIT:"1"}, host:"127.0.0.1", port:0 });
 const sha = b => createHash("sha256").update(b).digest("hex");
-let browser, child;
+let browser, child, productionTimer;
 async function main() {
   assert.ok(!fs.existsSync(out));
   fs.mkdirSync(out);
@@ -43,7 +44,7 @@ async function main() {
   await page.getByLabel("Özel test anahtarı").fill("");
   await page.screenshot({path:path.join(out,"00-motor-kapali.png"),fullPage:true});
   await page.getByLabel("Özel test anahtarı").fill(app);
-  assert.equal((await call("/worker/claim",{method:"POST",headers:{...auth(worker),"x-forge-capability":"upright-v1"}})).status,204);
+  assert.equal((await call("/worker/claim",{method:"POST",headers:{...auth(worker),"x-forge-capability":"delivery-v2"}})).status,204);
   mark=Date.now();
   const submitted=page.waitForResponse(r=>r.url()===host+"/api/jobs"&&r.request().method()==="POST");
   submitted.catch(()=>{});
@@ -74,19 +75,30 @@ async function main() {
   await page.getByText("Sırada. Dot açıldığında işi alacak.",{exact:false}).waitFor();
   await page.getByLabel("Özel test anahtarı").fill("");
   const start=Date.now();
-  child=spawn("python3",[path.join(__dirname,"dot_worker.py"),"--url",host,"--runtime",runtime],
+  child=spawn("python3",[path.join(__dirname,"dot_worker.py"),"--url",host,"--runtime",runtime,...(continuous?["--continuous"]:[])],
     {env:{...process.env,FORGE_BRIDGE_WORKER_TOKEN:worker}});
   let stdout="",stderr="";
+  let reported;
+  const line=new Promise(resolve=>reported=resolve);
+  const timeout= new Promise((_,reject)=>{productionTimer=setTimeout(()=>reject(Error("Worker produced no fresh response")),280000);});
+  timeout.catch(()=>{});
+  child.stdout.on("data",x=>{if(String(x).includes("\n"))reported();});
   child.stdout.on("data",x=>stdout+=String(x));
   child.stderr.on("data",x=>stderr+=String(x));
   const exited=once(child,"exit");
   await page.getByText("Dot modeli üretiyor.",{exact:false}).waitFor({timeout:15000});
-  const another=await call("/worker/claim",{method:"POST",headers:{...auth(worker),"x-forge-capability":"upright-v1"}});
+  const another=await call("/worker/claim",{method:"POST",headers:{...auth(worker),"x-forge-capability":"delivery-v2"}});
   assert.equal(another.status,204,"second worker must not receive an active job");
   await page.screenshot({path:path.join(out,"02-dot-uretiyor.png"),fullPage:true});
   console.log("DOT_CLAIMED_ONCE");
-  const [code]=await exited;
-  assert.equal(code,0,stderr);
+  if(continuous){
+    await Promise.race([line,timeout,exited.then(([code])=>{throw Error("Continuous worker exited: "+code+" "+stderr);})]);
+    assert.equal(child.exitCode,null);
+  } else {
+    const [code]=await exited;
+    assert.equal(code,0,stderr);
+  }
+  clearTimeout(productionTimer);
   const w=JSON.parse(stdout);
   assert.equal(w.status,"done");
   let state=await (await call("/api/jobs/"+id,{headers:auth(app)})).json();
@@ -120,13 +132,14 @@ async function main() {
   const result={environment:"Miniflare / workerd local; no Cloudflare deployment",
     browser:"headless Chromium 390x740; not a physical phone", staged_worker_seconds: w.worker_seconds,
     worker_start_to_browser_download_seconds:Math.round((Date.now()-start)/10)/100,
-    cpu:true, sha256:sha(data), bytes:data.length, khronos:{errors:0,warnings:0},
+    worker_continuous:continuous,cpu:true, sha256:sha(data), bytes:data.length, khronos:{errors:0,warnings:0},
     upload_to_download_seconds:endToEndSeconds, offline_reject_seconds:offlineRejectSeconds, queue_ms:state.queue_ms, production_and_worker_delivery_ms:state.production_ms, accepted_when_worker_recent:true, rejects_instead_of_waiting_when_worker_offline:true, rejects_second_unique_job:true,explicit_delete_keeps_browser_download:true,resumes_after_reload_without_stored_token:true,deduplication:true,role_isolation:true,second_claim_refused:true,
     invalid_inputs_rejected:true,unauthorized_input_refused:true, external_browser_requests:0};
   fs.writeFileSync(path.join(out,"result.json"),JSON.stringify(result,null,2)+"\n");
   console.log(JSON.stringify(result));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
+  clearTimeout(productionTimer);
   if (child && child.exitCode===null && child.signalCode===null) {
     const end=once(child,"exit");child.kill("SIGTERM");await end;
   }

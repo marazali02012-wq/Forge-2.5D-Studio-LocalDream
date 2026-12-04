@@ -299,3 +299,6 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 
 ## F01 — Özel GLB tesliminde sınırlı bekleme
 - [Özel pilot ve gerçek GLB](../verification/f01/bounded-glb-delivery/RAPOR.md): son gerçek yerel CPU yükleme→indirme 23,649 sn; ilk ham koşu 59,972 sn. Motor çevrimdışıysa kabul yok; 90 saniyelik başlatma sınırı, tek aktif iş ve SHA/Khronos 0/0. İndirilen aday Forge R70.34’te dik açıldı. Canlı uygulama ve fiziksel Android doğrulanmadı. F01 açık.
+
+## F01 — 5 dakikalık GLB teslim bütçesi / canlı hazırlık
+- [Kanıt ve canlı engel](../verification/f01/five-minute-glb/RAPOR.md): özel pilotta 45 sn işin alınması, 190 sn işlem, sunucuda 280 sn toplam, tarayıcıda 300 sn bütçe. Üç farklı sentetik karakterin gerçek yerel CPU GLB indirmesi 23,537–29,808 sn. Sürekli işçi test edildi. Render Forge statik; doğrulanmış sürekli motor ve gerçek Android/lansman açık. F01 tamamlanmadı.

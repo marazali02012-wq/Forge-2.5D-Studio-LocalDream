@@ -22,6 +22,7 @@ button:disabled{opacity:.6} #status{min-height:3rem}
 "use strict";
 const el = (id) => document.getElementById(id);
 const embeddedAuth = false;
+const fastDelivery = false;
 el("token-label").hidden = embeddedAuth;
 el("exit").hidden = !embeddedAuth;
 el("exit").onclick = async () => {
@@ -29,7 +30,7 @@ el("exit").onclick = async () => {
   if (res.status === 204) location.replace("/");
 };
 const status = (s) => { el("status").textContent = s; };
-let token, job, busy = false;
+let token, job, readyBlob, busy = false;
 const key = "forge-last-job-id";
 function previous() {
   try { return sessionStorage.getItem(key); } catch { return null; }
@@ -41,6 +42,11 @@ function remember(id) {
 el("resume").hidden = !previous();
 const stateText = { queued:"Sırada. Dot açıldığında işi alacak.", running:"Dot modeli üretiyor.",
   failed:"Üretim tamamlanamadı.", done:"GLB hazır." };
+function within(end) {
+  const remaining = end - Date.now();
+  if (remaining <= 0) throw Error("5 dakika doldu. Yeni bir iş başlatılmadı. Son işi takip et düğmesiyle sonucu kontrol et.");
+  return AbortSignal.timeout(remaining);
+}
 async function request(path, init = {}) {
   const res = await fetch(path, { ...init, cache:"no-store", redirect:"error",
     headers:{ ...init.headers, ...(embeddedAuth ? {} : {Authorization:"Bearer " + token}) } });
@@ -57,26 +63,34 @@ function setBusy(value) {
   el("submit").disabled = value;
   el("resume").disabled = value;
 }
-async function follow(initial) {
+async function follow(initial, end = Date.now() + (fastDelivery ? 300000 : 360000)) {
   job = initial;
+  readyBlob = null;
   el("discard").hidden = true;
   remember(job.id);
-  const end = Date.now() + 6 * 60 * 1000;
   while (true) {
     const seconds = (ms) => Math.max(0, Math.round(ms / 1000)) + " sn";
     const detail = Number.isFinite(job.queue_ms) && job.status !== "failed"
       ? " Sıra: " + seconds(job.queue_ms) + (Number.isFinite(job.production_ms) ? " · Motor ve sonuç aktarımı: " + seconds(job.production_ms) : "") : "";
-    status(job.failure === "claim_timeout" ? "Motor 90 saniyede işi almadı. Üretim başlamadı ve görsel kuyruktan kaldırıldı."
+    status(job.failure === "claim_timeout" ? "Motor 45 saniyede işi almadı. Üretim başlamadı ve görsel kuyruktan kaldırıldı."
+      : job.failure === "result_timeout" ? "GLB zamanında hazırlanamadı. 5 dakikalık hedefi korumak için iş sonlandırıldı."
       : job.failure === "worker_lost" ? "Motor yanıt vermedi; iş sonlandırıldı. Yeniden deneyebilirsin."
       : (stateText[job.status] || "Bekliyor.") + detail);
-    if (job.status === "done") { el("download").hidden = false; el("discard").hidden = false; return; }
+    if (job.status === "done") {
+      if (fastDelivery) {
+        status("GLB geldi, dosya doğrulanıyor…");
+        readyBlob = await acquireModel(end);
+        status("GLB hazır." + detail);
+      }
+      el("download").hidden = false; el("discard").hidden = false; return;
+    }
     if (job.status === "failed") { el("discard").hidden = false; return; }
     if (Date.now() >= end) {
       status("İş hâlâ bekliyor. Son işi takip et düğmesiyle tekrar bakabilirsin.");
       return;
     }
-    await new Promise(r => setTimeout(r, job.status === "queued" ? 8000 : 3000));
-    job = await (await request("/api/jobs/" + job.id)).json();
+    await new Promise(r => setTimeout(r, Math.min(job.status === "queued" ? 8000 : 3000, Math.max(0,end-Date.now()))));
+    job = await (await request("/api/jobs/" + job.id, fastDelivery ? {signal:within(end)} : {})).json();
   }
 }
 el("submit").onclick = async () => {
@@ -88,9 +102,10 @@ el("submit").onclick = async () => {
   setBusy(true);
   el("download").hidden = true;
   try {
+    const end=Date.now() + (fastDelivery ? 300000 : 360000);
     await follow(await (await request("/api/jobs",{ method:"POST", body:img,
-      headers:{"content-type":img.type} })).json());
-  } catch (e) { status(e.message); }
+      headers:{"content-type":img.type}, ...(fastDelivery ? {signal:within(end)} : {}) })).json(),end);
+  } catch (e) { status(e.name === "TimeoutError" ? "5 dakika doldu. Yeni bir iş başlatılmadı. Son işi takip et düğmesiyle sonucu kontrol et." : e.message); }
   finally { setBusy(false); }
 };
 el("resume").onclick = async () => {
@@ -117,14 +132,22 @@ el("discard").onclick = async () => {
   } catch (e) { status(e.message); }
   finally { setBusy(false); }
 };
+async function acquireModel(end) {
+  const r=await request("/api/jobs/"+job.id+"/model",fastDelivery ? {signal:within(end)} : {});
+  const bytes=await r.arrayBuffer();
+  if (bytes.byteLength !== job.bytes || bytes.byteLength < 28 || bytes.byteLength > 1500000) throw Error("GLB boyutu doğrulanamadı.");
+  const sum=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(x=>x.toString(16).padStart(2,"0")).join("");
+  if (sum !== job.sha256) throw Error("İndirilen GLB doğrulanamadı.");
+  if (fastDelivery) within(end);
+  return new Blob([bytes],{type:"model/gltf-binary"});
+}
 el("download").onclick = async () => {
   try {
-    const bytes = await (await request("/api/jobs/"+job.id+"/model")).arrayBuffer();
-    const sum = [...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(x=>x.toString(16).padStart(2,"0")).join("");
-    if (sum !== job.sha256) throw Error("İndirilen GLB doğrulanamadı.");
-    const u = URL.createObjectURL(new Blob([bytes],{type:"model/gltf-binary"}));
+    const blob = fastDelivery ? readyBlob : await acquireModel(Infinity);
+    if (!blob) throw Error("GLB henüz doğrulanmadı.");
+    const u = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = u; a.download = "forge.glb"; a.click();
-    setTimeout(()=>URL.revokeObjectURL(u),2000); status("GLB indirildi. Aygıt: "+job.device+".");
+    setTimeout(()=>URL.revokeObjectURL(u),60000); status("GLB indirildi. Aygıt: "+job.device+".");
   } catch (e) { status(e.message); }
 };
 </script></html>`;

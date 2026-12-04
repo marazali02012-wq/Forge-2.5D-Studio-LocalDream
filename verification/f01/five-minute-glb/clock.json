@@ -1,0 +1,1 @@
+{"offlineRejectNoImage":true,"authBeforeHeartbeat":true,"lastSeenExpiryMs":15000,"oneAdmissionRace":true,"queueDeadlineMs":45000,"expiredInputRemoved":true,"doubleClaimBlocked":true,"lostWorkerTerminalNoRequeue":true,"oldLeaseRejected":true,"clock":"test-only Workerd clock"}

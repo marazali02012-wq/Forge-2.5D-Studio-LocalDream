@@ -7,7 +7,7 @@ const ACTIVE_CAP = 6;
 const RETAINED_CAP = 48;
 const LEASE = 6 * 60 * 1000;
 const TTL = 24 * 60 * 60 * 1000;
-const RECENT_WORKER = 15000, WORKER_WRITE_INTERVAL = 6000, CLAIM_DEADLINE = 90000;
+const RECENT_WORKER = 15000, WORKER_WRITE_INTERVAL = 6000, CLAIM_DEADLINE = 45000, RESULT_DEADLINE = 280000, WORKER_BUDGET = 190;
 const WORKER_SEEN = "bounded-worker-seen";
 const headers = { "cache-control": "no-store", "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer" };
@@ -76,9 +76,10 @@ export default {
     if (mode === "pilot" && (path === "/session" || path === "/session/end"))
       return sessionRoute(request, env, url, isToken);
     if (request.method === "GET" && path === "/") {
-      const html = mode === "local" ? EDITOR : await validSession(request, env)
-        ? EDITOR.replace("const embeddedAuth = false;", "const embeddedAuth = true;")
-        : LOGIN;
+      const editor = env.FORGE_BOUNDED_WAIT === "1"
+        ? EDITOR.replace("const fastDelivery = false;", "const fastDelivery = true;") : EDITOR;
+      const html = mode === "local" ? editor : await validSession(request, env)
+        ? editor.replace("const embeddedAuth = false;", "const embeddedAuth = true;") : LOGIN;
       return new Response(html, { headers: { ...headers,
         "content-type": "text/html; charset=utf-8",
         "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
@@ -107,6 +108,8 @@ export class ForgePrivateQueue extends DurableObject {
       }
       if (this.env.FORGE_BOUNDED_WAIT === "1" && !j.claimBy && (j.status === "queued" || j.status === "running")) {
         j.claimBy = j.created + CLAIM_DEADLINE;
+        j.finishBy = j.created + RESULT_DEADLINE;
+        if (j.status === "running") j.until = Math.min(j.until,j.finishBy);
         await store.put(key, j);
       }
       if (j.status === "queued" && j.claimBy && j.claimBy <= now) {
@@ -119,7 +122,7 @@ export class ForgePrivateQueue extends DurableObject {
         delete j.lease;
         delete j.until;
         if (j.status === "failed") {
-          j.failure = "worker_lost"; j.finished = now;
+          j.failure = j.finishBy && now >= j.finishBy ? "result_timeout" : "worker_lost"; j.finished = now;
           await store.delete("in:" + j.id);
         }
         await store.put(key, j);
@@ -167,7 +170,7 @@ export class ForgePrivateQueue extends DurableObject {
           await this.schedule(store, jobs);
           return duplicate || null;
         }
-        const j = { id, status: "queued", created: now, input_sha256: digest, mime, attempts: 0, ...(bounded ? { claimBy: now + CLAIM_DEADLINE } : {}) };
+        const j = { id, status: "queued", created: now, input_sha256: digest, mime, attempts: 0, ...(bounded ? { claimBy: now + CLAIM_DEADLINE, finishBy: now + RESULT_DEADLINE } : {}) };
         await store.put({ ["job:" + id]: j, ["in:" + id]: bytes });
         await this.schedule(store, [...jobs, j]);
         return j;
@@ -177,7 +180,7 @@ export class ForgePrivateQueue extends DurableObject {
       return res ? json(jobPublic(res), 202) : err("Pilot sınırı dolu: 6 açık iş veya 48 saklanan kayıt.", 429);
     }
     if (method === "POST" && url.pathname === "/worker/claim") {
-      if (bounded && request.headers.get("x-forge-capability") !== "upright-v1") return err("Uyumlu üretim motoru gerekli.", 426);
+      if (bounded && request.headers.get("x-forge-capability") !== "delivery-v2") return err("Uyumlu üretim motoru gerekli.", 426);
       const lease = crypto.randomUUID(), now = this.now();
       const result = await st.transaction(async store => {
         const jobs = await this.sweep(store, now);
@@ -190,10 +193,10 @@ export class ForgePrivateQueue extends DurableObject {
           await this.schedule(store, jobs);
           return null;
         }
-        Object.assign(j, { status: "running", lease, until: now + LEASE, started: now, attempts: j.attempts + 1 });
+        Object.assign(j, { status: "running", lease, until: Math.min(now + LEASE, j.finishBy ?? Infinity), started: now, attempts: j.attempts + 1 });
         await store.put("job:" + j.id, j);
         await this.schedule(store, jobs);
-        return { id: j.id, lease, input_sha256: j.input_sha256, mime: j.mime, ...(j.claimBy ? { upright: true } : {}) };
+        return { id: j.id, lease, input_sha256: j.input_sha256, mime: j.mime, ...(j.claimBy ? { upright: true, compute_limit: WORKER_BUDGET } : {}) };
       });
       return result ? json(result) : new Response(null, { status: 204, headers });
     }
@@ -201,7 +204,7 @@ export class ForgePrivateQueue extends DurableObject {
     if (!m) return err("Bulunamadı.", 404);
     const [, role, id, action] = m, key = "job:" + id;
     if (role === "api" && method === "GET" && (!action || action === "model")) {
-      const j = !action && bounded ? await st.transaction(async store => {
+      const j = bounded ? await st.transaction(async store => {
         const jobs = await this.sweep(store, this.now());
         await this.schedule(store, jobs);
         return jobs.find(x => x.id === id);
