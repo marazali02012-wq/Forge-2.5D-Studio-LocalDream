@@ -1,0 +1,489 @@
+{
+  "summary": {
+    "total": 50,
+    "accepted": 5,
+    "rejected": 45,
+    "untested": 0,
+    "target": 45,
+    "accepted_ids": [
+      12,
+      16,
+      19,
+      26,
+      30
+    ],
+    "per_group": {
+      "insan": {
+        "reject": 8,
+        "accept": 2
+      },
+      "hayvan": {
+        "reject": 9,
+        "accept": 1
+      },
+      "ev_esyasi": {
+        "reject": 10
+      },
+      "mekanik": {
+        "reject": 9,
+        "accept": 1
+      },
+      "bilesik_ve_ince": {
+        "reject": 9,
+        "accept": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "order": 1,
+      "photo": "insan-01-548487.jpg",
+      "group": "insan",
+      "title": "Standing Man",
+      "sha256": "1c3040502ed52a1b64ea4b8f76b54e58e380f1aaf9ac273b956514bf8bc62921",
+      "verdict": "reject",
+      "source_report": "RESULTS-001.md"
+    },
+    {
+      "order": 2,
+      "photo": "hayvan-01-12539.jpg",
+      "group": "hayvan",
+      "title": "Eagle",
+      "sha256": "02481ee4a0ac33b8e080c634c9e78de7f8522eb7e3a92a8cbc26af4c7cc1f421",
+      "verdict": "reject",
+      "source_report": "RESULTS-001.md"
+    },
+    {
+      "order": 3,
+      "photo": "ev_esyasi-01-14358.jpg",
+      "group": "ev_esyasi",
+      "title": "Teapot",
+      "sha256": "220c80c249259258ffc6c23d00ad0d74c6a2ca0db97e4b82c8509d65c04f4700",
+      "verdict": "reject",
+      "source_report": "RESULTS-004.md"
+    },
+    {
+      "order": 4,
+      "photo": "mekanik-01-W6673374.jpg",
+      "group": "mekanik",
+      "title": "File:Illuminator-1.jpg",
+      "sha256": "9e7c3e07db83b2a426e6e4b1e552653858336fa5ec28c667ffe304ae74d360e5",
+      "verdict": "reject",
+      "source_report": "RESULTS-002.md"
+    },
+    {
+      "order": 5,
+      "photo": "bilesik_ve_ince-01-W6866997.jpg",
+      "group": "bilesik_ve_ince",
+      "title": "File:Schiffsmodell Belem2.jpg",
+      "sha256": "78bcbfe5294792130a5bdd63af4ff9a9a4d45fb92d2740dd78fbae8f77406e66",
+      "verdict": "reject",
+      "source_report": "RESULTS-002.md"
+    },
+    {
+      "order": 6,
+      "photo": "insan-02-199445.jpg",
+      "group": "insan",
+      "title": "Standing woman",
+      "sha256": "f5cfd74ecb05ebebc0fecf79dc3347790e8fbc764827e9e18f80b4f0a5e367bb",
+      "verdict": "reject",
+      "source_report": "RESULTS-003.md"
+    },
+    {
+      "order": 7,
+      "photo": "hayvan-02-307751.jpg",
+      "group": "hayvan",
+      "title": "Frog",
+      "sha256": "32f058bc3f8e9251c3f32b59fab33b511a64890228add6883a20f96edb76d10b",
+      "verdict": "reject",
+      "source_report": "RESULTS-004.md"
+    },
+    {
+      "order": 8,
+      "photo": "ev_esyasi-02-15549.jpg",
+      "group": "ev_esyasi",
+      "title": "Ewer",
+      "sha256": "626e82b28e54b928ad3f10df8d4609266bce4f413b8b830172203268891c4cfe",
+      "verdict": "reject",
+      "source_report": "RESULTS-005.md"
+    },
+    {
+      "order": 9,
+      "photo": "mekanik-02-W81050804.jpg",
+      "group": "mekanik",
+      "title": "File:Longines 4 Grand Prix pocket watch - clockwork visible - enhanced resolution DSF3402-PSMS.jpg",
+      "sha256": "0e85c4ce9bbc905436b6b7652227f98fc5265506e5c871538e7d96bad45012a2",
+      "verdict": "reject",
+      "source_report": "RESULTS-005.md"
+    },
+    {
+      "order": 10,
+      "photo": "bilesik_ve_ince-02-W14658402.jpg",
+      "group": "bilesik_ve_ince",
+      "title": "File:Architectural model of the Baha'i House of Worship.JPG",
+      "sha256": "98594501f36af5674cc0032dcc396c9e6c2cdcda7b8aa122c0e0d2a27d919f17",
+      "verdict": "reject",
+      "source_report": "RESULTS-005.md"
+    },
+    {
+      "order": 11,
+      "photo": "insan-03-75914.jpg",
+      "group": "insan",
+      "title": "Kneeling Figure",
+      "sha256": "19914c22a6430c18d12ed7f432ee9714336d5ff2b7cbb2c8c55e06a3f5ca54fa",
+      "verdict": "reject",
+      "source_report": "RESULTS-006.md"
+    },
+    {
+      "order": 12,
+      "photo": "hayvan-03-54293.jpg",
+      "group": "hayvan",
+      "title": "Turtle",
+      "sha256": "49c6d70b24859af16eee93d9a5c9a0f26e0576323019d2794f6a8ad6d037665e",
+      "verdict": "accept",
+      "source_report": "RESULTS-006.md"
+    },
+    {
+      "order": 13,
+      "photo": "ev_esyasi-03-14511.jpg",
+      "group": "ev_esyasi",
+      "title": "Bowl",
+      "sha256": "e1efc16d07124d69c0eb1b56ba7c7334f67535dc675a5040270d7a93beebd676",
+      "verdict": "reject",
+      "source_report": "RESULTS-006.md"
+    },
+    {
+      "order": 14,
+      "photo": "mekanik-03-W62009669.jpg",
+      "group": "mekanik",
+      "title": "File:Magnetic Compass - 17th c. Dutch.jpg",
+      "sha256": "744a39df1646d731a67b5ff617e877ec5a7dfd2b9d0465f44292cb3ff2cd557e",
+      "verdict": "reject",
+      "source_report": "RESULTS-007.md"
+    },
+    {
+      "order": 15,
+      "photo": "bilesik_ve_ince-03-W58666012.jpg",
+      "group": "bilesik_ve_ince",
+      "title": "File:Candelabrum MET 192558.jpg",
+      "sha256": "7d6963e188f5c4644ffa1ff7a9cd6365419691a914a1ecf21b79d9cbbecfa95f",
+      "verdict": "reject",
+      "source_report": "RESULTS-007.md"
+    },
+    {
+      "order": 16,
+      "photo": "insan-04-310244.jpg",
+      "group": "insan",
+      "title": "Seated Figure",
+      "sha256": "806638259c8bd97f771037e6277f4d1755f75931184094c6094bf076f4d78de8",
+      "verdict": "accept",
+      "source_report": "RESULTS-007.md"
+    },
+    {
+      "order": 17,
+      "photo": "hayvan-04-191965.jpg",
+      "group": "hayvan",
+      "title": "Cat",
+      "sha256": "4e677e15658695bece4c086304fdb6c0f1f4c2978564542792cd9c3f77bd35c8",
+      "verdict": "reject",
+      "source_report": "RESULTS-007.md"
+    },
+    {
+      "order": 18,
+      "photo": "ev_esyasi-04-14494.jpg",
+      "group": "ev_esyasi",
+      "title": "Pitcher",
+      "sha256": "7a5404a91a350fe5025653039d74d34fcd6a07fb20502e3070c9dab99391f0e9",
+      "verdict": "reject",
+      "source_report": "RESULTS-007.md"
+    },
+    {
+      "order": 19,
+      "photo": "mekanik-04-W112059676.jpg",
+      "group": "mekanik",
+      "title": "File:... antique lock with set of keys (exhibit) at Mehrangarh (31746266328).jpg",
+      "sha256": "e8e942676667e017d8fdbc34fd55f91b9315d1c389a2f32f3536d067c1d09a77",
+      "verdict": "accept",
+      "source_report": "RESULTS-008.md"
+    },
+    {
+      "order": 20,
+      "photo": "bilesik_ve_ince-04-W177730100.jpg",
+      "group": "bilesik_ve_ince",
+      "title": "File:Crystal chandelier hanging from an ornate ceiling.jpg",
+      "sha256": "282b47355466fe7b48264391468092e29dcc8aabaa1bf024de930cf69bc2d39e",
+      "verdict": "reject",
+      "source_report": "RESULTS-008.md"
+    },
+    {
+      "order": 21,
+      "photo": "insan-05-206039.jpg",
+      "group": "insan",
+      "title": "Dancer",
+      "sha256": "217688473b5687cf62e81531ebe4bf6d147ba8fc1c0762c6421741da6f58ee97",
+      "verdict": "reject",
+      "source_report": "RESULTS-009.md"
+    },
+    {
+      "order": 22,
+      "photo": "hayvan-05-199513.jpg",
+      "group": "hayvan",
+      "title": "Lion",
+      "sha256": "f84ab1a009cd8e5879a9956d5cf17bc580147a68fe794e06145a8680ec9fe868",
+      "verdict": "reject",
+      "source_report": "RESULTS-009.md"
+    },
+    {
+      "order": 23,
+      "photo": "ev_esyasi-05-202191.jpg",
+      "group": "ev_esyasi",
+      "title": "Vase (vase hollandais)",
+      "sha256": "6783d7e5fac96c069c85cf41ffdd4a0100a2f0e3da113ae3219c239782d9efe8",
+      "verdict": "reject",
+      "source_report": "RESULTS-010.md"
+    },
+    {
+      "order": 24,
+      "photo": "mekanik-05-W58675249.jpg",
+      "group": "mekanik",
+      "title": "File:Door Hinge MET 216812.jpg",
+      "sha256": "007a595a0b3915cdb7bb2d64ffa14b1ba73ce7664e2c29ce6d9a170dae6e2d3d",
+      "verdict": "reject",
+      "source_report": "RESULTS-010.md"
+    },
+    {
+      "order": 25,
+      "photo": "bilesik_ve_ince-05-W85764671.jpg",
+      "group": "bilesik_ve_ince",
+      "title": "File:Camera Zenit 11 on a tripod.jpg",
+      "sha256": "4cb388d53628679c568e36571fa96b9aac957d55968977d2d5051c8205510376",
+      "verdict": "reject",
+      "source_report": "RESULTS-011.md"
+    },
+    {
+      "order": 26,
+      "photo": "insan-06-231134.jpg",
+      "group": "insan",
+      "title": "Bust",
+      "sha256": "2e8cab06879b5dcb265e043b42a59e08b0944a1fd96059e04eb0a9ac87153290",
+      "verdict": "accept",
+      "source_report": "RESULTS-011.md"
+    },
+    {
+      "order": 27,
+      "photo": "hayvan-06-205490.jpg",
+      "group": "hayvan",
+      "title": "Elephant",
+      "sha256": "73ddffce72e90f8c14f1e8ae0502398bc2272cfbab49e0f4f2db94bc2ff52b8a",
+      "verdict": "reject",
+      "source_report": "RESULTS-012.md"
+    },
+    {
+      "order": 28,
+      "photo": "ev_esyasi-06-186467.jpg",
+      "group": "ev_esyasi",
+      "title": "Basket",
+      "sha256": "3665a5cde0cb53f24d7e9333a746ab061361bce99f8b0d43d74d3d0c8419e4c3",
+      "verdict": "reject",
+      "source_report": "RESULTS-012.md"
+    },
+    {
+      "order": 29,
+      "photo": "mekanik-06-W16923612.jpg",
+      "group": "mekanik",
+      "title": "File:Balance scale IMGP9755.jpg",
+      "sha256": "b64c747389a5aaea72e78dc74dad319cacc25cd5035cb1b92ec36857d6c85753",
+      "verdict": "reject",
+      "source_report": "RESULTS-013.md"
+    },
+    {
+      "order": 30,
+      "photo": "bilesik_ve_ince-06-W60187639.jpg",
+      "group": "bilesik_ve_ince",
+      "title": "File:Pair of candlesticks MET DP166683.jpg",
+      "sha256": "d83e6b275a24a0c35f2f69ed4a76ee68e4822ff123af61a898396a99489b030f",
+      "verdict": "accept",
+      "source_report": "RESULTS-013.md"
+    },
+    {
+      "order": 31,
+      "photo": "insan-07-12003.jpg",
+      "group": "insan",
+      "title": "Head of Victory",
+      "sha256": "2e5749c504ded76beedc847cb78413b123e5f1736e6fc369caf45774659dac56",
+      "verdict": "reject",
+      "source_report": "RESULTS-014.md"
+    },
+    {
+      "order": 32,
+      "photo": "hayvan-07-475427.jpg",
+      "group": "hayvan",
+      "title": "Fish",
+      "sha256": "993ff56635897becc9701527b4406e81dff1a0d3660b883e026f312c5c4e1a41",
+      "verdict": "reject",
+      "source_report": "RESULTS-014.md"
+    },
+    {
+      "order": 33,
+      "photo": "ev_esyasi-07-207823.jpg",
+      "group": "ev_esyasi",
+      "title": "Kettle",
+      "sha256": "3310b710c0544d0aceeeffc0e6cc1d0cae0707b206342182e37c3730c839ac8c",
+      "verdict": "reject",
+      "source_report": "RESULTS-015.md"
+    },
+    {
+      "order": 34,
+      "photo": "mekanik-07-W78910023.jpg",
+      "group": "mekanik",
+      "title": "File:Sextant von Alexander von Humboldt.jpg",
+      "sha256": "a1640f4a9c200e4a56a64538cf17c55b077e29b3a1738088e7c3a2df8fd1d142",
+      "verdict": "reject",
+      "source_report": "RESULTS-015.md"
+    },
+    {
+      "order": 35,
+      "photo": "bilesik_ve_ince-07-W102608087.jpg",
+      "group": "bilesik_ve_ince",
+      "title": "File:Scheinfeld Klosterkirche Altar Tabernakel-20210221-RM-163553.jpg",
+      "sha256": "e341acbab1091559c156e8bce92f988fc96dde0e60058330dff7ded136a6c7a7",
+      "verdict": "reject",
+      "source_report": "RESULTS-016.md"
+    },
+    {
+      "order": 36,
+      "photo": "insan-08-310257.jpg",
+      "group": "insan",
+      "title": "Warrior Figure",
+      "sha256": "25740d241374f98d61bbaae439342604c32280d8dcce444a81d6fe06b60c8803",
+      "verdict": "reject",
+      "source_report": "RESULTS-016.md"
+    },
+    {
+      "order": 37,
+      "photo": "hayvan-08-197234.jpg",
+      "group": "hayvan",
+      "title": "Dragon",
+      "sha256": "a13681a0c053cc22267399bed4e41f1364af3f451d3319358ef5817a71cdd979",
+      "verdict": "reject",
+      "source_report": "RESULTS-017.md"
+    },
+    {
+      "order": 38,
+      "photo": "ev_esyasi-08-187267.jpg",
+      "group": "ev_esyasi",
+      "title": "Box",
+      "sha256": "f55a84e5cedbc6caa464a96bcc90c3eae6b5d84d9261750805802c2600f4f6c7",
+      "verdict": "reject",
+      "source_report": "RESULTS-017.md"
+    },
+    {
+      "order": 39,
+      "photo": "mekanik-08-W26080692.jpg",
+      "group": "mekanik",
+      "title": "File:Iranian Astrolabe 14.jpg",
+      "sha256": "64d300af01ad861974e355fde0d3831cc854134aeec221887a858251a6c1036b",
+      "verdict": "reject",
+      "source_report": "RESULTS-018.md"
+    },
+    {
+      "order": 40,
+      "photo": "bilesik_ve_ince-08-W28391398.jpg",
+      "group": "bilesik_ve_ince",
+      "title": "File:Manifattura di napoli, statuette in biscuit, 1790 ca., 08.JPG",
+      "sha256": "c5ef608098ece90fc224a2d1f13b4cd40b08b64f40c09cac609ad38b057171ce",
+      "verdict": "reject",
+      "source_report": "RESULTS-018.md"
+    },
+    {
+      "order": 41,
+      "photo": "insan-09-241207.jpg",
+      "group": "insan",
+      "title": "Horseman",
+      "sha256": "091e3bd587bb3ef12da9a31cccc6710cd4b013eacfdcd715c28b3be510da0da6",
+      "verdict": "reject",
+      "source_report": "RESULTS-019.md"
+    },
+    {
+      "order": 42,
+      "photo": "hayvan-09-189673.jpg",
+      "group": "hayvan",
+      "title": "Monkey",
+      "sha256": "aa56d2da414e2aab32bb050330964b975430bbe316864e6822817e1a8bd40b44",
+      "verdict": "reject",
+      "source_report": "RESULTS-019.md"
+    },
+    {
+      "order": 43,
+      "photo": "ev_esyasi-09-CMA155856.jpg",
+      "group": "ev_esyasi",
+      "title": "Goblet (Berkemeyer)",
+      "sha256": "b8172179eee8c7f7977d14ceb2b2a9427bfc46e93eb973fdd811aa55957c968b",
+      "verdict": "reject",
+      "source_report": "RESULTS-020.md"
+    },
+    {
+      "order": 44,
+      "photo": "mekanik-09-W37588869.jpg",
+      "group": "mekanik",
+      "title": "File:1780 circa, Henry Pyefinch microscope, England, compound microscope - Golub Collection of Antique Microscopes - DSC04704.JPG",
+      "sha256": "a454df8c97acbd2c32a462e046963cd5dcf9b12dc79c82f5a9a44d5352d88238",
+      "verdict": "reject",
+      "source_report": "RESULTS-020.md"
+    },
+    {
+      "order": 45,
+      "photo": "bilesik_ve_ince-09-W75999646.jpg",
+      "group": "bilesik_ve_ince",
+      "title": "File:Clevelandart 1924.859.jpg",
+      "sha256": "4a52f46745373c3202a198929712da118ff061adf46d953a18ce48caaff581b1",
+      "verdict": "reject",
+      "source_report": "RESULTS-021.md"
+    },
+    {
+      "order": 46,
+      "photo": "insan-10-317881.jpg",
+      "group": "insan",
+      "title": "Mother and Child Figure",
+      "sha256": "761e0e4b2bb0c61149277b235e9676d1ee6fc51349cce5faede603e25d66d474",
+      "verdict": "reject",
+      "source_report": "RESULTS-021.md"
+    },
+    {
+      "order": 47,
+      "photo": "hayvan-10-191986.jpg",
+      "group": "hayvan",
+      "title": "Virginia Stag",
+      "sha256": "219847a903ef1cd098b7156f28a3a7d34c3080e80be9391bf144612f0f87a4d6",
+      "verdict": "reject",
+      "source_report": "RESULTS-022.md"
+    },
+    {
+      "order": 48,
+      "photo": "ev_esyasi-10-CMA110790.jpg",
+      "group": "ev_esyasi",
+      "title": "Stool",
+      "sha256": "9ffc54b2424c38fff039e592dcde47779bb46f822f303cb05691ecea2d981685",
+      "verdict": "reject",
+      "source_report": "RESULTS-022.md"
+    },
+    {
+      "order": 49,
+      "photo": "mekanik-10-W36741123.jpg",
+      "group": "mekanik",
+      "title": "File:Brass telescope YORYM 2005 2905.JPG",
+      "sha256": "95018121c8f210377e8f5dd810582dc033b69c86e58a33e6fdff3e3c996fb7a8",
+      "verdict": "reject",
+      "source_report": "RESULTS-023.md"
+    },
+    {
+      "order": 50,
+      "photo": "bilesik_ve_ince-10-W60171166.jpg",
+      "group": "bilesik_ve_ince",
+      "title": "File:Birdcage MET 176244.jpg",
+      "sha256": "486714ef48fc73b10c62fbf9ff6abe2b6301bbdc6896a3782baa68b1d2662bc2",
+      "verdict": "reject",
+      "source_report": "RESULTS-023.md"
+    }
+  ]
+}
