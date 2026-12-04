@@ -434,3 +434,5 @@ Doğrulanmış tamamlanan: 8/14 (F01.01–F01.08; sunucu/masaüstü, telefon F01
 - 2026-12-04: **F01 stok 39–40, toplam 5/40 kabul.** [Usturlap ve porselen figür grubu](../verification/f01/frozen-50/RESULTS-018.md) görsel ret; 2/2 R70.34 ve 4 Khronos 0/0. 10 girdi denenmedi; canlı değişmedi.
 
 - 2026-12-04: **F01 stok 41–42, toplam 5/42 kabul.** [Atlı savaşçı ve oturan maymun](../verification/f01/frozen-50/RESULTS-019.md) görsel ret; 2/2 R70.34 içe/dışa aktarım, 4 GLB Khronos 0/0. 8 girdi denenmedi; stok üst sınırı 13/50. Canlı ve üretim ayarları değişmedi, F01 açık.
+
+- 2026-12-04: **F01 stok 43–44, toplam 5/44; maske kontrollü geometri kazanımı.** [Cam kadeh ve mikroskop](../verification/f01/frozen-50/RESULTS-020.md) stok görsel ret. Özel A/B'de mikroskobun taşıyıcı direği geri geldi, bağlı parçalar 8→2; optik tüp yandan kopuk, aday yine ret. 3/3 gerçek editör, 6 Khronos 0/0. Altı girdi denenmedi; sırada 45–46. F01 açık; üretim ve canlı değişmedi.
