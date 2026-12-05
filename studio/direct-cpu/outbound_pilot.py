@@ -12,6 +12,7 @@ from threading import Event
 
 from serve_static import Handler, Server, LIVE, MIME, LIMIT_IN, LIMIT_OUT
 from upstash_relay import KEY
+from editor_ui.preview import page as qa_editor_page
 
 
 @dataclass
@@ -31,6 +32,8 @@ QA_CSP = "default-src 'none'; connect-src 'self'; form-action 'self'; frame-ance
 
 class PollHandler(Handler):
     def do_GET(self):
+        if qa_editor_page(self):
+            return
         if self.host_ok() and self.path == '/health':
             with self.server.job_lock:
                 ready, busy = self.worker_ready(), self.server.job is not None

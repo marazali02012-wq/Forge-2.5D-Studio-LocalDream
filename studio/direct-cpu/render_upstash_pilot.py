@@ -5,6 +5,7 @@ import re
 from serve_static import Handler, LIVE, Server
 from upstash_relay import make_relay
 from outbound_pilot import make_poll_server
+from editor_ui.preview import page as qa_editor_page
 
 
 class InactiveHandler(Handler):
@@ -16,6 +17,8 @@ class InactiveHandler(Handler):
     do_POST = do_OPTIONS = unavailable
 
     def do_GET(self):
+        if qa_editor_page(self):
+            return
         if not self.host_ok() or self.path != "/health":
             return self.info(404, error="Bulunamadı.")
         return self.info(200, service="forge-upstash-relay", active=False)
