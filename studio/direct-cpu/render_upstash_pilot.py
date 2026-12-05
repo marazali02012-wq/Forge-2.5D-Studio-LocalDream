@@ -31,15 +31,21 @@ class InactiveHandler(Handler):
 def make_app(address, host, env):
     if env.get("FORGE_ACTIVATE_PILOT") == "1":
         try:
-            if env.get("FORGE_PILOT_MODE") == "outbound":
-                return make_poll_server(address, host, env.get("FORGE_RELAY_CLIENT_TOKEN", ""),
-                                        env.get("FORGE_WORKER_TOKEN", ""))
+            mode = env.get("FORGE_PILOT_MODE")
+            client = env.get("FORGE_RELAY_CLIENT_TOKEN","")
+            worker = env.get("FORGE_WORKER_TOKEN","")
+            if mode == "outbound":
+                worker = env.get("FORGE_OUTBOUND_WORKER_TOKEN") or worker
             consent = None
             if env.get("FORGE_STUDIO_INVITE"):
-                if (host != HOST or env.get("FORGE_PILOT_MODE") != "cold"
-                        or env["FORGE_STUDIO_INVITE"] in (env.get("FORGE_RELAY_CLIENT_TOKEN"), env.get("FORGE_WORKER_TOKEN"))):
-                    raise ValueError("Studio invitation only supported on the cold QA host.")
+                if (host != HOST or mode not in ("cold","outbound")
+                        or env["FORGE_STUDIO_INVITE"] in (client,worker)):
+                    raise ValueError("Studio invitation only supported on isolated QA host.")
                 consent = Invite(env["FORGE_STUDIO_INVITE"], env.get("FORGE_STUDIO_INVITE_EXPIRES", ""))
+            if mode == "outbound":
+                app = make_poll_server(address,host,client,worker)
+                app.studio_invite = consent
+                return app
             setup = None
             private=env.get("FORGE_BOX_SEAL_PRIVATE","")
             sealed=env.get("FORGE_BOX_SEALED_TOKEN","")

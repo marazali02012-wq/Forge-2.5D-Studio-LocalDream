@@ -78,3 +78,47 @@ class PollTests(unittest.TestCase):
         self.s.deadline_seconds=.08
         self.assertEqual(self.send()[0],504)
         self.assertEqual(self.req('/v1/worker/claim',WORKER)[0],204)
+
+
+class ScopedOwnerInviteTests(unittest.TestCase):
+    def test_private_cookie_claims_exactly_one_job_on_qa(self):
+        from editor_ui.invite import HOST,ORIGIN,ACCESS
+        from render_upstash_pilot import make_app
+        invite='8'*64
+        previous_worker='9'*64
+        env={'FORGE_ACTIVATE_PILOT':'1','FORGE_PILOT_MODE':'outbound',
+             'FORGE_WORKER_TOKEN':previous_worker,'FORGE_OUTBOUND_WORKER_TOKEN':WORKER,
+             'FORGE_RELAY_CLIENT_TOKEN':BROWSER,'FORGE_STUDIO_INVITE':invite,
+             'FORGE_STUDIO_INVITE_EXPIRES':str(int(time.time())+100)}
+        app=make_app(('127.0.0.1',0),HOST,env)
+        app.deadline_seconds=2
+        with running(app) as port:
+            def req(path,data=b'',**headers):
+                c=HTTPConnection('127.0.0.1',port,timeout=4)
+                try:
+                    c.request('POST',path,data,{'Host':HOST,'Origin':ORIGIN}|headers)
+                    r=c.getresponse()
+                    return r.status,dict(r.getheaders()),r.read()
+                finally: c.close()
+            hdr={'Content-Type':'image/png'}
+            self.assertEqual(req('/v1/generate',b'a',**hdr)[0],401)
+            self.assertEqual(req(ACCESS,invite,Origin=LIVE,**{'Content-Type':'text/plain'})[0],403)
+            status,headers,_=req(ACCESS,invite,**{'Content-Type':'text/plain'})
+            self.assertEqual(status,204)
+            cookie=headers['Set-Cookie'].split(';')[0]
+            self.assertEqual(req('/v1/worker/claim',Authorization='Bearer '+previous_worker)[0],401)
+            self.assertEqual(req('/v1/generate',b'a',Cookie=cookie,**hdr)[0],503)
+            wa={'Authorization':'Bearer '+WORKER}
+            self.assertEqual(req('/v1/worker/claim',**wa)[0],204)
+            with ThreadPoolExecutor() as e:
+                result=e.submit(req,'/v1/generate',b'new-image',Cookie=cookie,**hdr)
+                for _ in range(60):
+                    code,headers,photo=req('/v1/worker/claim',**wa)
+                    if code==200: break
+                    time.sleep(.02)
+                self.assertEqual((code,photo),(200,b'new-image'))
+                self.assertEqual(req('/v1/worker/result/'+headers['X-Forge-Job'],BODY,
+                                     **(wa|{'Content-Type':'model/gltf-binary'}))[0],204)
+                self.assertEqual(result.result()[2],BODY)
+            self.assertEqual(req('/v1/generate',b'a',Cookie=cookie,**hdr)[0],401)
+            self.assertEqual(req(ACCESS,invite,**{'Content-Type':'text/plain'})[0],401)

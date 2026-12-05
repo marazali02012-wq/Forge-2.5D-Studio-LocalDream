@@ -13,6 +13,7 @@ from threading import Event
 from serve_static import Handler, Server, LIVE, MIME, LIMIT_IN, LIMIT_OUT
 from upstash_relay import KEY
 from editor_ui.preview import page as qa_editor_page
+from editor_ui import invite as studio
 
 
 @dataclass
@@ -32,7 +33,7 @@ QA_CSP = "default-src 'none'; connect-src 'self'; form-action 'self'; frame-ance
 
 class PollHandler(Handler):
     def do_GET(self):
-        if qa_editor_page(self):
+        if studio.get_page(self) or qa_editor_page(self):
             return
         if self.host_ok() and self.path == '/health':
             with self.server.job_lock:
@@ -65,6 +66,8 @@ class PollHandler(Handler):
     def do_POST(self):
         if not self.host_ok():
             return self.info(403, error='Adres uyuşmuyor.')
+        if studio.post_access(self):
+            return
         if self.path.startswith('/v1/worker/'):
             auth = self.one('Authorization') or ''
             if len(auth) != 71 or not hmac.compare_digest(auth.encode(), b'Bearer '+self.server.worker_key):
@@ -74,8 +77,11 @@ class PollHandler(Handler):
             return self.info(404, error='Yalnız statik GLB denemesi.')
         if self.one('Origin') not in (self.server.origin, 'https://'+self.one('Host')):
             return self.info(403, error='Editör kaynağı yetkisiz.')
-        if not self.authorized():
-            return self.info(401, error='Deneme anahtarı geçersiz.')
+        normal = self.authorized()
+        invite = getattr(self.server,'studio_invite',None)
+        session = studio.cookie(self) if invite and studio.same_origin(self) else None
+        if not normal and (not invite or not invite.accepts(session,job=True)):
+            return self.info(401, error='Deneme oturumu geçersiz veya kullanılmış.')
         media = self.one('Content-Type')
         if media not in MIME:
             return self.info(415, error='PNG, JPEG veya WebP seç.')
@@ -94,6 +100,8 @@ class PollHandler(Handler):
             with s.job_lock:
                 ready = self.worker_ready()
                 if ready:
+                    if not normal and not invite.accepts(session,job=True,claim=True):
+                        return self.info(401,error='Deneme oturumu geçersiz veya kullanılmış.')
                     s.job = j
             if not ready:
                 return self.info(503, error="Hızlı motor çevrimdışı; iş kuyruğa alınmadı.")

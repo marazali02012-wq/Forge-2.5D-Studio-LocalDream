@@ -58,12 +58,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--host',required=True)
     p.add_argument('--runtime',required=True,type=Path)
+    p.add_argument('--wait-seconds',default=330,type=int,choices=range(30,601),metavar='30..600')
     a=p.parse_args()
     k=os.environ.pop('FORGE_WORKER_TOKEN','')
     if not re.fullmatch(KEY,k) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,61}\.onrender\.com',a.host):
         p.error('Exact Render HTTPS host and worker token are required.')
     rt=a.runtime.resolve()
-    end=time.monotonic()+330
+    end=time.monotonic()+a.wait_seconds
     first_idle=True
     while time.monotonic()<end:
         try:
