@@ -16,20 +16,24 @@ ROUTES = tuple({"source":p,"destination":RELAY+p,"type":"rewrite"}
                for p in ("/forge-ai/session","/forge-ai/generate"))
 
 
-def package(source, directory):
+def package(source, directory, *, canary=False):
     candidate=build(source)
     tag=b'<dialog id="f3-panel"'
     if candidate.count(tag)!=1:
         raise ValueError("Unexpected production panel.")
-    directory.mkdir(exist_ok=False)
+    directory.mkdir(exist_ok=canary)
     (directory/"index.html").write_bytes(source)
     pilot=directory/"3d-test"
     pilot.mkdir()
-    content=candidate.replace(tag,tag+b' data-f3-main-pilot="1"',1)
+    attrs=b' data-f3-main-pilot="1"'
+    if canary:
+        attrs+=b' data-f3-canary="1"'
+    content=candidate.replace(tag,tag+attrs,1)
     (pilot/"index.html").write_bytes(content)
+    routes=[] if canary else list(ROUTES)
     return {"production_origin":STUDIO,"source_commit":BASE_SHA,"root_sha256":PIN,"pilot_route":PILOT,
-            "pilot_sha256":sha256(content).hexdigest(),"proposed_routes":list(ROUTES),
-            "rollback":{"remove_exact_routes":[x["source"] for x in ROUTES],
+            "pilot_sha256":sha256(content).hexdigest(),"proposed_routes":routes,
+            "rollback":{"remove_exact_routes":[x["source"] for x in routes],
                         "restore_commit":BASE_SHA,"root_untouched":True}}
 
 
@@ -37,5 +41,6 @@ if __name__=="__main__":
     p=ArgumentParser(description=__doc__)
     p.add_argument("pinned_html",type=Path)
     p.add_argument("dist",type=Path)
+    p.add_argument("--canary",action="store_true")
     args=p.parse_args()
-    print(json.dumps(package(args.pinned_html.read_bytes(),args.dist),indent=2))
+    print(json.dumps(package(args.pinned_html.read_bytes(),args.dist,canary=args.canary),indent=2))

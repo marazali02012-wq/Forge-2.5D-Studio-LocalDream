@@ -1,12 +1,13 @@
 """Optional Render start target. Generation is disabled without explicit activation."""
 import os
 import re
+import time
 
 from serve_static import Handler, LIVE, Server
 from upstash_relay import make_relay
 from outbound_pilot import make_poll_server
 from editor_ui.preview import page as qa_editor_page
-from editor_ui.invite import Invite, HOST
+from editor_ui.invite import Invite, Invites, HOST
 from editor_ui.box_setup import BoxSetup
 from editor_ui.box_seal import Seal, RestoredBox
 from subprocess import TimeoutExpired
@@ -35,9 +36,23 @@ def make_app(address, host, env):
             client = env.get("FORGE_RELAY_CLIENT_TOKEN","")
             worker = env.get("FORGE_WORKER_TOKEN","")
             if mode == "outbound":
-                worker = env.get("FORGE_OUTBOUND_WORKER_TOKEN") or worker
+                worker = env.get("FORGE_STUDIO_TEST_WORKER") or env.get("FORGE_OUTBOUND_WORKER_TOKEN") or worker
             consent = None
-            if env.get("FORGE_STUDIO_INVITE"):
+            canary = None
+            qa_tokens = env.get("FORGE_STUDIO_QA_INVITES")
+            canary_tokens = env.get("FORGE_STUDIO_CANARY_INVITES")
+            if qa_tokens or canary_tokens:
+                if host != HOST or mode != "outbound":
+                    raise ValueError("Pilot invites require the isolated outbound QA host.")
+                tokens = [token for group in (qa_tokens, canary_tokens) if group for token in group.split(",")]
+                if len(set(tokens)) != len(tokens) or client in tokens or worker in tokens:
+                    raise ValueError("Pilot credentials must be independent.")
+                expiry = env.get("FORGE_STUDIO_PILOT_EXPIRES", "")
+                if qa_tokens and int(expiry) > time.time():
+                    consent = Invites(qa_tokens, expiry)
+                if canary_tokens and int(expiry) > time.time():
+                    canary = Invites(canary_tokens, expiry)
+            elif env.get("FORGE_STUDIO_INVITE"):
                 if (host != HOST or mode not in ("cold","outbound")
                         or env["FORGE_STUDIO_INVITE"] in (client,worker)):
                     raise ValueError("Studio invitation only supported on isolated QA host.")
@@ -45,6 +60,7 @@ def make_app(address, host, env):
             if mode == "outbound":
                 app = make_poll_server(address,host,client,worker)
                 app.studio_invite = consent
+                app.studio_canary = canary
                 return app
             setup = None
             private=env.get("FORGE_BOX_SEAL_PRIVATE","")

@@ -2,6 +2,9 @@
  const el=id=>document.getElementById('f3-'+id), dialog=el('panel'), form=el('form');
  const fileInput=el('image'), key=el('key'), server=el('server'), preview=el('preview');
  const mainPilot=dialog.dataset.f3MainPilot==='1'&&location.pathname==='/3d-test/';
+ const canary=mainPilot&&dialog.dataset.f3Canary==='1';
+ const canaryOrigin='https://forge-upstash-relay-qa.onrender.com';
+ let canarySession;
  const studioMode=mainPilot||(dialog.dataset.f3Session==='1'&&location.pathname==='/qa/studio');
  if(studioMode){
   el('settings').hidden=true;
@@ -99,10 +102,11 @@
  form.onsubmit=async event=>{
   event.preventDefault();
   if(request||forgeAiBusy)return;
+  if(canary&&!canarySession){setStatus('Bu üretim testi için özel davet bağlantısını aç.','error');return}
   const file=selectedFile;if(!file||rejectFile(file)){setStatus('Önce geçerli bir görsel seç.','error');return}
   let url;
   try {
-   url=new URL(studioMode?location.origin:server.value.trim());
+   url=new URL(canary?canaryOrigin:studioMode?location.origin:server.value.trim());
    if(url.username||url.password||url.search||url.hash||url.pathname!=='/'||
       !(url.protocol==='https:'||url.protocol==='http:'&&['127.0.0.1','localhost'].includes(url.hostname)))throw Error();
   }catch{setStatus('Sunucunun kök HTTPS adresini gir.','error');return}
@@ -119,7 +123,12 @@
   const interval=setInterval(tick,1000),timer=setTimeout(()=>abort('timeout'),270000);
   setStatus('İstek gönderiliyor. Sunucu sonucu bekleniyor.');
   try{
-   const response=await fetch(url.origin+(mainPilot?'/forge-ai/generate':'/v1/generate'),{method:'POST',headers:studioMode?{'Content-Type':file.type}:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file,signal:pending.controller.signal,credentials:studioMode?'same-origin':'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+   const headers={'Content-Type':file.type};
+   if(canary)headers.Authorization='ForgeSession '+canarySession;
+   else if(!studioMode)headers.Authorization='Bearer '+token;
+   const route=canary?'/canary/generate':mainPilot?'/forge-ai/generate':'/v1/generate';
+   const response=await fetch(url.origin+route,{method:'POST',headers,body:file,signal:pending.controller.signal,credentials:studioMode&&!canary?'same-origin':'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+   if(canary&&[200,401,502,504].includes(response.status))canarySession=undefined;
    if(!response.ok){
     const errors={400:'Sunucu görseli kabul etmedi.',401:studioMode?'Test oturumu sona erdi veya kullanıldı.':'Erişim anahtarı kabul edilmedi.',403:'Bu Forge bağlantısına izin verilmedi.',413:'Görsel sunucu sınırını aşıyor.',415:'Sunucu bu dosya biçimini kabul etmiyor.',429:'Motor meşgul. İstek sıraya alınmadı.',502:'Üretim motoru geçerli GLB döndürmedi.',503:'Motor çevrimdışı. İstek sıraya alınmadı.',504:'Motor süre sınırında sonuç veremedi.'};
     throw Error(errors[response.status]||'Sunucu sonuç vermedi (HTTP '+response.status+').');
@@ -153,7 +162,7 @@
     const reason=pending.reason;
     setStatus(reason==='timeout'?'4 dakika 30 saniyede sonuç alınamadı. Mevcut model korundu.':
       reason==='manual'?'Bekleme durduruldu. Sunucudaki iş hemen durmayabilir.':
-      error instanceof TypeError?'Bağlantı kurulamadı. HTTPS adresini kontrol et.':error.message,'error');
+      error instanceof TypeError?(studioMode?'Üretim hizmetine bağlanılamadı.':'Bağlantı kurulamadı. HTTPS adresini kontrol et.'):error.message,'error');
    }
   }finally{
    token='';clearTimeout(timer);clearInterval(interval);
@@ -166,13 +175,22 @@
   $('forgeAiGenerate').click();
   if(!mainPilot)return;
   let m=/^#forge-pilot=([a-f0-9]{64})$/.exec(location.hash);
-  if(!m)return;
+  if(!m){
+   if(canary)setStatus('Bu üretim testi için özel davet bağlantısını aç.');
+   return;
+  }
   history.replaceState(null,'',location.pathname+location.search);
   setStatus('Özel Studio erişimi açılıyor.');
   fileInput.disabled=run.disabled=true;
   try{
-   const r=await fetch('/forge-ai/session',{method:'POST',headers:{'Content-Type':'text/plain'},body:m[1],redirect:'error',cache:'no-store',credentials:'same-origin',referrerPolicy:'no-referrer'});
-   if(r.status!==204)throw Error();
+   const endpoint=canary?canaryOrigin+'/canary/session':'/forge-ai/session';
+   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain'},body:m[1],redirect:'error',cache:'no-store',credentials:canary?'omit':'same-origin',referrerPolicy:'no-referrer'});
+   if(r.status!==(canary?200:204))throw Error();
+   if(canary){
+    const session=await r.text();
+    if(!/^[a-f0-9]{64}$/.test(session))throw Error();
+    canarySession=session;
+   }
    setStatus('Dosya seçerek başla.');
   }catch{setStatus('Test bağlantısının süresi doldu veya kullanıldı.','error')}
   finally{m=null;fileInput.disabled=run.disabled=false}

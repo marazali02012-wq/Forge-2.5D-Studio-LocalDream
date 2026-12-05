@@ -15,6 +15,8 @@ STUDIO = "/qa/studio"
 MAIN_SESSION = "/forge-ai/session"
 MAIN_GENERATE = "/forge-ai/generate"
 MAIN_ORIGIN = "https://forge-r70-editor-preview.onrender.com"
+CANARY_SESSION = "/canary/session"
+CANARY_GENERATE = "/canary/generate"
 COOKIE = "__Host-forge_test"
 HEX = re.compile(r"[a-f0-9]{64}")
 ACCESS_JS = """
@@ -76,6 +78,23 @@ class Invite:
             return True
 
 
+class Invites:
+    def __init__(self, supplied, expires):
+        tokens = supplied.split(",")
+        if len(tokens) > 8 or len(set(tokens)) != len(tokens):
+            raise ValueError("Use up to eight distinct invitations.")
+        self.invites = tuple(Invite(token, expires) for token in tokens)
+
+    def redeem(self, value):
+        for invite in self.invites:
+            if session := invite.redeem(value):
+                return session
+        return None
+
+    def accepts(self, value, **kwargs):
+        return any(invite.accepts(value, **kwargs) for invite in self.invites)
+
+
 def cookie(handler):
     header = handler.one("Cookie") or ""
     if len(header)>4096:
@@ -93,6 +112,18 @@ def main_origin(handler):
     return (getattr(handler.server,"studio_main_enabled",False)
             and handler.one("Host")==HOST and handler.host_ok()
             and handler.one("Origin")==MAIN_ORIGIN and handler.one("Sec-Fetch-Site")=="same-origin")
+
+
+def canary_origin(handler):
+    return (getattr(handler.server, "studio_canary", None) is not None
+            and handler.one("Host") == HOST and handler.host_ok()
+            and handler.one("Origin") == MAIN_ORIGIN)
+
+
+def canary_session(handler):
+    header = handler.one("Authorization") or ""
+    match = re.fullmatch(r"ForgeSession ([a-f0-9]{64})", header)
+    return match[1] if match else None
 
 
 def get_page(handler):
@@ -114,10 +145,12 @@ def get_page(handler):
 
 def post_access(handler):
     main=handler.path==MAIN_SESSION
-    if not main and handler.path!=ACCESS:
+    canary=handler.path==CANARY_SESSION
+    if not main and not canary and handler.path!=ACCESS:
         return False
-    invite = getattr(handler.server,"studio_invite",None)
-    if not invite or not (main_origin(handler) if main else same_origin(handler)):
+    invite = getattr(handler.server,"studio_canary" if canary else "studio_invite",None)
+    allowed = canary_origin(handler) if canary else main_origin(handler) if main else same_origin(handler)
+    if not invite or not allowed:
         handler.info(403,error="Test bağlantısı kabul edilmedi.")
         return True
     if (handler.one("Content-Type")!="text/plain" or handler.one("Content-Length")!="64"
@@ -128,6 +161,8 @@ def post_access(handler):
     token=invite.redeem(value)
     if not token:
         handler.info(401,error="Test bağlantısı geçersiz veya kullanılmış.")
+    elif canary:
+        handler.reply(200, token.encode(), "text/plain")
     else:
         handler.reply(204,b"","text/plain",{"Set-Cookie":COOKIE+"="+token+
                       "; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Strict"})

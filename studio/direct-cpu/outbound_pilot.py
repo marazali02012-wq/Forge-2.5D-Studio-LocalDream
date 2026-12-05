@@ -32,6 +32,16 @@ QA_CSP = "default-src 'none'; connect-src 'self'; form-action 'self'; frame-ance
 
 
 class PollHandler(Handler):
+    def do_OPTIONS(self):
+        if self.path not in (studio.CANARY_SESSION, studio.CANARY_GENERATE):
+            return super().do_OPTIONS()
+        if not studio.canary_origin(self) or self.one('Access-Control-Request-Method') != 'POST':
+            return self.info(403, error='Köken veya rota kabul edilmedi.')
+        return self.reply(204, b'', 'text/plain', {
+            'Access-Control-Allow-Methods': 'POST',
+            'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+        })
+
     def do_GET(self):
         if studio.get_page(self) or qa_editor_page(self):
             return
@@ -73,13 +83,21 @@ class PollHandler(Handler):
             if len(auth) != 71 or not hmac.compare_digest(auth.encode(), b'Bearer '+self.server.worker_key):
                 return self.info(401, error='İşçi yetkisiz.')
             return self.worker()
-        if self.path != '/v1/generate':
+        canary = self.path == studio.CANARY_GENERATE
+        if not canary and self.path != '/v1/generate':
             return self.info(404, error='Yalnız statik GLB denemesi.')
-        if self.one('Origin') not in (self.server.origin, 'https://'+self.one('Host')):
-            return self.info(403, error='Editör kaynağı yetkisiz.')
-        normal = self.authorized()
-        invite = getattr(self.server,'studio_invite',None)
-        session = studio.cookie(self) if invite and studio.same_origin(self) else None
+        if canary:
+            if not studio.canary_origin(self):
+                return self.info(403, error='Editör kaynağı yetkisiz.')
+            normal = False
+            invite = self.server.studio_canary
+            session = studio.canary_session(self)
+        else:
+            if self.one('Origin') not in (self.server.origin, 'https://'+self.one('Host')):
+                return self.info(403, error='Editör kaynağı yetkisiz.')
+            normal = self.authorized()
+            invite = getattr(self.server,'studio_invite',None)
+            session = studio.cookie(self) if invite and studio.same_origin(self) else None
         if not normal and (not invite or not invite.accepts(session,job=True)):
             return self.info(401, error='Deneme oturumu geçersiz veya kullanılmış.')
         media = self.one('Content-Type')

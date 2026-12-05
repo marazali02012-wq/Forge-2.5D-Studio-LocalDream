@@ -81,6 +81,36 @@ class PollTests(unittest.TestCase):
 
 
 class ScopedOwnerInviteTests(unittest.TestCase):
+    def test_canary_uses_a_single_scoped_session_over_exact_origin(self):
+        from editor_ui.invite import CANARY_GENERATE, CANARY_SESSION, HOST
+        from render_upstash_pilot import make_app
+        from test_editor_invite import req
+
+        tokens = ('6'*64, '7'*64)
+        env = {'FORGE_ACTIVATE_PILOT': '1', 'FORGE_PILOT_MODE': 'outbound',
+               'FORGE_WORKER_TOKEN': WORKER, 'FORGE_RELAY_CLIENT_TOKEN': BROWSER,
+               'FORGE_STUDIO_CANARY_INVITES': ','.join(tokens),
+               'FORGE_STUDIO_PILOT_EXPIRES': str(int(time.time())+100)}
+        app = make_app(('127.0.0.1', 0), HOST, env)
+        with running(app) as port:
+            preflight = {'Access-Control-Request-Method': 'POST'}
+            self.assertEqual(req(port, 'OPTIONS', CANARY_GENERATE, **preflight)[0], 403)
+            self.assertEqual(req(port, 'OPTIONS', CANARY_GENERATE, Origin=LIVE, **preflight)[0], 204)
+            plain = {'Content-Type': 'text/plain'}
+            self.assertEqual(req(port, 'POST', CANARY_SESSION, tokens[0], **plain)[0], 403)
+            code, headers, session = req(port, 'POST', CANARY_SESSION, tokens[0], Origin=LIVE, **plain)
+            self.assertEqual(code, 200)
+            self.assertEqual(headers['Access-Control-Allow-Origin'], LIVE)
+            self.assertNotIn('Set-Cookie', headers)
+            self.assertEqual(req(port, 'POST', CANARY_SESSION, tokens[0], Origin=LIVE, **plain)[0], 401)
+            self.assertEqual(req(port, 'POST', CANARY_SESSION, tokens[1], Origin=LIVE, **plain)[0], 200)
+            auth = {'Content-Type': 'image/png', 'Authorization': 'ForgeSession '+session.decode()}
+            self.assertEqual(req(port, 'POST', CANARY_GENERATE, b'image', **auth)[0], 403)
+            self.assertEqual(req(port, 'POST', CANARY_GENERATE, b'image', Origin=LIVE,
+                                 **(auth | {'Authorization': 'Bearer '+BROWSER}))[0], 401)
+            self.assertEqual(req(port, 'POST', CANARY_GENERATE, b'image', Origin=LIVE, **auth)[0], 503)
+            self.assertTrue(app.studio_canary.accepts(session.decode(), job=True))
+
     def test_private_cookie_claims_exactly_one_job_on_qa(self):
         from editor_ui.invite import HOST,ORIGIN,ACCESS
         from render_upstash_pilot import make_app
