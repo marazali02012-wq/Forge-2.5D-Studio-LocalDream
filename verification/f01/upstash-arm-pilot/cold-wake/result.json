@@ -1,0 +1,20 @@
+{
+  "seconds": 51.914,
+  "bytes": 372732,
+  "sha256": "00861b4e5a7e543a88675fa6d85b10e34016d7f3efcdb3819874f450b1e5fd9f",
+  "gateway": "loopback simulated wake, actual TripoSR CPU",
+  "upstream_calls": [
+    [
+      "GET",
+      "/v1/ready"
+    ],
+    [
+      "GET",
+      "/v1/ready"
+    ],
+    [
+      "POST",
+      "/v1/generate"
+    ]
+  ]
+}

@@ -312,3 +312,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 - [Statik tekli istek bekleme sınırı](../verification/f01/upstash-arm-pilot/STATIC_DEADLINE.md): ayrı aday 4 dk 30 sn sonra sonuç yoksa istemci isteğini durdurur, sahneyi ve yeniden denemeyi korur. Canlı değere uygulanmadı, başarı garantisi değil.
 
 - 2026-12-05 · F01 [Mobil üretim ekranı ve HTTPS pilotu](../verification/f01/upstash-arm-pilot/editor-layout/REPORT.md): görsel seç/önizle, süre ve açık hata, GLB indir, onaylı editöre aç. Yerel gerçek Chromium 27,229 sn; ayrı gerçek geçici HTTPS CPU API 36,625 sn; iki dosya byte eşit ve Khronos 0/0. Ana canlı sürüm değiştirilmedi. Otomatik ilk istek ve fiziksel Android açık, F01 tamamlanmadı.
+
+- 2026-12-05 · F01 [Otomatik uyanma adayı](../verification/f01/upstash-arm-pilot/cold-wake/REPORT.md): kimlik doğrulamalı hazır olma kontrolü ve tek POST, 21 yerel regresyon. Temsili kapı + gerçek CPU GLB 51,914 sn, Khronos 0/0. Upstash oturum açılmadığı için sağlayıcı init ve canlı ilk GLB açık. Ana site değişmedi.
