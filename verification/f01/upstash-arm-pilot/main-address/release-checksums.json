@@ -1,0 +1,45 @@
+{
+  "candidate_zip": {
+    "bytes": 2941374,
+    "members": [
+      "index.html",
+      "3d-test/index.html"
+    ],
+    "name": "Forge-Studio-Pilot.zip",
+    "sha256": "ee362c5fefe8ac84b2d8108eda362a1fc6d55ce55c50faadfca98532269e070c"
+  },
+  "pilot_route": "/3d-test/",
+  "pilot_sha256": "d3ddf1f965932ec6b00b8123421b95f33d0931cc10aac8f334aeed5378e82368",
+  "production_origin": "https://forge-r70-editor-preview.onrender.com",
+  "proposed_routes": [
+    {
+      "destination": "https://forge-upstash-relay-qa.onrender.com/forge-ai/session",
+      "source": "/forge-ai/session",
+      "type": "rewrite"
+    },
+    {
+      "destination": "https://forge-upstash-relay-qa.onrender.com/forge-ai/generate",
+      "source": "/forge-ai/generate",
+      "type": "rewrite"
+    }
+  ],
+  "rollback": {
+    "remove_exact_routes": [
+      "/forge-ai/session",
+      "/forge-ai/generate"
+    ],
+    "restore_commit": "dc9730cdeca630b61260a123e9568d3555780d23",
+    "root_untouched": true
+  },
+  "rollback_zip": {
+    "bytes": 1468821,
+    "members": [
+      "index.html"
+    ],
+    "name": "Forge-Studio-Rollback-R70.34.zip",
+    "sha256": "10de57318a71601fab8a968e8f1f8006b438c121edb941d9fb4a5ec3090023eb"
+  },
+  "root_sha256": "1408ee749aba12de378078d47395bcbfd2803f28015e7b39bb5c7dbc09b63516",
+  "safe_to_publish": false,
+  "source_commit": "dc9730cdeca630b61260a123e9568d3555780d23"
+}
