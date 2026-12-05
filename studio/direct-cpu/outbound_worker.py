@@ -1,6 +1,8 @@
 """Poll one authorized Forge pilot job through outbound TLS; no public worker port."""
 import argparse
-from http.client import HTTPSConnection, HTTPException
+from http.client import HTTPException
+from urllib.error import HTTPError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 import json
 import os
 from pathlib import Path
@@ -44,14 +46,21 @@ def run_job(runtime, image):
         return data
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def request(host, key, path, data=b'', media='application/octet-stream'):
-    c = HTTPSConnection(host,443,timeout=12)
+    req = Request(f'https://{host}{path}',data=data,method='POST',
+                  headers={'Authorization':'Bearer '+key,'Content-Type':media})
+    opener = build_opener(NoRedirect())
     try:
-        c.request('POST',path,body=data,headers={'Authorization':'Bearer '+key,'Content-Type':media})
-        r = c.getresponse()
-        return r.status, r.getheader('X-Forge-Job') or '', r.getheader('Content-Type'), r.read(LIMIT_IN+1)
-    finally:
-        c.close()
+        r = opener.open(req,timeout=12)
+    except HTTPError as error:
+        r = error
+    with r:
+        return r.status, r.headers.get('X-Forge-Job') or '', r.headers.get('Content-Type'), r.read(LIMIT_IN+1)
 
 
 def main():

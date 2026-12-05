@@ -1,0 +1,20 @@
+{
+  "route": "isolated_https_qa",
+  "started_utc": "2026-12-05T01:52:44.778+00:00",
+  "attempts": 1,
+  "fixture_sha256": "c3be5bb4a9bd3eb8a0fbe0bb81a996206352a4fb4cc8a4923f545cb23ee6531c",
+  "success": true,
+  "http_status": 200,
+  "bytes": 372732,
+  "sha256": "00861b4e5a7e543a88675fa6d85b10e34016d7f3efcdb3819874f450b1e5fd9f",
+  "structural_check": true,
+  "finished_utc": "2026-12-05T01:53:21.915+00:00",
+  "seconds": 37.137,
+  "within_five_minutes": true,
+  "mode": "temporary_outbound_dot_cpu",
+  "khronos": {
+    "errors": 0,
+    "warnings": 0,
+    "triangles": 14284
+  }
+}
