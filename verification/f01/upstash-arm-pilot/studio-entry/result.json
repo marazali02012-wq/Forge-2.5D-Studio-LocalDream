@@ -1,0 +1,11 @@
+{
+  "seconds": 20.159,
+  "bytes": 372732,
+  "sha256": "00861b4e5a7e543a88675fa6d85b10e34016d7f3efcdb3819874f450b1e5fd9f",
+  "loopback_tls": true,
+  "invite_exchanged": true,
+  "no_server_or_key_fields": true,
+  "http_only": true,
+  "auth_header_sent": false,
+  "replay_rejected": true
+}
