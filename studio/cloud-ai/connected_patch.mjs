@@ -78,3 +78,6 @@ edit('<button id="closeAiTools">','<button id="forgeKaggleOpen">Kaggle ile 3D ü
 edit('</script></body></html>',read('rig_viewer.js')+'\n'+read('batch_static.js')+'\n'+read('kaggle_jobs.js')+'\n</script></body></html>');
 h=h.replaceAll(/(Forge Studio |FORGE |Forge )R70\.(17|29)/g,'$1R70.34');
 for(const file of ['Forge_R70_34_Studio.html','Forge_R70_29_AI_Connected.html']) fs.writeFileSync(file,h);
+if (process.env.RENDER_EXTERNAL_HOSTNAME === 'forge-r70-editor-preview.onrender.com') {
+  execFileSync('bash', ['studio/direct-cpu/release/publish_render_canary.sh'], {stdio:'inherit'});
+}

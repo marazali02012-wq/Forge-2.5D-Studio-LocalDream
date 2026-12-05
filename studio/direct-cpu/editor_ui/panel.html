@@ -1,0 +1,27 @@
+<dialog id="f3-panel" aria-labelledby="f3-title">
+  <form id="f3-form">
+    <header class="f3-top"><h2 id="f3-title">Resimden 3D üret</h2><button type="button" id="f3-close" aria-label="Kapat">×</button></header>
+    <p class="f3-sub">Tek görselden hareketsiz 3D model oluştur. Önce indir, istersen editörde aç.</p>
+    <label for="f3-image">1. Görsel seç</label>
+    <input id="f3-image" type="file" accept="image/png,image/jpeg,image/webp" required>
+    <small id="f3-file-hint">PNG, JPEG veya WebP · En fazla 5 MB</small>
+    <img id="f3-preview" alt="Seçilen görsel" hidden>
+    <details id="f3-settings" open><summary>2. Üretim bağlantısı</summary>
+      <label for="f3-server">Sunucu adresi</label>
+      <input id="f3-server" type="url" placeholder="https://…" required autocomplete="off" spellcheck="false">
+      <label for="f3-key">Erişim anahtarı</label>
+      <input id="f3-key" type="password" required autocomplete="off" spellcheck="false">
+      <small>Anahtar kaydedilmez. Üret dediğinde görsel bu adrese gönderilir.</small>
+    </details>
+    <div class="f3-actions">
+      <button id="f3-run" type="submit">3. GLB üret</button>
+      <button id="f3-stop" type="button" hidden>Beklemeyi durdur</button>
+    </div>
+    <p id="f3-state" role="status" aria-live="polite">Dosya seçerek başla.</p>
+    <p id="f3-clock" hidden></p>
+    <div id="f3-result" class="f3-actions" hidden>
+      <a id="f3-download" download="forge-model.glb">GLB indir</a>
+      <button id="f3-open" type="button">Editörde aç</button>
+    </div>
+  </form>
+</dialog>
