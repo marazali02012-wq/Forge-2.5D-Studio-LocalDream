@@ -1,6 +1,13 @@
 {
  const el=id=>document.getElementById('f3-'+id), dialog=el('panel'), form=el('form');
  const fileInput=el('image'), key=el('key'), server=el('server'), preview=el('preview');
+ const studioMode=dialog.dataset.f3Session==='1'&&location.pathname==='/qa/studio';
+ if(studioMode){
+  el('settings').hidden=true;
+  key.required=server.required=false;
+  el('run').textContent='GLB üret';
+  document.querySelector('.f3-sub').textContent='Özel test: Bir görsel yükle ve GLB indir. Sunucu veya anahtar girmen gerekmiyor.';
+ }
  if(location.origin==='https://forge-upstash-relay-qa.onrender.com'&&location.pathname==='/qa/editor'){
   server.value=location.origin;
   el('title').textContent='Resimden 3D üret · Test';
@@ -40,7 +47,7 @@
   const file=fileInput.files[0];if(!file){setStatus('Dosya seçerek başla.');return}
   if(rejectFile(file)){fileInput.value='';setStatus('PNG, JPEG veya WebP seç. Dosya en fazla 5 MB olabilir.','error');return}
   previewUrl=URL.createObjectURL(file);preview.src=previewUrl;preview.hidden=false;
-  setStatus('Görsel seçildi. Bağlantıyı kontrol et ve GLB üret.');
+  setStatus(studioMode?'Görsel seçildi. GLB üret düğmesine bas.':'Görsel seçildi. Bağlantıyı kontrol et ve GLB üret.');
  };
  el('open').onclick=()=>{
   if(!model)return;
@@ -52,12 +59,12 @@
   const file=fileInput.files[0];if(!file||rejectFile(file)){setStatus('Önce geçerli bir görsel seç.','error');return}
   let url;
   try {
-   url=new URL(server.value.trim());
+   url=new URL(studioMode?location.origin:server.value.trim());
    if(url.username||url.password||url.search||url.hash||url.pathname!=='/'||
       !(url.protocol==='https:'||url.protocol==='http:'&&['127.0.0.1','localhost'].includes(url.hostname)))throw Error();
   }catch{setStatus('Sunucunun kök HTTPS adresini gir.','error');return}
   let token=key.value.trim();
-  if(!token||token.length>128||!/^[\x21-\x7e]+$/.test(token)){setStatus('Geçerli bir erişim anahtarı gir.','error');return}
+  if(!studioMode&&(!token||token.length>128||!/^[\x21-\x7e]+$/.test(token))){setStatus('Geçerli bir erişim anahtarı gir.','error');return}
   clearResult();key.value='';
   const pending={controller:new AbortController(),reason:''};
   request=pending;forgeAiBusy=true;
@@ -69,9 +76,9 @@
   const interval=setInterval(tick,1000),timer=setTimeout(()=>abort('timeout'),270000);
   setStatus('İstek gönderiliyor. Sunucu sonucu bekleniyor.');
   try{
-   const response=await fetch(url.origin+'/v1/generate',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file,signal:pending.controller.signal,credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+   const response=await fetch(url.origin+'/v1/generate',{method:'POST',headers:studioMode?{'Content-Type':file.type}:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file,signal:pending.controller.signal,credentials:studioMode?'same-origin':'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
    if(!response.ok){
-    const errors={400:'Sunucu görseli kabul etmedi.',401:'Erişim anahtarı kabul edilmedi.',403:'Bu Forge bağlantısına izin verilmedi.',413:'Görsel sunucu sınırını aşıyor.',415:'Sunucu bu dosya biçimini kabul etmiyor.',429:'Motor meşgul. İstek sıraya alınmadı.',502:'Üretim motoru geçerli GLB döndürmedi.',503:'Motor çevrimdışı. İstek sıraya alınmadı.',504:'Motor süre sınırında sonuç veremedi.'};
+    const errors={400:'Sunucu görseli kabul etmedi.',401:studioMode?'Test oturumu sona erdi veya kullanıldı.':'Erişim anahtarı kabul edilmedi.',403:'Bu Forge bağlantısına izin verilmedi.',413:'Görsel sunucu sınırını aşıyor.',415:'Sunucu bu dosya biçimini kabul etmiyor.',429:'Motor meşgul. İstek sıraya alınmadı.',502:'Üretim motoru geçerli GLB döndürmedi.',503:'Motor çevrimdışı. İstek sıraya alınmadı.',504:'Motor süre sınırında sonuç veremedi.'};
     throw Error(errors[response.status]||'Sunucu sonuç vermedi (HTTP '+response.status+').');
    }
    if(response.headers.get('Content-Type')?.split(';')[0]!=='model/gltf-binary')throw Error('Sunucu GLB göndermedi.');
@@ -104,4 +111,5 @@
    run.disabled=fileInput.disabled=server.disabled=key.disabled=$('forgeRigGenerate').disabled=false;
   }
  };
+ if(studioMode)queueMicrotask(()=>$('forgeAiGenerate').click());
 }

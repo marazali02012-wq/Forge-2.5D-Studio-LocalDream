@@ -17,8 +17,8 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def page(handler):
-    if handler.path != "/qa/editor" or handler.one("Host") != HOST or not handler.host_ok():
+def page(handler, *, studio=False):
+    if handler.path != ("/qa/studio" if studio else "/qa/editor") or handler.one("Host") != HOST or not handler.host_ok():
         return False
     global _cache
     if _cache is None:
@@ -38,7 +38,10 @@ def page(handler):
             return True
         finally:
             _lock.release()
-    handler.reply(200, _cache, "text/html; charset=utf-8", {
+    content = _cache
+    if studio:
+        content = content.replace(b'<dialog id="f3-panel"', b'<dialog id="f3-panel" data-f3-session="1"', 1)
+    handler.reply(200, content, "text/html; charset=utf-8", {
         "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
         "X-Robots-Tag": "noindex, nofollow",
     })

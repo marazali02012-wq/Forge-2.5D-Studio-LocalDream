@@ -12,6 +12,7 @@ import time
 from urllib.parse import urlsplit
 
 from serve_static import Handler, Server, LIVE, LIMIT_IN, LIMIT_OUT, MIME, COMPUTE_SECONDS
+from editor_ui import invite as studio
 
 ROUTE = "/v1/generate"
 HOST = r"[a-z0-9][a-z0-9-]{0,61}\.preview\.box\.upstash\.com"
@@ -43,6 +44,8 @@ class WorkerHandler(Handler):
 class RelayHandler(Handler):
     def do_GET(self):
         if self.server.cold:
+            if studio.get_page(self):
+                return
             from editor_ui.preview import page
             if page(self):
                 return
@@ -80,15 +83,20 @@ class RelayHandler(Handler):
 
     def do_POST(self):
         s = self.server
+        if s.cold and studio.post_access(self):
+            return
         allowed_origin = self.one("Origin") == s.origin
-        if s.cold and self.one("Host") == "forge-upstash-relay-qa.onrender.com":
-            allowed_origin |= self.one("Origin") == "https://forge-upstash-relay-qa.onrender.com"
+        if s.cold:
+            allowed_origin |= studio.same_origin(self)
         if not self.host_ok() or not allowed_origin:
             return self.info(403, error="Bu editör adresi yetkili değil.")
         if self.path != ROUTE:
             return self.info(404, error="Bu deneme yalnız statik GLB destekler.")
-        if not self.authorized():
-            return self.info(401, error="Deneme anahtarı geçersiz.")
+        normal = self.authorized()
+        invite = getattr(s, "studio_invite", None)
+        session = studio.cookie(self) if invite and studio.same_origin(self) else None
+        if not normal and (not invite or not invite.accepts(session, job=True)):
+            return self.info(401, error="Test oturumu geçersiz veya kullanılmış.")
         media = self.one("Content-Type")
         if media not in MIME:
             return self.info(415, error="PNG, JPEG veya WebP seç.")
@@ -106,6 +114,8 @@ class RelayHandler(Handler):
                 return self.info(400, error="Fotoğraf yüklemesi eksik.")
             if s.cold and not self.wake_worker():
                 return self.info(503, error="Üretim motoru zamanında açılamadı; görsel motora gönderilmedi.")
+            if not normal and not invite.accepts(session, job=True, claim=True):
+                return self.info(401, error="Test oturumu geçersiz veya kullanılmış.")
             conn = s.open_upstream()
             try:
                 conn.request("POST", ROUTE, body=body, headers={
