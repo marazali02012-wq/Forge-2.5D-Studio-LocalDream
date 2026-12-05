@@ -57,6 +57,7 @@ def make_app(address, host, env):
                               env.get("FORGE_UPSTASH_HOST", ""),
                               cold=env.get("FORGE_PILOT_MODE") == "cold", setup=setup)
             app.studio_invite = consent
+            app.studio_main_enabled = bool(consent and env.get("FORGE_STUDIO_MAIN_REWRITE")=="1")
             return app
         except (ValueError,OSError,TimeoutExpired):
             # No public detail, token, or upstream attempt when misconfigured.

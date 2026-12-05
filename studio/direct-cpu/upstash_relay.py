@@ -103,16 +103,17 @@ class RelayHandler(Handler):
         s = self.server
         if s.cold and (box_setup.route(self,"POST") or studio.post_access(self)):
             return
-        allowed_origin = self.one("Origin") == s.origin
-        if s.cold:
+        main = self.path == studio.MAIN_GENERATE
+        allowed_origin = studio.main_origin(self) if main else self.one("Origin") == s.origin
+        if s.cold and not main:
             allowed_origin |= studio.same_origin(self)
         if not self.host_ok() or not allowed_origin:
             return self.info(403, error="Bu editör adresi yetkili değil.")
-        if self.path != ROUTE:
+        if self.path not in (ROUTE,studio.MAIN_GENERATE):
             return self.info(404, error="Bu deneme yalnız statik GLB destekler.")
-        normal = self.authorized()
+        normal = False if main else self.authorized()
         invite = getattr(s, "studio_invite", None)
-        session = studio.cookie(self) if invite and studio.same_origin(self) else None
+        session = studio.cookie(self) if invite and (main or studio.same_origin(self)) else None
         if not normal and (not invite or not invite.accepts(session, job=True)):
             return self.info(401, error="Test oturumu geçersiz veya kullanılmış.")
         upstream_auth = s.box_setup.authorization() if s.box_setup else s.basic

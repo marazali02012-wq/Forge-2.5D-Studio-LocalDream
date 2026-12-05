@@ -12,6 +12,9 @@ from .preview import HOST
 ORIGIN = "https://" + HOST
 ACCESS = "/qa/access"
 STUDIO = "/qa/studio"
+MAIN_SESSION = "/forge-ai/session"
+MAIN_GENERATE = "/forge-ai/generate"
+MAIN_ORIGIN = "https://forge-r70-editor-preview.onrender.com"
 COOKIE = "__Host-forge_test"
 HEX = re.compile(r"[a-f0-9]{64}")
 ACCESS_JS = """
@@ -86,6 +89,12 @@ def same_origin(handler):
     return handler.one("Host")==HOST and handler.host_ok() and handler.one("Origin")==ORIGIN
 
 
+def main_origin(handler):
+    return (getattr(handler.server,"studio_main_enabled",False)
+            and handler.one("Host")==HOST and handler.host_ok()
+            and handler.one("Origin")==MAIN_ORIGIN and handler.one("Sec-Fetch-Site")=="same-origin")
+
+
 def get_page(handler):
     invite = getattr(handler.server,"studio_invite",None)
     if not invite or handler.one("Host")!=HOST or not handler.host_ok():
@@ -104,10 +113,11 @@ def get_page(handler):
 
 
 def post_access(handler):
-    if handler.path!=ACCESS:
+    main=handler.path==MAIN_SESSION
+    if not main and handler.path!=ACCESS:
         return False
     invite = getattr(handler.server,"studio_invite",None)
-    if not invite or not same_origin(handler):
+    if not invite or not (main_origin(handler) if main else same_origin(handler)):
         handler.info(403,error="Test bağlantısı kabul edilmedi.")
         return True
     if (handler.one("Content-Type")!="text/plain" or handler.one("Content-Length")!="64"

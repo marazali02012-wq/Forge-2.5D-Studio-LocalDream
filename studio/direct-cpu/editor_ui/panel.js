@@ -1,7 +1,8 @@
 {
  const el=id=>document.getElementById('f3-'+id), dialog=el('panel'), form=el('form');
  const fileInput=el('image'), key=el('key'), server=el('server'), preview=el('preview');
- const studioMode=dialog.dataset.f3Session==='1'&&location.pathname==='/qa/studio';
+ const mainPilot=dialog.dataset.f3MainPilot==='1'&&location.pathname==='/3d-test/';
+ const studioMode=mainPilot||(dialog.dataset.f3Session==='1'&&location.pathname==='/qa/studio');
  if(studioMode){
   el('settings').hidden=true;
   key.required=server.required=false;
@@ -76,7 +77,7 @@
   const interval=setInterval(tick,1000),timer=setTimeout(()=>abort('timeout'),270000);
   setStatus('İstek gönderiliyor. Sunucu sonucu bekleniyor.');
   try{
-   const response=await fetch(url.origin+'/v1/generate',{method:'POST',headers:studioMode?{'Content-Type':file.type}:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file,signal:pending.controller.signal,credentials:studioMode?'same-origin':'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+   const response=await fetch(url.origin+(mainPilot?'/forge-ai/generate':'/v1/generate'),{method:'POST',headers:studioMode?{'Content-Type':file.type}:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file,signal:pending.controller.signal,credentials:studioMode?'same-origin':'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
    if(!response.ok){
     const errors={400:'Sunucu görseli kabul etmedi.',401:studioMode?'Test oturumu sona erdi veya kullanıldı.':'Erişim anahtarı kabul edilmedi.',403:'Bu Forge bağlantısına izin verilmedi.',413:'Görsel sunucu sınırını aşıyor.',415:'Sunucu bu dosya biçimini kabul etmiyor.',429:'Motor meşgul. İstek sıraya alınmadı.',502:'Üretim motoru geçerli GLB döndürmedi.',503:'Motor çevrimdışı. İstek sıraya alınmadı.',504:'Motor süre sınırında sonuç veremedi.'};
     throw Error(errors[response.status]||'Sunucu sonuç vermedi (HTTP '+response.status+').');
@@ -111,5 +112,19 @@
    run.disabled=fileInput.disabled=server.disabled=key.disabled=$('forgeRigGenerate').disabled=false;
   }
  };
- if(studioMode)queueMicrotask(()=>$('forgeAiGenerate').click());
+ if(studioMode)queueMicrotask(async()=>{
+  $('forgeAiGenerate').click();
+  if(!mainPilot)return;
+  let m=/^#forge-pilot=([a-f0-9]{64})$/.exec(location.hash);
+  if(!m)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  setStatus('Özel Studio erişimi açılıyor.');
+  fileInput.disabled=run.disabled=true;
+  try{
+   const r=await fetch('/forge-ai/session',{method:'POST',headers:{'Content-Type':'text/plain'},body:m[1],redirect:'error',cache:'no-store',credentials:'same-origin',referrerPolicy:'no-referrer'});
+   if(r.status!==204)throw Error();
+   setStatus('Dosya seçerek başla.');
+  }catch{setStatus('Test bağlantısının süresi doldu veya kullanıldı.','error')}
+  finally{m=null;fileInput.disabled=run.disabled=false}
+ });
 }
