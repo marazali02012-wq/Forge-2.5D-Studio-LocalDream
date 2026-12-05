@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import struct
+import time
 from urllib.parse import urlsplit
 
 from serve_static import Handler, Server, LIVE, LIMIT_IN, LIMIT_OUT, MIME, COMPUTE_SECONDS
@@ -16,9 +17,24 @@ ROUTE = "/v1/generate"
 HOST = r"[a-z0-9][a-z0-9-]{0,61}\.preview\.box\.upstash\.com"
 KEY = r"[a-f0-9]{64}"
 WORKER_HEADER = "X-Forge-Worker-Token"
+READY_ROUTE = "/v1/ready"
+READY_HEADER = "X-Forge-Ready"
+READY_VALUE = "static-v1"
+WAKE_SECONDS = 42
+EXECUTE_SECONDS = 217
 
 
 class WorkerHandler(Handler):
+    def do_GET(self):
+        if self.path != READY_ROUTE:
+            return super().do_GET()
+        if not self.host_ok() or not self.authorized():
+            return self.info(404, error="Bulunamadı.")
+        rt = self.server.runtime
+        if not rt or not (rt / "runtime.json").is_file() or not (rt / "manager.py").is_file():
+            return self.info(503, error="Motor hazır değil.")
+        return self.reply(204, b"", "text/plain", {READY_HEADER: READY_VALUE})
+
     def authorized(self):
         key = self.one(WORKER_HEADER) or ""
         return len(key) == 64 and hmac.compare_digest(key.encode(), self.server.token)
@@ -26,13 +42,48 @@ class WorkerHandler(Handler):
 
 class RelayHandler(Handler):
     def do_GET(self):
+        if self.server.cold:
+            from editor_ui.preview import page
+            if page(self):
+                return
         if not self.host_ok() or self.path != "/health":
             return self.info(404, error="Bulunamadı.")
-        return self.info(200, service="forge-upstash-relay", route="static-v1")
+        return self.info(200, service="forge-upstash-relay", route="static-cold-v1" if self.server.cold else "static-v1")
+
+    def wake_worker(self):
+        s = self.server
+        deadline = time.monotonic() + s.wake_seconds
+        for attempt in range(3):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            conn = s.open_probe(remaining)
+            try:
+                # Only this authenticated, bodyless GET may be retried. Never resend a POST.
+                conn.request("GET", READY_ROUTE, headers={
+                    "Authorization": s.basic,
+                    WORKER_HEADER: s.worker_key,
+                })
+                r = conn.getresponse()
+                if r.status == 204:
+                    return r.getheader(READY_HEADER) == READY_VALUE and time.monotonic() < deadline
+                if r.status not in (502, 503, 504):
+                    return False
+            except (OSError, HTTPException):
+                if attempt == 2:
+                    return False
+            finally:
+                conn.close()
+            if attempt < 2:
+                time.sleep(min(s.wake_retry_delay, max(0, deadline - time.monotonic())))
+        return False
 
     def do_POST(self):
         s = self.server
-        if not self.host_ok() or self.one("Origin") != s.origin:
+        allowed_origin = self.one("Origin") == s.origin
+        if s.cold and self.one("Host") == "forge-upstash-relay-qa.onrender.com":
+            allowed_origin |= self.one("Origin") == "https://forge-upstash-relay-qa.onrender.com"
+        if not self.host_ok() or not allowed_origin:
             return self.info(403, error="Bu editör adresi yetkili değil.")
         if self.path != ROUTE:
             return self.info(404, error="Bu deneme yalnız statik GLB destekler.")
@@ -53,6 +104,8 @@ class RelayHandler(Handler):
             body = self.rfile.read(size)
             if len(body) != size:
                 return self.info(400, error="Fotoğraf yüklemesi eksik.")
+            if s.cold and not self.wake_worker():
+                return self.info(503, error="Üretim motoru zamanında açılamadı; görsel motora gönderilmedi.")
             conn = s.open_upstream()
             try:
                 conn.request("POST", ROUTE, body=body, headers={
@@ -89,7 +142,7 @@ class RelayHandler(Handler):
             s.compute.release()
 
 
-def make_relay(address, hosts, origin, browser_key, worker_key, basic_pair, upstream_host):
+def make_relay(address, hosts, origin, browser_key, worker_key, basic_pair, upstream_host, *, cold=False):
     site = urlsplit(origin)
     if (site.scheme != "https" or not site.hostname or site.username or site.password
             or site.path or site.query or site.fragment or not hosts):
@@ -105,7 +158,10 @@ def make_relay(address, hosts, origin, browser_key, worker_key, basic_pair, upst
     s.RequestHandlerClass = RelayHandler
     s.basic = "Basic " + base64.b64encode(basic_pair.encode()).decode()
     s.worker_key, s.upstream_host = worker_key, upstream_host
-    s.open_upstream = lambda: HTTPSConnection(upstream_host, 443, timeout=COMPUTE_SECONDS + 10)
+    s.cold = cold
+    s.wake_seconds, s.wake_retry_delay = WAKE_SECONDS, 3
+    s.open_probe = lambda seconds: HTTPSConnection(upstream_host, 443, timeout=seconds)
+    s.open_upstream = lambda: HTTPSConnection(upstream_host, 443, timeout=EXECUTE_SECONDS if cold else COMPUTE_SECONDS + 10)
     return s
 
 

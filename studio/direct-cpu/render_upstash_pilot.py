@@ -32,7 +32,8 @@ def make_app(address, host, env):
                                         env.get("FORGE_WORKER_TOKEN", ""))
             return make_relay(address, {host}, LIVE, env.get("FORGE_RELAY_CLIENT_TOKEN", ""),
                               env.get("FORGE_WORKER_TOKEN", ""), env.get("FORGE_UPSTASH_BASIC_PAIR", ""),
-                              env.get("FORGE_UPSTASH_HOST", ""))
+                              env.get("FORGE_UPSTASH_HOST", ""),
+                              cold=env.get("FORGE_PILOT_MODE") == "cold")
         except ValueError:
             # No public detail, token, or upstream attempt when misconfigured.
             pass

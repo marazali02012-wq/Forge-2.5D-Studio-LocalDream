@@ -38,6 +38,15 @@ def query(port, method='POST', path='/v1/generate', **more):
         c.close()
 
 class FakeUpstream(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.server.probes.append((self.path, self.headers.get("Authorization"),
+                                   self.headers.get("X-Forge-Worker-Token"), self.headers.get("Content-Length")))
+        status = self.server.ready_codes.pop(0) if self.server.ready_codes else 503
+        self.send_response(status)
+        if self.server.ready_mark:
+            self.send_header("X-Forge-Ready", "static-v1")
+        self.end_headers()
+
     def log_message(self, *_):
         pass
     def do_POST(self):
@@ -62,14 +71,18 @@ class RelayTests(unittest.TestCase):
         self.relay = importlib.import_module('upstash_relay')
 
     @contextmanager
-    def endpoints(self, code=200, digest=None):
+    def endpoints(self, code=200, digest=None, *, cold=False, ready=(), mark=True):
         u = ThreadingHTTPServer(('127.0.0.1', 0), FakeUpstream)
         u.received, u.code, u.digest = [], code, digest or sha256(BODY).hexdigest()
+        u.probes, u.ready_codes, u.ready_mark = [], list(ready), mark
+        self.probes = u.probes
         with running(u) as gateway:
             s = self.relay.make_relay(('127.0.0.1', 0), {'127.0.0.1'}, LIVE,
-                                      BROWSER, WORKER, 'pilot:unit', 'pilot-7860.preview.box.upstash.com')
+                                      BROWSER, WORKER, 'pilot:unit', 'pilot-7860.preview.box.upstash.com', cold=cold)
             # Socket fixture only: production always uses the pinned verified HTTPS host.
             s.open_upstream = lambda: HTTPConnection('127.0.0.1', gateway, timeout=2)
+            s.open_probe = lambda seconds: HTTPConnection('127.0.0.1', gateway, timeout=seconds)
+            s.wake_retry_delay = .01
             with running(s) as port:
                 yield port, u.received
 
@@ -128,3 +141,33 @@ class RelayTests(unittest.TestCase):
                             ('pilot-7860.preview.box.upstash.com', BROWSER)]:
             with self.assertRaises(ValueError):
                 self.relay.make_relay(('127.0.0.1', 0), {'127.0.0.1'}, LIVE, BROWSER, token, 'pilot:unit', addr)
+
+
+    def test_cold_retry_has_no_body_and_submits_once(self):
+        with self.endpoints(cold=True, ready=(503, 204)) as (port, received):
+            self.assertEqual(query(port)[0], 200)
+            self.assertEqual(self.probes, [("/v1/ready", BASIC, WORKER, None)] * 2)
+            self.assertEqual(len(received), 1)
+
+    def test_cold_does_not_wake_for_bad_key_or_browser_health(self):
+        with self.endpoints(cold=True, ready=(204,)) as (port, received):
+            self.assertEqual(query(port, "GET", "/health")[0], 200)
+            self.assertEqual(query(port, Authorization="Bearer invalid")[0], 401)
+            self.assertEqual((self.probes, received), ([], []))
+
+    def test_cold_denies_protected_gate_rejection_or_bad_marker(self):
+        for status, flag in ((401, True), (302, True), (204, False)):
+            with self.subTest(status=status, flag=flag):
+                with self.endpoints(cold=True, ready=(status,), mark=flag) as (port, received):
+                    self.assertEqual(query(port)[0], 503)
+                    self.assertEqual((len(self.probes), received), (1, []))
+
+    def test_cold_exhaustion_does_not_send_image(self):
+        with self.endpoints(cold=True, ready=(503, 503, 503, 204)) as (port, received):
+            self.assertEqual(query(port)[0], 503)
+            self.assertEqual((len(self.probes), received), (3, []))
+
+    def test_cold_post_503_is_not_replayed(self):
+        with self.endpoints(code=503, cold=True, ready=(204,)) as (port, received):
+            self.assertEqual(query(port)[0], 502)
+            self.assertEqual((len(self.probes), len(received)), (1, 1))
