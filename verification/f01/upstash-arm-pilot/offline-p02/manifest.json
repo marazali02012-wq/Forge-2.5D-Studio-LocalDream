@@ -1,0 +1,14 @@
+{
+  "name": "Forge-Studio-P02-Telefon-Deneme.zip",
+  "bytes": 1901247,
+  "sha256": "140a5dfb7e32c79c241070c565b0a29add1866a63eba3ded91891aaafaa2f13d",
+  "members": [
+    "index.html",
+    "Forge-P02-Gercek-Test.glb",
+    "OKU-BENI.txt"
+  ],
+  "version": "P02",
+  "live": false,
+  "glb_sha256": "3a52c98feec7d160474e3322fe4df3ddcc884b1ef8507770d5f1b5a7d095c3e5",
+  "html_sha256": "c3192e676e0d090192a59dbfe27d942aaad21b852c2e004ef7277de97e9668d7"
+}

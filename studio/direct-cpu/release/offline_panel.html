@@ -1,0 +1,16 @@
+<dialog id="f3-panel" aria-labelledby="f3-title">
+ <form>
+  <header class="f3-top"><h2 id="f3-title">Forge Studio P02</h2><button type="button" id="f3-close" aria-label="Kapat">×</button></header>
+  <p><strong>Çevrimdışı deneme · Canlı üretim bağlı değil</strong></p>
+  <p class="f3-sub">Bu ZIP, daha önce gerçek TripoSR ile üretilen örneği açar. Seçtiğin fotoğraftan yeni model üretmez.</p>
+  <div class="f3-actions">
+    <button type="button" id="f3-open-sample" style="background:#98e2c7;color:#092921;border-color:#98e2c7">Test modelini editörde aç</button>
+    <a id="f3-download-sample" download="Forge-P02-Gercek-Test.glb">Test GLB indir</a>
+  </div>
+  <label for="f3-image">Fotoğraf seç (yalnız önizleme)</label>
+  <input id="f3-image" type="file" accept="image/png,image/jpeg,image/webp">
+  <small>PNG, JPEG veya WebP · En fazla 5 MB · Dosya gönderilmez.</small>
+  <img id="f3-preview" alt="Seçilen fotoğraf" hidden>
+  <p id="f3-state" role="status">Örnek: 14.284 üçgen</p>
+ </form>
+</dialog>

@@ -326,3 +326,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 - 2026-12-05 · F01 [Ana adres için geri alınabilir yayım adayı](../verification/f01/upstash-arm-pilot/main-address/REPORT.md): kök HTML kesin aynı, iki sınırlı rewrite ve ayrı davet sayfası. Gerçek yerel TLS Chromium 33,870 sn GLB, 39 regresyon, Khronos 0/0. Render canlı kuralı uygulanmadı; soğuk ilk dış iş ve ana adres gerçek kabulü açık.
 
 - 2026-12-05 · F01 [Aday yayın ve birebir geri dönüş paketleri](../verification/f01/upstash-arm-pilot/main-address/RELEASE_BUNDLE.md): 42 test, CRC ve çift bağımsız paket SHA eşleşti. Ana site/Render ayarı değiştirilmedi; ilk gerçek otomatik istek testi bekleniyor.
+
+- 2026-12-05 · F01 [P02 çevrimdışı telefon deneme paketi](../verification/f01/upstash-arm-pilot/offline-p02/REPORT.md): sürüm ve tek açılış açık; Chromium ağsız 320/393, gerçek hazır GLB aç/indir, Khronos 0/0; özel Drive SHA doğrulandı. Kişinin fotoğrafından üretim veya canlı yayına bağlantı değildir.
