@@ -328,3 +328,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 - 2026-12-05 · F01 [Aday yayın ve birebir geri dönüş paketleri](../verification/f01/upstash-arm-pilot/main-address/RELEASE_BUNDLE.md): 42 test, CRC ve çift bağımsız paket SHA eşleşti. Ana site/Render ayarı değiştirilmedi; ilk gerçek otomatik istek testi bekleniyor.
 
 - 2026-12-05 · F01 [P02 çevrimdışı telefon deneme paketi](../verification/f01/upstash-arm-pilot/offline-p02/REPORT.md): sürüm ve tek açılış açık; Chromium ağsız 320/393, gerçek hazır GLB aç/indir, Khronos 0/0; özel Drive SHA doğrulandı. Kişinin fotoğrafından üretim veya canlı yayına bağlantı değildir.
+
+- 2026-12-05 · F01 [Boş üretim ekranından yeni fotoğraf kabulü](../verification/f01/upstash-arm-pilot/fresh-photo/REPORT.md): 320/393 px Chromium, iki ayrı gerçek TripoSR GLB 20.227 / 20.732 sn; 5 MiB üzeri JPEG cihaz tarafında küçüldü, SHA değiştirilmiş cevap indirilmedi, Khronos 0/0 ve 42 regresyon. Ana canlı yayın değiştirilmedi.

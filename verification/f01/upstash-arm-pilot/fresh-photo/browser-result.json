@@ -1,0 +1,47 @@
+[
+  {
+    "input_sha256": "c6eb2768703a0e3d6034daa7fd5e0b286450b1077a90f36da8110749bb1cb8a8",
+    "original_bytes": 5944816,
+    "glb_sha256": "b2620e1302ab3000329a34c04566ded6953e64cdffb9a64f4380218908565ad9",
+    "bytes": 563676,
+    "triangles": 21628,
+    "width": 393,
+    "seconds": 20.227,
+    "http": [
+      200
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "opened_in_editor": true,
+    "upload": {
+      "bytes": 920391,
+      "sha256": "00197bfe6db27cb65bae779bc877ae1e7385ad3cfab3b5f8ad0bbb4a920bf03a"
+    }
+  },
+  {
+    "input_sha256": "962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274",
+    "original_bytes": 93420,
+    "glb_sha256": "761a6f94fde183294807fe0ed2e1f304ae0c1ff99edaea7d25744682d3cb11cc",
+    "bytes": 280836,
+    "triangles": 10728,
+    "width": 320,
+    "seconds": 20.732,
+    "http": [
+      200
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "opened_in_editor": true,
+    "upload": {
+      "bytes": 93420,
+      "sha256": "962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274"
+    }
+  },
+  {
+    "intentionally_bad_digest": true,
+    "rejected": true,
+    "http": [
+      200
+    ]
+  }
+]

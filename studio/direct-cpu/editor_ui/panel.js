@@ -7,7 +7,14 @@
   el('settings').hidden=true;
   key.required=server.required=false;
   el('run').textContent='GLB üret';
-  document.querySelector('.f3-sub').textContent='Özel test: Bir görsel yükle ve GLB indir. Sunucu veya anahtar girmen gerekmiyor.';
+  el('title').textContent='Forge Studio F01 · Fotoğraftan 3D';
+  document.title=el('title').textContent;
+  document.querySelector('header > b').textContent='FORGE STUDIO F01';
+  // Only this fresh, isolated pilot entry starts with an empty scene.
+  // The published root and the original edit/import controls are unchanged.
+  parts=[];selected=-1;ui();refresh();
+  el('file-hint').textContent='JPEG en fazla 20 MB · PNG ve WebP en fazla 5 MB';
+  document.querySelector('.f3-sub').textContent='Özel üretim testi: Fotoğrafını yükle. Yeni GLB bu fotoğraftan üretilir.';
  }
  if(location.origin==='https://forge-upstash-relay-qa.onrender.com'&&location.pathname==='/qa/editor'){
   server.value=location.origin;
@@ -16,7 +23,26 @@
  }
  const run=el('run'), stop=el('stop'), clock=el('clock'), result=el('result'), download=el('download');
  const fileTypes=new Set(['image/png','image/jpeg','image/webp']);
- let previewUrl, resultUrl, model, request;
+ const uploadLimit=5*1024*1024, cameraLimit=20*1024*1024;
+ let previewUrl, resultUrl, model, request, selectedFile, selection=0;
+ const shrinkJpeg=async file=>{
+  const image=await createImageBitmap(file,{imageOrientation:'from-image'});
+  try{
+   if(!image.width||!image.height||image.width*image.height>24_000_000)throw Error();
+   const canvas=document.createElement('canvas');
+   const scale=Math.min(1,2048/Math.max(image.width,image.height));
+   canvas.width=Math.max(1,Math.round(image.width*scale));
+   canvas.height=Math.max(1,Math.round(image.height*scale));
+   const ctx=canvas.getContext('2d',{alpha:false});
+   if(!ctx)throw Error();
+   ctx.drawImage(image,0,0,canvas.width,canvas.height);
+   try{
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.86));
+    if(!blob||blob.type!=='image/jpeg'||!blob.size||blob.size>uploadLimit)throw Error();
+    return new File([blob],file.name,{type:'image/jpeg'});
+   }finally{canvas.width=canvas.height=1}
+  }finally{image.close()}
+ };
  const setStatus=(value,kind='')=>{el('state').textContent=value;el('state').dataset.kind=kind};
  const clearResult=()=>{
   if(resultUrl)URL.revokeObjectURL(resultUrl);
@@ -31,8 +57,9 @@
   return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
  };
  const abort=reason=>{if(request){request.reason=reason;request.controller.abort()}};
- const rejectFile=file=>!fileTypes.has(file.type)||!file.size||file.size>5*1024*1024;
+ const rejectFile=file=>!fileTypes.has(file.type)||!file.size||file.size>uploadLimit;
  const resetSelection=()=>{
+  selection++;selectedFile=undefined;run.disabled=false;
   fileInput.value='';key.value='';clearPreview();clearResult();clock.hidden=true;
  };
  $('forgeAiGenerate').onclick=()=>{
@@ -43,12 +70,27 @@
  dialog.addEventListener('close',()=>{abort('closed');resetSelection()});
  stop.onclick=()=>abort('manual');
  preview.onerror=()=>clearPreview();
- fileInput.onchange=()=>{
-  clearPreview();clearResult();clock.hidden=true;
+ fileInput.onchange=async()=>{
+  const id=++selection;
+  selectedFile=undefined;clearPreview();clearResult();clock.hidden=true;run.disabled=false;
   const file=fileInput.files[0];if(!file){setStatus('Dosya seçerek başla.');return}
-  if(rejectFile(file)){fileInput.value='';setStatus('PNG, JPEG veya WebP seç. Dosya en fazla 5 MB olabilir.','error');return}
-  previewUrl=URL.createObjectURL(file);preview.src=previewUrl;preview.hidden=false;
-  setStatus(studioMode?'Görsel seçildi. GLB üret düğmesine bas.':'Görsel seçildi. Bağlantıyı kontrol et ve GLB üret.');
+  const largeCamera=studioMode&&file.type==='image/jpeg'&&file.size>uploadLimit&&file.size<=cameraLimit;
+  if(rejectFile(file)&&!largeCamera){
+   fileInput.value='';setStatus(studioMode?'PNG/WebP en fazla 5 MB, JPEG fotoğraf en fazla 20 MB olabilir.':'PNG, JPEG veya WebP seç. Dosya en fazla 5 MB olabilir.','error');return;
+  }
+  let candidate=file;
+  if(largeCamera){
+   run.disabled=true;setStatus('Büyük fotoğraf cihazında hazırlanıyor…');
+   try{candidate=await shrinkJpeg(file)}
+   catch{
+    if(id===selection){fileInput.value='';run.disabled=false;setStatus('Fotoğraf hazırlanamadı. Daha küçük bir JPEG seç.','error')}
+    return;
+   }
+   if(id!==selection||!dialog.open)return;
+   run.disabled=false;
+  }
+  selectedFile=candidate;previewUrl=URL.createObjectURL(candidate);preview.src=previewUrl;preview.hidden=false;
+  setStatus(largeCamera?'Fotoğraf hazır. GLB üret düğmesine bas.':studioMode?'Görsel seçildi. GLB üret düğmesine bas.':'Görsel seçildi. Bağlantıyı kontrol et ve GLB üret.');
  };
  el('open').onclick=()=>{
   if(!model)return;
@@ -57,7 +99,7 @@
  form.onsubmit=async event=>{
   event.preventDefault();
   if(request||forgeAiBusy)return;
-  const file=fileInput.files[0];if(!file||rejectFile(file)){setStatus('Önce geçerli bir görsel seç.','error');return}
+  const file=selectedFile;if(!file||rejectFile(file)){setStatus('Önce geçerli bir görsel seç.','error');return}
   let url;
   try {
    url=new URL(studioMode?location.origin:server.value.trim());
@@ -93,6 +135,14 @@
     bytes.set(value,offset);offset+=value.length;
    }
    if(offset!==length)throw Error('GLB dosyası eksik.');
+   if(studioMode){
+    const expected=response.headers.get('X-Forge-GLB-SHA256');
+    if(!expected||!/^[a-f0-9]{64}$/.test(expected)||!globalThis.crypto?.subtle)
+     throw Error('GLB bütünlüğü doğrulanamadı.');
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    const actual=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+    if(actual!==expected)throw Error('İndirilen GLB sunucu çıktısıyla eşleşmedi.');
+   }
    if(pending.controller.signal.aborted||!dialog.open)return;
    model=orientRawTripo(parseForgeAiGLB(bytes.buffer));
    resultUrl=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}));
