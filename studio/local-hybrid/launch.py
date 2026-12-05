@@ -63,6 +63,16 @@ def gpu_option(path):
     return str(path), "cuda-ready" if classify(probe) == "cuda" else "cuda-not-visible"
 
 
+def supports_platform(system, machine, version, *, check_only, provision, gpu):
+    if system != "linux" or tuple(version[:2]) < (3, 11):
+        return False
+    if machine in ("x86_64", "AMD64"):
+        return True
+    # A preinstalled Linux Arm64 CPU runtime can be verified by the same checks.
+    # Do not advertise the Linux x86 installer or CUDA/local UI on this route.
+    return machine in ("aarch64", "arm64") and check_only and not provision and not gpu
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--runtime", type=Path, default=Path("forge-runtime"))
@@ -78,11 +88,12 @@ def main():
     p.add_argument("--low-memory", action="store_true")
     p.add_argument("--check-only", action="store_true")
     a = p.parse_args()
-    if sys.platform != "linux" or platform.machine() not in ("x86_64","AMD64") or sys.version_info < (3,11):
-        p.error("Bu başlatıcı için Linux x86_64 ve Python 3.11+ gerekli.")
+    provision = bool(a.assets or a.download_assets)
+    if not supports_platform(sys.platform, platform.machine(), sys.version_info, check_only=a.check_only,
+                             provision=provision, gpu=bool(a.gpu_python)):
+        p.error("Kurulum ve arayüz Linux x86_64 + Python 3.11+ ister. Önceden kurulu Arm64 CPU için yalnız --check-only.")
     if not 0 <= a.port <= 65535:
         p.error("Port 0–65535 arasında olmalı.")
-    provision = bool(a.assets or a.download_assets)
     if a.wheelhouse and (a.reuse_python or not a.assets):
         p.error("--wheelhouse yalnız yerel --assets ile ve --reuse-python olmadan kullanılabilir.")
     if a.reuse_python and not provision:

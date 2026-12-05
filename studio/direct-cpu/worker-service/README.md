@@ -27,7 +27,9 @@ memory and timing with real jobs. An ARM test is not implied by a Linux x86 test
    by it. Create `/var/lib/forge-worker` private and owned by the service user.
 2. Provision the pinned TripoSR runtime into `/var/lib/forge-worker/runtime`
    with [the independent CPU installer](../../local-hybrid/README.md).
-   Use a Python supported by the pinned CPU toolchain. Run the same
+   Use a Python supported by the pinned CPU toolchain. Linux Arm64 needs an
+   already provisioned CPU runtime; its systemd preflight supports check-only.
+   This does not add an Arm installer. Run the same
    `launch.py --check-only --runtime ...` as the service user. Data and model
    files stay on the server, not in the source repository.
 3. Install `worker.conf.example` as `/etc/forge-worker/worker.conf`, with the
