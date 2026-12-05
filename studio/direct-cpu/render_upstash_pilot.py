@@ -8,6 +8,8 @@ from outbound_pilot import make_poll_server
 from editor_ui.preview import page as qa_editor_page
 from editor_ui.invite import Invite, HOST
 from editor_ui.box_setup import BoxSetup
+from editor_ui.box_seal import Seal, RestoredBox
+from subprocess import TimeoutExpired
 
 
 class InactiveHandler(Handler):
@@ -39,17 +41,24 @@ def make_app(address, host, env):
                     raise ValueError("Studio invitation only supported on the cold QA host.")
                 consent = Invite(env["FORGE_STUDIO_INVITE"], env.get("FORGE_STUDIO_INVITE_EXPIRES", ""))
             setup = None
-            if env.get("FORGE_BOX_SETUP_TICKET"):
+            private=env.get("FORGE_BOX_SEAL_PRIVATE","")
+            sealed=env.get("FORGE_BOX_SEALED_TOKEN","")
+            if sealed:
+                if env.get("FORGE_BOX_SETUP_TICKET"):
+                    raise ValueError("Staged ingress must be disabled on restore.")
+                setup = RestoredBox(private,sealed,env.get("FORGE_BOX_SEALED_UNTIL",""))
+            elif env.get("FORGE_BOX_SETUP_TICKET"):
                 if env["FORGE_BOX_SETUP_TICKET"] in (env.get("FORGE_RELAY_CLIENT_TOKEN"), env.get("FORGE_STUDIO_INVITE"), env.get("FORGE_WORKER_TOKEN")):
                     raise ValueError("Setup authorization must be independent.")
-                setup = BoxSetup(env["FORGE_BOX_SETUP_TICKET"], env.get("FORGE_BOX_SETUP_EXPIRES", ""))
+                setup = BoxSetup(env["FORGE_BOX_SETUP_TICKET"], env.get("FORGE_BOX_SETUP_EXPIRES", ""),
+                                 sealer=Seal(private) if private else None)
             app = make_relay(address, {host}, LIVE, env.get("FORGE_RELAY_CLIENT_TOKEN", ""),
                               env.get("FORGE_WORKER_TOKEN", ""), env.get("FORGE_UPSTASH_BASIC_PAIR", ""),
                               env.get("FORGE_UPSTASH_HOST", ""),
                               cold=env.get("FORGE_PILOT_MODE") == "cold", setup=setup)
             app.studio_invite = consent
             return app
-        except ValueError:
+        except (ValueError,OSError,TimeoutExpired):
             # No public detail, token, or upstream attempt when misconfigured.
             pass
     app = Server(address, None, b"", "", {host}, 0)

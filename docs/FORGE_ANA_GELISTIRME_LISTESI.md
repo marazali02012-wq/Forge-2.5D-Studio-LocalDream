@@ -318,3 +318,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 - 2026-12-05 · F01 [Upstash ARM init ve gerçek GLB](../verification/f01/upstash-arm-pilot/cold-wake/BOX_INIT.md): ücretsiz kutuda başlangıç ayarı kaydedildi, yerel hazır 204, korumalı dış uç yetkisiz 401, elle başlatılan gerçek GLB 50,296 sn. Boşta uyanma ve ana siteden ilk kullanıcı isteği açık. Ana site değişmedi.
 
 - 2026-12-05 · F01 [Studio'da sunucu veya üretim anahtarı girmeden özel test](../verification/f01/upstash-arm-pilot/studio-entry/REPORT.md): tek davet ve tek üretim, 26 yerel regresyon; tam yayımdaki R70.34 kaynak tabanıyla localhost TLS Chromium'da gerçek GLB 20,159 sn, Khronos 0/0. Gerçek yayın / üretim kimlik sistemi / Upstash soğuk ilk istek açık.
+
+- 2026-12-05 · F01 [Korumalı gerçek Upstash HTTPS köprüsü](../verification/f01/upstash-arm-pilot/protected-bridge/REPORT.md): sağlayıcı Host dönüşümü güvenli doğrulandı, elle başlatılan ARM işçisine dış HTTPS'ten gerçek GLB 56,314 sn, Khronos 0/0. Şifreli yeniden başlatma adayı yerel regresyonda geçti; otomatik soğuk ilk iş ve ana site açık.

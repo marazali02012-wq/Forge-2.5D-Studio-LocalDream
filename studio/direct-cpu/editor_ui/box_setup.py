@@ -3,6 +3,7 @@ import base64
 from hashlib import sha256
 import hmac
 import re
+from subprocess import TimeoutExpired
 from threading import Lock
 import time
 
@@ -23,8 +24,16 @@ form.onsubmit=async e=>{
  if(!/^[A-Za-z0-9_.~-]{20,256}$/.test(value)){message.textContent='Yalnız test portu erişim anahtarını yapıştır.';return}
  try{
   const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'text/plain'},body:ticket+'\\n'+value,redirect:'error',credentials:'omit',cache:'no-store'});
-  if(r.status!==204)throw Error();
+  if(![200,204].includes(r.status))throw Error();
   form.hidden=true;message.textContent='Korumalı test bağlantısı kaydedildi.';
+  if(r.status===200){
+   const sealed=(await r.json()).sealed;
+   if(!/^[A-Za-z0-9+/=]{600,700}$/.test(sealed))throw Error();
+   const display=document.createElement('textarea');
+   display.readOnly=true;display.rows=6;display.cols=35;
+   display.setAttribute('aria-label','Şifreli kurulum kaydı');display.value=sealed;
+   message.after(display);
+  };
  }catch{message.textContent='Kurulum tamamlanamadı veya bağlantının süresi doldu.'}
 };
 """.strip()
@@ -37,7 +46,8 @@ H = QUIET | {"Content-Security-Policy": "default-src 'none'; connect-src 'self';
 
 
 class BoxSetup:
-    def __init__(self, ticket, deadline, *, now=time.time):
+    def __init__(self, ticket, deadline, *, now=time.time, sealer=None):
+        self.sealer=sealer
         if not TICKET.fullmatch(ticket.encode()):
             raise ValueError("Invalid setup authorization.")
         self.deadline=int(deadline)
@@ -71,7 +81,7 @@ class BoxSetup:
 
 def route(handler, method):
     setup=getattr(handler.server,"box_setup",None)
-    if handler.path!=PATH or not setup or not handler.host_ok():
+    if handler.path!=PATH or not isinstance(setup,BoxSetup) or not handler.host_ok():
         return False
     if method=="GET":
         handler.reply(200,PAGE,"text/html; charset=utf-8",H)
@@ -83,8 +93,17 @@ def route(handler, method):
     if (handler.one("Content-Type")!="text/plain" or not re.fullmatch(r"[0-9]{2,3}",n)
             or not 85<=int(n)<=321 or handler.headers.get_all("Transfer-Encoding")):
         handler.info(400,error="Kurulum isteği geçersiz.")
-    elif not setup.configure(handler.rfile.read(int(n))):
-        handler.info(401,error="Kurulum bağlantısı geçersiz veya kullanılmış.")
     else:
-        handler.reply(204,b"","text/plain")
+        data=handler.rfile.read(int(n))
+        if not setup.configure(data):
+            handler.info(401,error="Kurulum bağlantısı geçersiz veya kullanılmış.")
+        elif setup.sealer:
+            try:
+                sealed=setup.sealer.seal(data.split(b"\n",1)[1])
+            except (ValueError,OSError,TimeoutExpired):
+                handler.info(503,error="Geçici bağlantı alındı; şifreli kayıt üretilemedi.")
+            else:
+                handler.info(200,sealed=sealed)
+        else:
+            handler.reply(204,b"","text/plain")
     return True
