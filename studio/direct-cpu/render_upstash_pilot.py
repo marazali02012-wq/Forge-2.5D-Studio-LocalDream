@@ -7,6 +7,7 @@ from upstash_relay import make_relay
 from outbound_pilot import make_poll_server
 from editor_ui.preview import page as qa_editor_page
 from editor_ui.invite import Invite, HOST
+from editor_ui.box_setup import BoxSetup
 
 
 class InactiveHandler(Handler):
@@ -37,10 +38,15 @@ def make_app(address, host, env):
                         or env["FORGE_STUDIO_INVITE"] in (env.get("FORGE_RELAY_CLIENT_TOKEN"), env.get("FORGE_WORKER_TOKEN"))):
                     raise ValueError("Studio invitation only supported on the cold QA host.")
                 consent = Invite(env["FORGE_STUDIO_INVITE"], env.get("FORGE_STUDIO_INVITE_EXPIRES", ""))
+            setup = None
+            if env.get("FORGE_BOX_SETUP_TICKET"):
+                if env["FORGE_BOX_SETUP_TICKET"] in (env.get("FORGE_RELAY_CLIENT_TOKEN"), env.get("FORGE_STUDIO_INVITE"), env.get("FORGE_WORKER_TOKEN")):
+                    raise ValueError("Setup authorization must be independent.")
+                setup = BoxSetup(env["FORGE_BOX_SETUP_TICKET"], env.get("FORGE_BOX_SETUP_EXPIRES", ""))
             app = make_relay(address, {host}, LIVE, env.get("FORGE_RELAY_CLIENT_TOKEN", ""),
                               env.get("FORGE_WORKER_TOKEN", ""), env.get("FORGE_UPSTASH_BASIC_PAIR", ""),
                               env.get("FORGE_UPSTASH_HOST", ""),
-                              cold=env.get("FORGE_PILOT_MODE") == "cold")
+                              cold=env.get("FORGE_PILOT_MODE") == "cold", setup=setup)
             app.studio_invite = consent
             return app
         except ValueError:

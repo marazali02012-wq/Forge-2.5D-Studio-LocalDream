@@ -12,7 +12,7 @@ import time
 from urllib.parse import urlsplit
 
 from serve_static import Handler, Server, LIVE, LIMIT_IN, LIMIT_OUT, MIME, COMPUTE_SECONDS
-from editor_ui import invite as studio
+from editor_ui import invite as studio, box_setup
 
 ROUTE = "/v1/generate"
 HOST = r"[a-z0-9][a-z0-9-]{0,61}\.preview\.box\.upstash\.com"
@@ -44,6 +44,8 @@ class WorkerHandler(Handler):
 class RelayHandler(Handler):
     def do_GET(self):
         if self.server.cold:
+            if box_setup.route(self,"GET"):
+                return
             if studio.get_page(self):
                 return
             from editor_ui.preview import page
@@ -53,7 +55,7 @@ class RelayHandler(Handler):
             return self.info(404, error="Bulunamadı.")
         return self.info(200, service="forge-upstash-relay", route="static-cold-v1" if self.server.cold else "static-v1")
 
-    def wake_worker(self):
+    def wake_worker(self, upstream_auth):
         s = self.server
         deadline = time.monotonic() + s.wake_seconds
         for attempt in range(3):
@@ -64,7 +66,7 @@ class RelayHandler(Handler):
             try:
                 # Only this authenticated, bodyless GET may be retried. Never resend a POST.
                 conn.request("GET", READY_ROUTE, headers={
-                    "Authorization": s.basic,
+                    "Authorization": upstream_auth,
                     WORKER_HEADER: s.worker_key,
                 })
                 r = conn.getresponse()
@@ -83,7 +85,7 @@ class RelayHandler(Handler):
 
     def do_POST(self):
         s = self.server
-        if s.cold and studio.post_access(self):
+        if s.cold and (box_setup.route(self,"POST") or studio.post_access(self)):
             return
         allowed_origin = self.one("Origin") == s.origin
         if s.cold:
@@ -97,6 +99,9 @@ class RelayHandler(Handler):
         session = studio.cookie(self) if invite and studio.same_origin(self) else None
         if not normal and (not invite or not invite.accepts(session, job=True)):
             return self.info(401, error="Test oturumu geçersiz veya kullanılmış.")
+        upstream_auth = s.box_setup.authorization() if s.box_setup else s.basic
+        if not upstream_auth:
+            return self.info(503, error="Korumalı test motoru bağlı değil.")
         media = self.one("Content-Type")
         if media not in MIME:
             return self.info(415, error="PNG, JPEG veya WebP seç.")
@@ -112,14 +117,14 @@ class RelayHandler(Handler):
             body = self.rfile.read(size)
             if len(body) != size:
                 return self.info(400, error="Fotoğraf yüklemesi eksik.")
-            if s.cold and not self.wake_worker():
+            if s.cold and not self.wake_worker(upstream_auth):
                 return self.info(503, error="Üretim motoru zamanında açılamadı; görsel motora gönderilmedi.")
             if not normal and not invite.accepts(session, job=True, claim=True):
                 return self.info(401, error="Test oturumu geçersiz veya kullanılmış.")
             conn = s.open_upstream()
             try:
                 conn.request("POST", ROUTE, body=body, headers={
-                    "Authorization": s.basic,
+                    "Authorization": upstream_auth,
                     WORKER_HEADER: s.worker_key,
                     "Content-Type": media,
                     "Origin": "https://" + s.upstream_host,
@@ -152,7 +157,7 @@ class RelayHandler(Handler):
             s.compute.release()
 
 
-def make_relay(address, hosts, origin, browser_key, worker_key, basic_pair, upstream_host, *, cold=False):
+def make_relay(address, hosts, origin, browser_key, worker_key, basic_pair, upstream_host, *, cold=False, setup=None):
     site = urlsplit(origin)
     if (site.scheme != "https" or not site.hostname or site.username or site.password
             or site.path or site.query or site.fragment or not hosts):
@@ -162,11 +167,14 @@ def make_relay(address, hosts, origin, browser_key, worker_key, basic_pair, upst
     if not all(re.fullmatch(KEY, key) for key in (browser_key, worker_key)) or browser_key == worker_key:
         raise ValueError("Use two independent 32-byte hex tokens.")
     user, sep, password = basic_pair.partition(":")
-    if not sep or not user or not password or not basic_pair.isascii() or len(basic_pair) > 256:
+    if setup and (not cold or upstream_host != box_setup.BOX or hosts != {studio.HOST} or basic_pair):
+        raise ValueError("Temporary setup is limited to the dedicated QA path.")
+    if not setup and (not sep or not user or not password or not basic_pair.isascii() or len(basic_pair) > 256):
         raise ValueError("Configure a valid Upstash Basic auth pair on the relay only.")
     s = Server(address, None, browser_key.encode(), origin, hosts, 0)
     s.RequestHandlerClass = RelayHandler
-    s.basic = "Basic " + base64.b64encode(basic_pair.encode()).decode()
+    s.basic = None if setup else "Basic " + base64.b64encode(basic_pair.encode()).decode()
+    s.box_setup = setup
     s.worker_key, s.upstream_host = worker_key, upstream_host
     s.cold = cold
     s.wake_seconds, s.wake_retry_delay = WAKE_SECONDS, 3
