@@ -7,6 +7,7 @@ import hmac
 import re
 import secrets
 import struct
+import time
 from threading import Event
 
 from serve_static import Handler, Server, LIVE, MIME, LIMIT_IN, LIMIT_OUT
@@ -31,11 +32,17 @@ QA_CSP = "default-src 'none'; connect-src 'self'; form-action 'self'; frame-ance
 class PollHandler(Handler):
     def do_GET(self):
         if self.host_ok() and self.path == '/health':
-            return self.info(200, service='forge-upstash-relay', active=True, route='outbound-pilot')
+            with self.server.job_lock:
+                ready, busy = self.worker_ready(), self.server.job is not None
+            return self.info(200, service='forge-upstash-relay', active=True, route='outbound-pilot', worker_ready=ready, busy=busy)
         if self.host_ok() and self.path == '/qa/synthetic':
             return self.reply(200, QA_HTML, 'text/html; charset=utf-8', {
                 'Content-Security-Policy':QA_CSP, 'Referrer-Policy':'no-referrer'})
         return self.info(404, error='Bulunamadı.')
+
+    def worker_ready(self):
+        seen = self.server.worker_seen
+        return seen is not None and time.monotonic()-seen < 12
 
     def body(self, limit):
         n = self.one('Content-Length') or ''
@@ -73,12 +80,20 @@ class PollHandler(Handler):
         if not s.compute.acquire(False):
             return self.info(429, error='Bir deneme sürüyor; iş kuyruğa alınmadı.')
         try:
+            with s.job_lock:
+                ready = self.worker_ready()
+            if not ready:
+                return self.info(503, error="Hızlı motor çevrimdışı; iş kuyruğa alınmadı.")
             image = self.body(LIMIT_IN)
             if image is None:
                 return
             j = Job(secrets.token_hex(16), media, image)
             with s.job_lock:
-                s.job = j
+                ready = self.worker_ready()
+                if ready:
+                    s.job = j
+            if not ready:
+                return self.info(503, error="Hızlı motor çevrimdışı; iş kuyruğa alınmadı.")
             if not j.finished.wait(s.deadline_seconds):
                 return self.info(504, error='Deneme süre sınırını aştı.')
             if j.result is None:
@@ -97,6 +112,7 @@ class PollHandler(Handler):
             if self.one('Content-Length') not in ('0', None) or self.headers.get_all('Transfer-Encoding'):
                 return self.info(400, error='İstek gövdesi boş olmalı.')
             with s.job_lock:
+                s.worker_seen = time.monotonic()
                 j = s.job
                 if j is not None and not j.claimed:
                     j.claimed = True
@@ -143,6 +159,6 @@ def make_poll_server(address, host, client_key, worker_key):
     app = Server(address, None, client_key.encode(), LIVE, {host}, 0)
     app.RequestHandlerClass = PollHandler
     app.worker_key = worker_key.encode()
-    app.job_lock, app.job = Lock(), None
+    app.job_lock, app.job, app.worker_seen = Lock(), None, None
     app.deadline_seconds = 220
     return app

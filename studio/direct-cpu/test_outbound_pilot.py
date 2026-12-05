@@ -42,6 +42,7 @@ class PollTests(unittest.TestCase):
         self.assertEqual(self.req('/v1/generate',WORKER,b'image',Origin=LIVE)[0],401)
         self.assertEqual(self.req('/v1/generate',BROWSER,method='OPTIONS',Origin=LIVE,
                                   **{'Access-Control-Request-Method':'POST'})[0],204)
+        self.assertEqual(self.req('/v1/worker/claim',WORKER)[0],204)
         with ThreadPoolExecutor() as e:
             request=e.submit(self.send)
             status,headers,payload=self.claim()
@@ -65,7 +66,15 @@ class PollTests(unittest.TestCase):
         self.assertEqual(self.req('/v1/generate','0'*64,b'image',Origin='http://test.local')[0],403)
         self.assertEqual(self.req('/v1/generate','0'*64,b'image',Origin='https://test.local')[0],401)
 
-    def test_no_worker_times_out_and_drops_image(self):
+    def test_no_worker_refuses_without_queue(self):
+        self.assertEqual(self.send()[0],503)
+        self.assertEqual(self.req('/v1/worker/claim',WORKER)[0],204)
+        self.s.worker_seen -= 90
+        self.assertEqual(self.send()[0],503)
+        self.assertEqual(self.req('/v1/worker/claim',WORKER)[0],204)
+
+    def test_worker_disappears_after_heartbeat_times_out_and_drops_image(self):
+        self.assertEqual(self.req('/v1/worker/claim',WORKER)[0],204)
         self.s.deadline_seconds=.08
         self.assertEqual(self.send()[0],504)
         self.assertEqual(self.req('/v1/worker/claim',WORKER)[0],204)

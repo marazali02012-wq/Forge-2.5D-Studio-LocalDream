@@ -7,3 +7,6 @@ Geçici Upstash Basic parolasının tarayıcılar arası güvenli aktarımı ça
 
 ## Dosya seçmeden tarayıcı denemesi
 Ayrı aktif HTTPS pilotunda `/qa/synthetic`: sayfada yerleşik sentetik pilot PNG (SHA c3be5bb4a9bd3eb8a0fbe0bb81a996206352a4fb4cc8a4923f545cb23ee6531c). Kullanıcının cihazındaki dosyalara erişmez. Tek tıklama yalnız ayrı geçici tarayıcı anahtarıyla üretim ister; anahtar saklanmaz. GLB SHA doğrulamadan indirme tetiklenmez. Gerçek tarayıcı indirmesinin tamamlanma süresi ayrıca ölçülür. Bu sayfa, canlı Forge’un dosya yüklemesi ya da canlıya dağıtım değildir.
+
+## Canlıya geçiş önkoşulu
+İşçi bağlantı kurmadıysa veya son yetkili yoklaması 12 saniyeden eskiyse, yeni statik isteğin gövdesini işe almadan 503 döner. Kuyruk oluşmaz; mevcut hizmet/çıktı değişmez. İşçi yokken önceki aday süre aşımına kadar bekliyordu. 13 yerel test geçti: başlangıçta yok, heartbeat bayat, işçi geldikten sonra kopma, tek iş/çift sonuç, kimlik ve TLS geçit regresyonları (TLS sağlayıcı ayrıca dış test). Bu özellik kalıcı işçi, paylaşılmamış kullanıcı anahtarları ve uzun süreli yük testi ihtiyacını kaldırmaz.
