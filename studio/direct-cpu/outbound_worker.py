@@ -1,4 +1,4 @@
-"""Poll one authorized Forge pilot job through outbound TLS; no public worker port."""
+"""Run Forge jobs through authorized outbound TLS; no public worker port."""
 import argparse
 from http.client import HTTPException
 from urllib.error import HTTPError
@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 
+from cold_https_acceptance import token_from, EvidenceError
 from serve_static import LIMIT_IN, LIMIT_OUT, MIME
 from upstash_relay import KEY
 
@@ -63,44 +64,77 @@ def request(host, key, path, data=b'', media='application/octet-stream'):
         return r.status, r.headers.get('X-Forge-Job') or '', r.headers.get('Content-Type'), r.read(LIMIT_IN+1)
 
 
+def run_worker(host, key, runtime, *, service=False, wait_seconds=330):
+    deadline = None if service else time.monotonic()+wait_seconds
+    connected = False
+    while deadline is None or time.monotonic()<deadline:
+        try:
+            code,job,media,image=request(host,key,'/v1/worker/claim')
+        except (OSError,HTTPException):
+            if connected:
+                print('OUTBOUND_RECONNECTING',flush=True)
+                connected=False
+            time.sleep(4)
+            continue
+        if code==204:
+            if not connected:
+                print('OUTBOUND_CONNECTED',flush=True)
+                connected=True
+            time.sleep(2)
+            continue
+        if code in (429,502,503,504):
+            if connected:
+                print('OUTBOUND_RECONNECTING',flush=True)
+                connected=False
+            time.sleep(4)
+            continue
+        if code!=200 or not re.fullmatch(r'[a-f0-9]{32}',job) or media not in MIME or not 0<len(image)<=LIMIT_IN:
+            print('NOT_ACCEPTED',code,flush=True)
+            return 78 if service else 2
+        print('WORK_ACCEPTED',flush=True)
+        try:
+            result=run_job(runtime,image)
+        except (OSError,ValueError):
+            result=None
+        action='result' if result is not None else 'fail'
+        try:
+            code,_,_,_=request(host,key,'/v1/worker/'+action+'/'+job,result or b'', 'model/gltf-binary')
+        except (OSError,HTTPException):
+            # The relay may have received an acknowledgement; never resend a user's file.
+            print('RESULT_UNCONFIRMED',flush=True)
+            if not service:
+                return 3
+            time.sleep(4)
+            continue
+        print('RESULT',code,'GLB' if result is not None else 'FAIL',flush=True)
+        if not service:
+            return 0 if code==204 and result is not None else 3
+        if code in (401,403):
+            return 78
+    print('NO_JOB',flush=True)
+    return 4
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--host',required=True)
     p.add_argument('--runtime',required=True,type=Path)
     p.add_argument('--wait-seconds',default=330,type=int,choices=range(30,601),metavar='30..600')
+    p.add_argument('--service',action='store_true',help='Keep processing under an external service supervisor.')
+    p.add_argument('--token-file',type=Path,help='Private worker credential supplied by the service manager.')
     a=p.parse_args()
     k=os.environ.pop('FORGE_WORKER_TOKEN','')
-    if not re.fullmatch(KEY,k) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,61}\.onrender\.com',a.host):
-        p.error('Exact Render HTTPS host and worker token are required.')
     rt=a.runtime.resolve()
-    end=time.monotonic()+a.wait_seconds
-    first_idle=True
-    while time.monotonic()<end:
+    if a.token_file:
         try:
-            code,job,media,image=request(a.host,k,'/v1/worker/claim')
-        except (OSError,HTTPException):
-            time.sleep(4)
-            continue
-        if code in (503,502,504,204):
-            if code==204 and first_idle:
-                print('OUTBOUND_CONNECTED',flush=True)
-                first_idle=False
-            time.sleep(2)
-            continue
-        if code!=200 or not re.fullmatch(r'[a-f0-9]{32}',job) or media not in MIME or not 0<len(image)<=LIMIT_IN:
-            print('NOT_ACCEPTED',code,flush=True)
-            return 2
-        print('WORK_ACCEPTED',flush=True)
-        try:
-            result=run_job(rt,image)
-        except (OSError,ValueError):
-            result=None
-        action='result' if result is not None else 'fail'
-        code,_,_,_=request(a.host,k,'/v1/worker/'+action+'/'+job,result or b'', 'model/gltf-binary')
-        print('RESULT',code,'GLB' if result is not None else 'FAIL',flush=True)
-        return 0 if code==204 and result is not None else 3
-    print('NO_JOB',flush=True)
-    return 4
+            k=token_from(a.token_file)
+        except (OSError,EvidenceError):
+            k=''
+    if not re.fullmatch(KEY,k) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,61}\.onrender\.com',a.host):
+        p.error('Exact Render HTTPS host and private worker credential are required.')
+    if a.service and not (a.token_file and (rt/'manager.py').is_file() and (rt/'runtime.json').is_file()):
+        p.error('Continuous service requires a private worker credential file and a verified runtime.')
+    return run_worker(a.host,k,rt,service=a.service,wait_seconds=a.wait_seconds)
 
 
 if __name__=='__main__':

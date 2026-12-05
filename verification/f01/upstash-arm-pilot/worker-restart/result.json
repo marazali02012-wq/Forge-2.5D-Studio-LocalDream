@@ -1,0 +1,24 @@
+{
+  "mode": "local_trusted_tls_with_fixture_supervisor",
+  "real_production": true,
+  "different_worker_pid": true,
+  "reconnect_seconds": 2.043,
+  "jobs": [
+    {
+      "seconds": 51.669,
+      "http_status": 200,
+      "bytes": 372732,
+      "input_sha256": "c3be5bb4a9bd3eb8a0fbe0bb81a996206352a4fb4cc8a4923f545cb23ee6531c",
+      "glb_sha256": "00861b4e5a7e543a88675fa6d85b10e34016d7f3efcdb3819874f450b1e5fd9f"
+    },
+    {
+      "seconds": 22.594,
+      "http_status": 200,
+      "bytes": 280836,
+      "input_sha256": "962d39dc6f1673e1c1d5a747e01325682ecf3df45f31fc3e5191f18bc5aa1274",
+      "glb_sha256": "761a6f94fde183294807fe0ed2e1f304ae0c1ff99edaea7d25744682d3cb11cc"
+    }
+  ],
+  "systemd_host_boot_tested": false,
+  "public_service_deployed": false
+}

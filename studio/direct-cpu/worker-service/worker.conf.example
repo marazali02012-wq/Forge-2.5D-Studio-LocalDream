@@ -1,0 +1,2 @@
+# This is a public hostname, never place the credential here.
+FORGE_RELAY_HOST=forge-upstash-relay-qa.onrender.com

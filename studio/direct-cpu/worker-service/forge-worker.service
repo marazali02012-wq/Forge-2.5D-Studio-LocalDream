@@ -1,0 +1,35 @@
+[Unit]
+Description=Forge Studio authenticated CPU worker
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=6
+
+[Service]
+Type=simple
+User=forge-worker
+Group=forge-worker
+StateDirectory=forge-worker
+StateDirectoryMode=0700
+EnvironmentFile=/etc/forge-worker/worker.conf
+LoadCredential=forge-token:/etc/forge-worker/token
+ExecStartPre=/usr/bin/python3 /opt/forge-worker/studio/local-hybrid/launch.py --check-only --runtime /var/lib/forge-worker/runtime
+ExecStart=/usr/bin/python3 -u /opt/forge-worker/studio/direct-cpu/outbound_worker.py --service --host ${FORGE_RELAY_HOST} --runtime /var/lib/forge-worker/runtime --token-file %d/forge-token
+Restart=always
+RestartSec=6
+RestartPreventExitStatus=2 78
+TimeoutStopSec=25
+KillMode=control-group
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+UMask=0077
+TasksMax=128
+MemoryMax=5G
+
+[Install]
+WantedBy=multi-user.target
