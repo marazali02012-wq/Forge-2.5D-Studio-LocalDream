@@ -4,6 +4,7 @@ import base64
 from hashlib import sha256
 from http.client import HTTPSConnection, HTTPException
 import hmac
+from ipaddress import IPv4Address, IPv4Network
 import os
 from pathlib import Path
 import re
@@ -23,9 +24,24 @@ READY_HEADER = "X-Forge-Ready"
 READY_VALUE = "static-v1"
 WAKE_SECONDS = 42
 EXECUTE_SECONDS = 217
+BOX_PRIVATE = tuple(map(IPv4Network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")))
 
 
 class WorkerHandler(Handler):
+    def host_ok(self):
+        if super().host_ok():
+            return True
+        public = getattr(self.server, "proxy_public", None)
+        if not public or self.one("X-Forwarded-Host") != public or not self.authorized():
+            return False
+        local, port = self.connection.getsockname()[:2]
+        try:
+            address = IPv4Address(local)
+        except ValueError:
+            return False
+        return (any(address in subnet for subnet in BOX_PRIVATE)
+                and self.one("Host") == f"{address}:{port}")
+
     def do_GET(self):
         if self.path != READY_ROUTE:
             return super().do_GET()
@@ -214,6 +230,7 @@ def main():
         s = Server(address, args.runtime, worker_key.encode(), "https://" + args.upstream_host,
                    {args.host}, 2)
         s.RequestHandlerClass = WorkerHandler
+        s.proxy_public = args.upstream_host if args.behind_https_proxy else None
     with s:
         s.serve_forever()
 

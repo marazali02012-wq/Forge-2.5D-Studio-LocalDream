@@ -171,3 +171,20 @@ class RelayTests(unittest.TestCase):
         with self.endpoints(code=503, cold=True, ready=(204,)) as (port, received):
             self.assertEqual(query(port)[0], 502)
             self.assertEqual((len(self.probes), len(received)), (1, 1))
+
+
+    def test_worker_accepts_only_authenticated_exact_private_listener_and_forwarded_host(self):
+        host="pilot-7862.preview.box.upstash.com"
+        w=object.__new__(self.relay.WorkerHandler)
+        w.server=type("Server",(),{"hosts":{host},"token":WORKER.encode(),"proxy_public":host})()
+        w.connection=type("Sock",(),{"getsockname":lambda self:("172.18.0.36",7862)})()
+        fields={"Host":"172.18.0.36:7862","X-Forwarded-Host":host,"X-Forge-Worker-Token":WORKER}
+        w.one=lambda name:fields.get(name)
+        self.assertTrue(w.host_ok())
+        for key,value in (("Host","172.18.0.37:7862"),("Host","172.18.0.36:7860"),
+                          ("X-Forwarded-Host","other"),("X-Forge-Worker-Token",BROWSER)):
+            old=fields[key];fields[key]=value
+            self.assertFalse(w.host_ok())
+            fields[key]=old
+        w.server.proxy_public=None
+        self.assertFalse(w.host_ok())
