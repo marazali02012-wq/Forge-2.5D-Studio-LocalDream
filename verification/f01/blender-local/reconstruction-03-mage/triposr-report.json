@@ -1,0 +1,33 @@
+{
+  "device": "cpu",
+  "real_generation": true,
+  "model": "stabilityai/TripoSR",
+  "resolution": 128,
+  "input_sha256": "7e63f4ac1ab130b6bb327ec64f6e782fc0cbb5e116ef1bb05ccdd9313e29076d",
+  "foreground_bbox": [
+    120,
+    24,
+    281,
+    391
+  ],
+  "foreground_size": [
+    161,
+    367
+  ],
+  "cpu_weights_loader": "stock",
+  "model_reused": false,
+  "load_seconds": 6.091152523999881,
+  "inference_seconds": 11.210731710000346,
+  "components": 1,
+  "vertex_color": true,
+  "normals_exported": true,
+  "vertices": 5954,
+  "faces": 11904,
+  "watertight": true,
+  "bytes": 310856,
+  "seconds": 17.35139410299962,
+  "peak_rss_kib_linux": 3890880,
+  "network_guard": "Linux seccomp AF_INET/AF_INET6 self-check passed",
+  "engine": "TripoSR",
+  "worker_wall_seconds": 46.16165606000004
+}

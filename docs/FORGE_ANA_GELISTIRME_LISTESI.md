@@ -303,3 +303,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 
 ### F01 Blender: ikinci farklı rekonstrüksiyon girdisi
 - [Muhafız QA](../verification/f01/blender-local/reconstruction-02-guard/RAPOR.md): sentetik çizimden gerçek CPU üretimi ve Blender 4.3.2 ile üç format yeniden açıldı (65,42 sn, Khronos 0/0); görsel RED: kalkan/kol ayrımı, yüz ve renk. FBX yardımcı nesnesi açık. Oyun kalitesi ve fiziksel Android kabulü yok; sonraki girdi büyücü.
+
+- [Büyücü QA](../verification/f01/blender-local/reconstruction-03-mage/RAPOR.md): gerçek üçüncü sentetik girdi, 57,35 sn, 3 format ve 4 hareket yeniden açıldı, Khronos temiz; görsel RED (soluk mor, detay kaybı), sonraki girdi şifacı.

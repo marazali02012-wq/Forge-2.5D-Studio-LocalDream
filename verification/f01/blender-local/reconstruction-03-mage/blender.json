@@ -1,0 +1,82 @@
+{
+  "blender": "4.3.2",
+  "before": [
+    {
+      "mesh": "AI character",
+      "vertices": 8632,
+      "triangles": 11904,
+      "degenerate": 0,
+      "uv_layers": 1,
+      "color_layers": 0,
+      "materials": 1
+    },
+    {
+      "mesh": "Icosphere",
+      "vertices": 42,
+      "triangles": 80,
+      "degenerate": 0,
+      "uv_layers": 1,
+      "color_layers": 0,
+      "materials": 0
+    }
+  ],
+  "after": [
+    {
+      "mesh": "AI character",
+      "vertices": 8632,
+      "triangles": 11904,
+      "degenerate": 0,
+      "uv_layers": 1,
+      "color_layers": 0,
+      "materials": 1
+    },
+    {
+      "mesh": "Icosphere",
+      "vertices": 42,
+      "triangles": 80,
+      "degenerate": 0,
+      "uv_layers": 1,
+      "color_layers": 0,
+      "materials": 0
+    }
+  ],
+  "armatures": [
+    [
+      "Armature",
+      26
+    ]
+  ],
+  "import_actions": [
+    "attack_Armature",
+    "death_Armature",
+    "hurt_Armature",
+    "idle_Armature",
+    "walk_Armature"
+  ],
+  "root_skin_meshes": [
+    "AI character"
+  ],
+  "triposr_axis_corrected": false,
+  "images": [
+    [
+      "Image_0",
+      [
+        1024,
+        1024
+      ],
+      true
+    ]
+  ],
+  "fbx_motion": null,
+  "obj_carries_animation": false,
+  "obj_base_color_maps": [
+    {
+      "material": "Material_0",
+      "map": "base-color-001.png"
+    }
+  ],
+  "render": {
+    "backend": "CPU",
+    "devices": []
+  }
+}

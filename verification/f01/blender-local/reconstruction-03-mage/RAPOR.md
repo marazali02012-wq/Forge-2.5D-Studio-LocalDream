@@ -1,0 +1,5 @@
+# F01 Blender — Girdi 03: büyücü
+- Ayrı sentetik büyücü çiziminden taze TripoSR CPU ve Blender 4.3.2 üretimi; okçu/muhafız tekrarlanmadı. Çizim, fotoğraf ya da parametrik hazır model değildir. seccomp ağsız testi geçti.
+- 57,352 sn toplam komut süresi; TripoSR 48,489 sn, rig 4,293 sn, Blender 3,832 sn. Kullanıcı CPU 80,159 sn, sistem 18,748 sn; tepe RSS 3.890.880 KiB (~3,71 GiB).
+- GLB, FBX ve statik OBJ gerçek Blender’da yeniden açıldı. GLB 1.169.460 bayt/11.904 üçgen/sıfır dejenere/26 kemik, üç biçimde UV; GLB ve FBX yürüyüş, saldırı, hasar ve ölümde 15–26 hareketli kemik. Khronos 0 hata/0 uyarı. FBX’te muhafızdaki gibi 80 üçgen yardımcı nesne var; teslim adayı değil.
+- **Görsel RED:** Şapka ve asa sayılabilir, arka/yan hacimler oluşmuş. Kaynaktaki koyu mor neredeyse beyaza dönmüş, ön motif kayıp, el birleşimleri ve yüz detayı zayıf. [Dört gerçek açı](gorsel.jpg). Teknik geçer, referans sadakati/oyun kalitesi açık. Fiziksel Android, canlı ve 10-girdi kapsamı açık. Sonraki ayrı sentetik girdi: şifacı.
