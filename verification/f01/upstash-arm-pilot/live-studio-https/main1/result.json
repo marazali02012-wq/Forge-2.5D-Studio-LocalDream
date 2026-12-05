@@ -1,0 +1,48 @@
+{
+  "surface": "main",
+  "startedUtc": "2026-12-05T02:03:35.642Z",
+  "finishedUtc": "2026-12-05T02:04:09.637Z",
+  "seconds": 33.995,
+  "http": 200,
+  "filename": "forge-model.glb",
+  "original_bytes": 82429,
+  "original_sha256": "9c031d80a1c52da5eca790db896baffec6a7e52bf786cdb7bbfca5c7f880e6a1",
+  "uploaded_sha256": null,
+  "bytes": 1008684,
+  "sha256": "45b5bc04e66d798d0d180d1a918420b779adcfbd021bb9e3b7c829c9057af8f1",
+  "triangles": 38752,
+  "khronos": {
+    "numErrors": 0,
+    "numWarnings": 0,
+    "numInfos": 0,
+    "numHints": 4,
+    "messages": [
+      {
+        "code": "BUFFER_VIEW_TARGET_MISSING",
+        "message": "bufferView.target should be set for vertex or index data.",
+        "severity": 3,
+        "pointer": "/meshes/0/primitives/0/attributes/POSITION"
+      },
+      {
+        "code": "BUFFER_VIEW_TARGET_MISSING",
+        "message": "bufferView.target should be set for vertex or index data.",
+        "severity": 3,
+        "pointer": "/meshes/0/primitives/0/attributes/COLOR_0"
+      },
+      {
+        "code": "BUFFER_VIEW_TARGET_MISSING",
+        "message": "bufferView.target should be set for vertex or index data.",
+        "severity": 3,
+        "pointer": "/meshes/0/primitives/0/attributes/NORMAL"
+      },
+      {
+        "code": "BUFFER_VIEW_TARGET_MISSING",
+        "message": "bufferView.target should be set for vertex or index data.",
+        "severity": 3,
+        "pointer": "/meshes/0/primitives/0/indices"
+      }
+    ],
+    "truncated": false
+  },
+  "opened_in_editor": true
+}

@@ -1,0 +1,56 @@
+{
+  "surface": "main",
+  "startedUtc": "2026-12-05T02:09:09.294Z",
+  "finishedUtc": "2026-12-05T02:09:47.870Z",
+  "seconds": 38.576,
+  "http": 200,
+  "filename": "forge-model.glb",
+  "original_bytes": 5768484,
+  "original_sha256": "6ece6bc7821ad6b3590adec3eafd6939143cee5d1409477393fc4057c040d93c",
+  "uploaded_bytes": 1070663,
+  "uploaded_sha256": null,
+  "bytes": 381468,
+  "sha256": "99a562d5cbf85ffc6994706698fd2c2303c2a60745e0fb945adea96378a29af7",
+  "triangles": 14620,
+  "khronos": {
+    "numErrors": 0,
+    "numWarnings": 0,
+    "numInfos": 0,
+    "numHints": 4,
+    "messages": [
+      {
+        "code": "BUFFER_VIEW_TARGET_MISSING",
+        "message": "bufferView.target should be set for vertex or index data.",
+        "severity": 3,
+        "pointer": "/meshes/0/primitives/0/attributes/POSITION"
+      },
+      {
+        "code": "BUFFER_VIEW_TARGET_MISSING",
+        "message": "bufferView.target should be set for vertex or index data.",
+        "severity": 3,
+        "pointer": "/meshes/0/primitives/0/attributes/COLOR_0"
+      },
+      {
+        "code": "BUFFER_VIEW_TARGET_MISSING",
+        "message": "bufferView.target should be set for vertex or index data.",
+        "severity": 3,
+        "pointer": "/meshes/0/primitives/0/attributes/NORMAL"
+      },
+      {
+        "code": "BUFFER_VIEW_TARGET_MISSING",
+        "message": "bufferView.target should be set for vertex or index data.",
+        "severity": 3,
+        "pointer": "/meshes/0/primitives/0/indices"
+      }
+    ],
+    "truncated": false
+  },
+  "opened_in_editor": true,
+  "camera_make": "Apple",
+  "camera_model": "iPhone 14 Pro",
+  "source_dimensions": [
+    4032,
+    3024
+  ],
+  "worker_received_sha256": "ad1663554604b72d9af56308498340da1d0071662b01823089d60e7d3e3b5a41"
+}
