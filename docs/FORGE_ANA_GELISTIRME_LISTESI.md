@@ -310,3 +310,5 @@ Kullanıcı talimatı, 28 Kasım 2026: Geliştirme her zaman bu liste üzerinden
 - [403 kökü ve korumalı ara servis](../verification/f01/upstash-arm-pilot/RELAY.md): canlı Forge'un ön kontrolü Upstash Basic kapısına doğrudan gitmez; tarayıcı ve işçi anahtarları ayrılır. Yalnız statik GLB. Canlı dağıtım ve dış Upstash ölçümü açık.
 
 - [Statik tekli istek bekleme sınırı](../verification/f01/upstash-arm-pilot/STATIC_DEADLINE.md): ayrı aday 4 dk 30 sn sonra sonuç yoksa istemci isteğini durdurur, sahneyi ve yeniden denemeyi korur. Canlı değere uygulanmadı, başarı garantisi değil.
+
+- 2026-12-05 · F01 [Mobil üretim ekranı ve HTTPS pilotu](../verification/f01/upstash-arm-pilot/editor-layout/REPORT.md): görsel seç/önizle, süre ve açık hata, GLB indir, onaylı editöre aç. Yerel gerçek Chromium 27,229 sn; ayrı gerçek geçici HTTPS CPU API 36,625 sn; iki dosya byte eşit ve Khronos 0/0. Ana canlı sürüm değiştirilmedi. Otomatik ilk istek ve fiziksel Android açık, F01 tamamlanmadı.

@@ -1,0 +1,38 @@
+{
+  "invalid_type": true,
+  "oversize": true,
+  "auth_rejection": true,
+  "real_cpu_download_sec": 27.229,
+  "bytes": 372732,
+  "sha256": "00861b4e5a7e543a88675fa6d85b10e34016d7f3efcdb3819874f450b1e5fd9f",
+  "open_cancel_keeps_scene": true,
+  "explicit_import": true,
+  "rig_old_picker": true,
+  "page_errors": [],
+  "layout_320": {
+    "width": 282,
+    "scroll": 282,
+    "edge": 302,
+    "viewport": 320
+  },
+  "layout_360": {
+    "width": 322,
+    "scroll": 322,
+    "edge": 342,
+    "viewport": 360
+  },
+  "layout_393": {
+    "width": 355,
+    "scroll": 355,
+    "edge": 375,
+    "viewport": 393
+  },
+  "layout_1280": {
+    "width": 478,
+    "scroll": 478,
+    "edge": 880,
+    "viewport": 1280
+  },
+  "single_request_stop": true,
+  "deadline_accelerated_clock": true
+}

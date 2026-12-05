@@ -1,0 +1,10 @@
+{
+  "preview_https_sha256": "482cc96397ef456635fd74424d0691b92a7917f289fc88715af1bf8a28b27c60",
+  "worker_ready_s": 6.253,
+  "post_to_glb_s": 36.625,
+  "total_from_manual_start_s": 42.878,
+  "bytes": 372732,
+  "sha256": "00861b4e5a7e543a88675fa6d85b10e34016d7f3efcdb3819874f450b1e5fd9f",
+  "status": 200,
+  "worker": "temporary cloud CPU, one job, not Upstash"
+}
