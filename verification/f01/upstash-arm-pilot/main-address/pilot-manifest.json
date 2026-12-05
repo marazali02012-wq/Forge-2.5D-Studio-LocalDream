@@ -1,0 +1,27 @@
+{
+  "production_origin": "https://forge-r70-editor-preview.onrender.com",
+  "source_commit": "dc9730cdeca630b61260a123e9568d3555780d23",
+  "root_sha256": "1408ee749aba12de378078d47395bcbfd2803f28015e7b39bb5c7dbc09b63516",
+  "pilot_route": "/3d-test/",
+  "pilot_sha256": "d3ddf1f965932ec6b00b8123421b95f33d0931cc10aac8f334aeed5378e82368",
+  "proposed_routes": [
+    {
+      "source": "/forge-ai/session",
+      "destination": "https://forge-upstash-relay-qa.onrender.com/forge-ai/session",
+      "type": "rewrite"
+    },
+    {
+      "source": "/forge-ai/generate",
+      "destination": "https://forge-upstash-relay-qa.onrender.com/forge-ai/generate",
+      "type": "rewrite"
+    }
+  ],
+  "rollback": {
+    "remove_exact_routes": [
+      "/forge-ai/session",
+      "/forge-ai/generate"
+    ],
+    "restore_commit": "dc9730cdeca630b61260a123e9568d3555780d23",
+    "root_untouched": true
+  }
+}

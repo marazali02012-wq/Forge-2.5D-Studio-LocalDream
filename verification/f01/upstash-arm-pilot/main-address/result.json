@@ -1,0 +1,12 @@
+{
+  "seconds": 33.87,
+  "bytes": 372732,
+  "sha256": "00861b4e5a7e543a88675fa6d85b10e34016d7f3efcdb3819874f450b1e5fd9f",
+  "root_sha256": "1408ee749aba12de378078d47395bcbfd2803f28015e7b39bb5c7dbc09b63516",
+  "same_origin_paths": [
+    "/forge-ai/session",
+    "/forge-ai/generate"
+  ],
+  "requires_key_or_server_fields": false,
+  "https_adaptor": "loopback proxy, provider not contacted"
+}
