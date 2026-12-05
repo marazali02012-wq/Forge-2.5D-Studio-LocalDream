@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forge özel HTTPS GLB testi</title>
+<h1>Forge özel HTTPS GLB testi</h1>
+<p>Yalnız paketlenmiş sentetik örnek. Bilgisayarından dosya erişimi istemez.</p>
+<form id="qa"><label>Geçici deneme anahtarı <input id="key" type="password" autocomplete="off" required pattern="[a-f0-9]{64}"></label>
+<button id="run">Örnekten GLB üret ve indir</button></form>
+<output id="result" aria-live="polite"></output>
+<script>
+'use strict';
+const fixture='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'; // FORGE_QA_SYNTHETIC
+const form=document.getElementById('qa'), key=document.getElementById('key');
+const result=document.getElementById('result'), run=document.getElementById('run');
+form.addEventListener('submit',async event=>{
+  event.preventDefault(); if(run.disabled) return;
+  const token=key.value; key.value=''; run.disabled=true;
+  const now=performance.now(), controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),240000);
+  result.textContent='Örnek üretiliyor…';
+  try {
+    const image=Uint8Array.from(atob(fixture),x=>x.charCodeAt(0));
+    const r=await fetch('/v1/generate',{method:'POST',body:image,headers:{
+      'Authorization':'Bearer '+token,'Content-Type':'image/png'},signal:controller.signal,
+      credentials:'omit',cache:'no-store',redirect:'error'});
+    if(!r.ok) throw new Error('Üretim tamamlanmadı (HTTP '+r.status+').');
+    if(r.headers.get('Content-Type')!=='model/gltf-binary') throw new Error('GLB yanıtı yok.');
+    const blob=await r.blob();
+    if(blob.size<28||blob.size>8000000) throw new Error('GLB boyutu geçersiz.');
+    const ab=await blob.arrayBuffer();
+    const actual=[...new Uint8Array(await crypto.subtle.digest('SHA-256',ab))]
+      .map(v=>v.toString(16).padStart(2,'0')).join('');
+    if(actual!==r.headers.get('X-Forge-GLB-SHA256')) throw new Error('GLB doğrulaması geçmedi.');
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='Forge-HTTPS-tarayici-testi.glb';
+    document.body.append(a);a.click(); const download=a.href;
+    setTimeout(()=>{ URL.revokeObjectURL(download); a.remove(); },30000);
+    result.textContent='GLB indirmesi başlatıldı · '+((performance.now()-now)/1000).toFixed(2)+' sn';
+  } catch(err) {
+    result.textContent=err.name==='AbortError'?'4 dakika içinde çıktı gelmedi.':err.message;
+  } finally { clearTimeout(timer);run.disabled=false; }
+});
+</script></html>

@@ -57,6 +57,14 @@ class PollTests(unittest.TestCase):
             self.assertEqual(self.req('/v1/worker/result/'+job,WORKER,BODY,
                 **{'Content-Type':'model/gltf-binary'})[0],409)
 
+    def test_synthetic_page_has_no_local_file_input_and_still_needs_key(self):
+        status,headers,page=self.req('/qa/synthetic',BROWSER,method='GET')
+        self.assertEqual(status,200)
+        self.assertIn(b'FORGE_QA_SYNTHETIC',page)
+        self.assertNotIn(b'type="file"',page)
+        self.assertEqual(self.req('/v1/generate','0'*64,b'image',Origin='http://test.local')[0],403)
+        self.assertEqual(self.req('/v1/generate','0'*64,b'image',Origin='https://test.local')[0],401)
+
     def test_no_worker_times_out_and_drops_image(self):
         self.s.deadline_seconds=.08
         self.assertEqual(self.send()[0],504)

@@ -1,5 +1,7 @@
 """Short experimental single-job relay; the worker connects out over TLS."""
 from dataclasses import dataclass, field
+import base64
+from pathlib import Path
 from hashlib import sha256
 import hmac
 import re
@@ -21,10 +23,18 @@ class Job:
     result: bytes | None = None
 
 
+QA_HTML = Path(__file__).with_name("qa_synthetic.html").read_bytes()
+QA_JS = QA_HTML.split(b"<script>",1)[1].split(b"</script>",1)[0]
+QA_CSP = "default-src 'none'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'sha256-" + base64.b64encode(sha256(QA_JS).digest()).decode() + "'"
+
+
 class PollHandler(Handler):
     def do_GET(self):
         if self.host_ok() and self.path == '/health':
             return self.info(200, service='forge-upstash-relay', active=True, route='outbound-pilot')
+        if self.host_ok() and self.path == '/qa/synthetic':
+            return self.reply(200, QA_HTML, 'text/html; charset=utf-8', {
+                'Content-Security-Policy':QA_CSP, 'Referrer-Policy':'no-referrer'})
         return self.info(404, error='Bulunamadı.')
 
     def body(self, limit):
@@ -52,7 +62,7 @@ class PollHandler(Handler):
             return self.worker()
         if self.path != '/v1/generate':
             return self.info(404, error='Yalnız statik GLB denemesi.')
-        if self.one('Origin') != self.server.origin:
+        if self.one('Origin') not in (self.server.origin, 'https://'+self.one('Host')):
             return self.info(403, error='Editör kaynağı yetkisiz.')
         if not self.authorized():
             return self.info(401, error='Deneme anahtarı geçersiz.')
