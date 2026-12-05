@@ -4,6 +4,7 @@ import re
 
 from serve_static import Handler, LIVE, Server
 from upstash_relay import make_relay
+from outbound_pilot import make_poll_server
 
 
 class InactiveHandler(Handler):
@@ -23,6 +24,9 @@ class InactiveHandler(Handler):
 def make_app(address, host, env):
     if env.get("FORGE_ACTIVATE_PILOT") == "1":
         try:
+            if env.get("FORGE_PILOT_MODE") == "outbound":
+                return make_poll_server(address, host, env.get("FORGE_RELAY_CLIENT_TOKEN", ""),
+                                        env.get("FORGE_WORKER_TOKEN", ""))
             return make_relay(address, {host}, LIVE, env.get("FORGE_RELAY_CLIENT_TOKEN", ""),
                               env.get("FORGE_WORKER_TOKEN", ""), env.get("FORGE_UPSTASH_BASIC_PAIR", ""),
                               env.get("FORGE_UPSTASH_HOST", ""))
