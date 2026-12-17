@@ -42,3 +42,18 @@ Kalite RED bulguları (gerçek 512×512 CPU çıktısı, Türkçe test): çerçe
 yerine portre, buz efekti yerine tatlı, savaş alanı yerine oyuncak araç.
 Şeffaf çerçeve/çıkartma, hizası garanti sprite sheet ve yayın kalitesinde tüm
 kategoriler kanıtlanmadı. Yalnız doğru öğeleri ve lisansı doğrulanan çıktı oyuna girer.
+
+## 512×768 ve gerçek panel testi
+
+512×768 İngilizce savaşçı (aynı seed 83511, 12 adım, DPM++ ve CFG 7,5)
+gerçek PNG: 651.589 bayt, 70,570 sn (+2,296 sn yükleme), süreç tepe RSS
+4.133,5 MiB. Gece, zırh, su ve turkuaz pelerin okunuyor; ama açık yüz ve
+göğüs üstü yerine tüm boy ve gölgede miğfer, kalkan belirsiz. **Kart portresi
+kabulü değil.** Bu tek çalışma çevrimdışı kalite denemesidir; Tiny-SD paneli
+256–512 px kenar sınırını koruyor.
+
+Ayrı gerçek panel testi: mobil 390 px Chromium emülasyonunda yerel CPU ile
+256×256 PNG oluşturuldu, galeri açıldı ve PNG düğmesi 93.252 bayt dosya
+indirdi (23,432 sn, HTTP 200). Fiziksel Android ya da 512×768 HTTPS üretimi
+kanıtlanmadı. Mevcut 3D editörüne dosya değişikliği yapılmadı; hizmet
+yayında değil.
