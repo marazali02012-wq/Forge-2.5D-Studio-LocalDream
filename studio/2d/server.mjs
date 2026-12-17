@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { generatePollinations } from './pollinations.mjs';
 import { comfyAvailable, comfyReferenceAvailable, generateComfy } from './comfy.mjs';
 import * as cpu from './cpu.mjs';
+import { cloudflareQAProvider } from './cloudflare-qa.mjs';
 
 const MAX_JSON_BYTES = 3 * 1024 ** 2;
 const MAX_REFERENCE_BYTES = 2 * 1024 ** 2;
@@ -178,11 +179,12 @@ function providerDefinitions(env) {
       waitSeconds: 2, generate: cpu.generateCpu,
     });
   }
+  providers.push(cloudflareQAProvider(env, { localOnly: LOOPBACK.has(env.FORGE2D_HOST || '127.0.0.1') && !env.FORGE2D_PUBLIC_ORIGIN, inspectImage: imageInfo }));
   return providers;
 }
 function publicCapabilities(providers) {
-  return providers.map(({ id, label, available, reason, models, reference, seed, minSide, step, maxSide, maxPixels, waitSeconds, verifiedFree, maxSeed }) => ({
-    id, label, available, reason: available ? '' : reason, models, reference, seed, minSide, step, maxSide, maxPixels, waitSeconds, maxSeed, verifiedFree: verifiedFree === true && available === true,
+  return providers.map(({ id, label, available, reason, models, reference, seed, minSide, step, maxSide, maxPixels, waitSeconds, verifiedFree, maxSeed, manualOnly, exactSize }) => ({
+    id, label, available, reason: available ? '' : reason, models, reference, seed, minSide, step, maxSide, maxPixels, waitSeconds, maxSeed, ...(manualOnly ? { manualOnly: true, exactSize } : {}), verifiedFree: verifiedFree === true && available === true,
   }));
 }
 function generationInput(body, provider) {
@@ -195,6 +197,7 @@ function generationInput(body, provider) {
   if (![width, height].every(x => Number.isInteger(x) && x >= (provider.minSide || 128) && x <= provider.maxSide && x % (provider.step || 8) === 0) || width * height > (provider.maxPixels || provider.maxSide ** 2)) {
     throw new HttpError(400, 'Geçersiz çözünürlük: kenarlar motorun adım ve piksel sınırları içinde olmalı.');
   }
+  if (provider.exactSize && (width !== provider.exactSize[0] || height !== provider.exactSize[1])) throw new HttpError(400, 'Bu test motoru yalnız 512 × 768 px kullanır.');
   if (seed !== undefined && seed !== null && (provider.seed === false || !Number.isInteger(seed) || seed < 0 || seed > (provider.maxSeed ?? 0xffffffff))) {
     throw new HttpError(400, 'Tohum desteklenmiyor veya motorun tam sayı sınırı dışında.');
   }
@@ -251,10 +254,11 @@ export function createForge2DServer({ env = process.env, providers = providerDef
       const input = await parseRequest(req);
       const provider = providers.find(p => p.id === input.provider);
       if (!provider) throw new HttpError(400, 'Geçersiz üretim motoru.');
+      if (provider.manualOnly && (!LOOPBACK.has(req.socket.remoteAddress) || !LOOPBACK.has(req.socket.localAddress) || cfg.origin)) throw new HttpError(403, 'Bu deneme yalnız yerel bağlantıda kullanılabilir.');
       if (!provider.available) throw new HttpError(503, provider.reason || 'Bu motor etkin değil.');
       const parameters = generationInput(input, provider);
       const wait = Math.ceil(((nextStart.get(provider.id) || 0) - now()) / 1000);
-      if (busy || wait > 0) throw new HttpError(429, busy ? 'Başka bir görsel üretiliyor.' : 'Motorun bekleme süresi dolmadı.', Math.max(wait, 1), busy ? 'BUSY' : 'QUOTA_EXHAUSTED_PRE_ACCEPTANCE');
+      if (busy || wait > 0) throw new HttpError(429, busy ? 'Başka bir görsel üretiliyor.' : 'Motorun bekleme süresi dolmadı.', Math.max(wait, 1), busy ? 'BUSY' : provider.manualOnly ? 'QA_COOLDOWN' : 'QUOTA_EXHAUSTED_PRE_ACCEPTANCE');
       busy = true;
       nextStart.set(provider.id, now() + provider.waitSeconds * 1000);
       const controller = new AbortController();
@@ -291,6 +295,7 @@ export function createForge2DServer({ env = process.env, providers = providerDef
         if (!meta || meta.mime !== output.mime) throw new HttpError(502, 'Motor doğrulanabilir bir görsel döndürmedi.');
         // Native providers can return a proportional resize, but a 1px
         // placeholder or unrelated aspect ratio is not a successful result.
+        if (provider.exactSize && (meta.width !== parameters.width || meta.height !== parameters.height)) throw new HttpError(502, 'Deneme motoru tam 512 × 768 dosya döndürmedi.');
         const sx = meta.width / parameters.width, sy = meta.height / parameters.height;
         if (Math.min(meta.width, meta.height) < 128 || Math.min(sx, sy) < 0.5 ||
             Math.max(sx, sy) > 2 || Math.max(sx, sy) / Math.min(sx, sy) > 1.25) {

@@ -75,9 +75,9 @@ const dimsFit = (p,w,h) => {
     !(p.maxPixels && w*h>p.maxPixels);
 };
 function exactAlternate(original,width,height,hasSeed,hasReference){
-  if(!original || hasReference) return null;
+  if(!original || original.manualOnly || hasReference) return null;
   for(const p of providers){
-    if(!p.available||p.id===original.id||p.verifiedFree!==true||!dimsFit(p,width,height)||(hasSeed && p.seed!==true)) continue;
+    if(!p.available||p.manualOnly||p.id===original.id||p.verifiedFree!==true||!dimsFit(p,width,height)||(hasSeed && p.seed!==true)) continue;
     const m=p.models.find(v=>v.verifiedFree===true);
     if(m) return {p,m};
   }
@@ -126,13 +126,17 @@ function updateProvider() {
     if(Number.isFinite(prev) && (prev<min || prev>safeMax || (prev-min)%step!==0))
       input.value=String(min+Math.floor((Math.max(min,Math.min(prev,safeMax))-min)/step)*step);
   }
+  const exact=p?.manualOnly === true && p.exactSize?.[0]===512 && p.exactSize?.[1]===768;
+  field('width').readOnly=field('height').readOnly=exact;
+  if(exact){field('width').value='512';field('height').value='768';field('count').value='1';}
+  field('count').disabled=!!job || exact;
   field('reference-area').hidden = !(available && p.reference === true);
   if(field('reference-area').hidden) reference.value='';
   const advertised=engineState.get(p?.id)||p;
   const remaining=Number.isSafeInteger(advertised?.remaining)&&advertised.remaining>=0 ? 'Bildirilen kalan kota: '+advertised.remaining+'.' : 'Motor kotası: bilinmiyor.';
   const cooldown=Number.isFinite(advertised?.cooldownUntil) ? Math.max(0,Math.ceil((advertised.cooldownUntil-Date.now())/1000)) : 0;
   info.textContent = p ? (p.available
-    ? [p.id==='cpu'?cpuCaveat:'',p.reason || 'Motor kullanıma açık. Kota sunucu tarafından uygulanır.',p.waitSeconds>0 ? 'İstekler arası panel beklemesi: '+p.waitSeconds+' sn.' : '', 'En uzun kenar: '+safeMax+' px.',remaining,cooldown>0?'Son bildirilen bekleme: '+cooldown+' sn.':'',p.id==='pollinations'?'Pollinations filigranı bulunabilir; indirilen görselde korunur. Bu motorda tohum ve referans desteklenmez.':''].filter(Boolean).join(' ')
+    ? [p.id==='cpu'?cpuCaveat:'', exact?'Manuel QA · 512 × 768 · tek deneme. Otomatik geçiş yok.':'',p.reason || 'Motor kullanıma açık. Kota sunucu tarafından uygulanır.',p.waitSeconds>0 ? 'İstekler arası panel beklemesi: '+p.waitSeconds+' sn.' : '', 'En uzun kenar: '+safeMax+' px.',remaining,cooldown>0?'Son bildirilen bekleme: '+cooldown+' sn.':'',p.id==='pollinations'?'Pollinations filigranı bulunabilir; indirilen görselde korunur. Bu motorda tohum ve referans desteklenmez.':''].filter(Boolean).join(' ')
     : p.reason || 'Bu motor hazır değil.')
     : 'Kullanılabilir motor bulunamadı.';
   syncConsent();
@@ -265,7 +269,14 @@ function resultItem(blob, data, savedId){
     if(!inset.hidden) insetImage.src=objectUrl;
   });
   toolbar.append(mini);
-  for(const fmt of ['png','webp']){
+  const preserveOriginal=data.providerId==='cf-klein-qa';
+  if(preserveOriginal){
+    const ext=({'image/png':'png','image/webp':'webp','image/jpeg':'jpg'})[blob.type];
+    const button=resultButton('Orijinal görseli indir');
+    outputPress(button,()=>saveImage(blob,baseName.replace(/\.(png|webp|jpe?g)$/i,'')+'.'+ext));
+    toolbar.append(button);
+  }
+  for(const fmt of preserveOriginal?[]:['png','webp']){
     const button=resultButton((fmt==='webp'?'WebP':'PNG')+' indir');
     outputPress(button,async()=>{ saveImage(await convertImage(current,fmt),baseName.replace(/\.(png|webp|jpe?g)$/i,'')+'.'+fmt);});
     toolbar.append(button);
@@ -280,7 +291,7 @@ function resultItem(blob, data, savedId){
     if(!inset.hidden) insetImage.src=objectUrl;
     setStatus('Kenar bağlantılı düz fon işlendi. Sonucu kontrol et, sonra PNG olarak indir.');
   });
-  if(!keepWatermark) toolbar.append(cut);
+  if(!keepWatermark&&!preserveOriginal) toolbar.append(cut);
   if(savedId!=null){
     const remove=resultButton('Bu cihazdan sil');
     outputPress(remove,async()=>{await deleteFromGallery(savedId);dispose();});
@@ -320,7 +331,7 @@ form.addEventListener('submit',async(e)=>{
   if(!desc){setStatus('Görseli tarif eden bir komut yaz.',true);field('prompt').focus();return;}
   const width=field('width').valueAsNumber,height=field('height').valueAsNumber,baseSeed=field('seed').valueAsNumber;
   if(p.maxPixels && width*height>p.maxPixels){setStatus('Bu çözünürlük motorun toplam piksel sınırını aşıyor.',true);return;}
-  const selectedModel=model.value, count=Number(field('count').value);
+  const selectedModel=model.value, count=p.manualOnly ? 1 : Number(field('count').value);
   const useEnglish=field('render-en').checked, english=field('prompt-en').value.trim();
   if(useEnglish&&!english){setStatus('İngilizce üretim komutunu yaz veya Türkçe gönderimi seç.',true);return;}
   let prompt=useEnglish ? english : desc;

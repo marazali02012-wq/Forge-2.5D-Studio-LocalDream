@@ -40,7 +40,7 @@ function call(instance, { path = '/api/generate', method = 'POST', body = reques
 test('default disables paid/unconfigured providers; public caps carry no endpoint or key', async () => {
   const config = await call(disabled, { path: '/api/capabilities', method: 'GET' });
   assert.equal(config.status, 200);
-  assert.deepEqual(config.json().providers.map(p => [p.id, p.available]), [['pollinations', false], ['comfy', false]]);
+  assert.deepEqual(config.json().providers.map(p => [p.id, p.available]), [['pollinations', false], ['comfy', false], ['cf-klein-qa', false]]);
   assert.doesNotMatch(config.bytes.toString(), /COMFY_API_TOKEN|http:\/\//);
   assert.equal((await call(disabled, { body: { ...requestData, provider: 'pollinations', model: 'sana' } })).status, 503);
 });
@@ -150,4 +150,28 @@ test('CPU cannot be declared available solely by the verification flag', async (
   const caps = (await call(s, { path: '/api/capabilities', method: 'GET' })).json();
   assert.ok(!caps.providers.some(p => p.id === 'cpu'));
   assert.equal((await call(s, { body: { ...requestData, provider: 'cpu', model: 'tiny-sd-cpu' } })).status, 400);
+});
+
+test('Cloudflare portrait QA is advertised off by default and never auto-fallback', async () => {
+  const cfg = (await call(disabled,{path:'/api/capabilities',method:'GET'})).json();
+  const qa = cfg.providers.find(p=>p.id==='cf-klein-qa');
+  assert.equal(qa?.available,false);
+  assert.equal(qa?.manualOnly,true);
+  assert.deepEqual(qa?.exactSize,[512,768]);
+  assert.equal(qa?.verifiedFree,false);
+  const denied=await call(disabled,{body:{...requestData,provider:'cf-klein-qa',model:'flux-2-klein-4b',width:512,height:768}});
+  assert.equal(denied.status,503);
+});
+test('Cloudflare QA server rejects nonportrait input and wrong size output; no fallback on QA cooldown', async () => {
+  let sent=0;
+  const p={...mock(()=>{sent++;return {mime:'image/png',bytes:PNG}}),id:'cf-klein-qa',exactSize:[512,768],manualOnly:true,minSide:128,step:8};
+  const s=await listen({env:{},providers:[p]});
+  const body={...requestData,provider:p.id,width:512,height:768};
+  assert.equal((await call(s,{body:{...body,height:512}})).status,400);
+  assert.equal(sent,0);
+  assert.equal((await call(s,{body})).status,502);
+  assert.equal(sent,1);
+  const stopped=await call(s,{body});
+  assert.equal(stopped.status,429);
+  assert.equal(stopped.json().fallbackAllowed,undefined);
 });
