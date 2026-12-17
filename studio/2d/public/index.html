@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Forge Studio · 2D Görsel</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header class="shell mast">
+  <div class="brand"><span aria-hidden="true" class="mark">✧</span> FORGE STUDIO</div>
+  <span class="pill">2D ATÖLYESİ</span>
+</header>
+<main class="shell">
+  <section aria-labelledby="introduction" class="intro">
+    <div class="eyebrow">OYUN VARLIĞI ÜRETİMİ</div>
+    <h1 id="introduction">2D görsel üret</h1>
+    <p>Türkçe komut yazabilir, hazır kategorilerden başlayabilirsin. Sonuç motorun dil desteğine, modeline ve kotasına bağlıdır.</p>
+  </section>
+  <div class="workspace">
+    <form id="generation" class="panel" aria-labelledby="form-heading">
+      <h2 id="form-heading">Görsel ayarları</h2>
+      <div class="line">
+        <label>Üretim motoru<select id="provider" disabled></select></label>
+        <label>Model<select id="model" disabled></select></label>
+      </div>
+      <div id="fallback-consent-area" hidden>
+        <label for="fallback-consent"><input id="fallback-consent" type="checkbox"> Ücretsiz kota dolarsa bir kez alternatif motor seç</label>
+        <p id="fallback-disclosure" class="soft"></p>
+      </div>
+      <p id="provider-information" class="soft" aria-live="polite">Motorlar kontrol ediliyor…</p>
+      <button id="retry-capabilities" class="secondary" type="button" hidden>Motorları yeniden kontrol et</button>
+      <label>Kategori<select id="category"></select></label>
+      <p id="tip" class="soft"></p>
+      <label for="prompt">Türkçe kaynak komut</label>
+      <textarea id="prompt" rows="5" maxlength="800" required placeholder="Örnek: Sisli bir taş köprüde, dalga armalı kalkanıyla duran nehir muhafızı."></textarea>
+      <details id="language-options">
+        <summary>İngilizce komut ve çift dilli örnekler</summary>
+        <div class="line">
+          <label>Hazır örnek<select id="prompt-example"><option value="">Örnek seç…</option></select></label>
+          <button class="secondary" type="button" id="insert-example" disabled>Örneği alanlara al</button>
+        </div>
+        <label for="prompt-en">İngilizce üretim komutu <span class="unit">(isteğe bağlı)</span></label>
+        <textarea id="prompt-en" rows="4" maxlength="800" aria-describedby="language-tip"></textarea>
+        <label class="language-toggle" for="render-en"><input id="render-en" type="checkbox"> Üretimde İngilizce komutu kullan</label>
+        <p id="language-tip" class="soft">İngilizce metni kendin yazabilir ya da hazır örneği düzenleyebilirsin. Otomatik çeviri yapılmaz. Bu seçenek açıkken motora yalnızca İngilizce komut gider; Türkçe kaynak burada kalır.</p>
+      </details>
+      <div class="line dimensions">
+        <label>Genişlik <span class="unit">px</span><input id="width" type="number" min="256" max="768" step="64" value="768" required inputmode="numeric"></label>
+        <label>Yükseklik <span class="unit">px</span><input id="height" type="number" min="256" max="768" step="64" value="768" required inputmode="numeric"></label>
+      </div>
+      <div class="line">
+        <label id="seed-area">Tohum <span class="unit">(isteğe bağlı)</span><input id="seed" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Rastgele"></label>
+        <label>Görsel sayısı<select id="count"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+      </div>
+      <p id="seed-tip" class="soft">Aynı tohum, aynı model ve ayarlarda tekrar denemeye yarar; farklı sahnelerde karakteri sabitlemez.</p>
+      <div id="reference-area" hidden>
+        <label>Referans görseli<input id="reference" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <p class="soft">PNG, JPEG veya WebP. En fazla 2 MB. Referans yalnızca seçili destekli motora gönderilir; bu tek başına karakter tutarlılığı garantisi değildir.</p>
+      </div>
+      <p class="notice">Üret dediğinde komut, varsa referans görseli seçtiğin motora gönderilir. Kişisel veya gizli içerik kullanma. Alternatif motor yalnızca yukarıda izin verdiysen ve doğrulanmış ücretsiz bir seçenek varsa kullanılabilir.</p>
+      <div class="actions">
+        <button id="generate" type="submit" class="primary" disabled>Görsel üret</button>
+        <button id="cancel" class="secondary" type="button" hidden>Durdur</button>
+        <button id="fallback" class="secondary" type="button" hidden>Alternatif motor seç</button>
+      </div>
+      <div id="status" class="status" aria-live="polite" role="status"></div>
+    </form>
+    <section class="panel gallery-panel" aria-labelledby="gallery-heading">
+      <h2 id="gallery-heading">Çıktılar</h2>
+      <p id="empty-gallery" class="empty">Henüz görsel üretilmedi. Motorun gerçek çıktıları burada görünür.</p>
+      <div id="gallery"></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
