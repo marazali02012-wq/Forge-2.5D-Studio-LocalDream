@@ -113,6 +113,13 @@ public final class MainActivity extends Activity {
             String msg=outcome;File accepted=imported;runOnUiThread(()->{if(!isDestroyed()){if(accepted!=null&&accepted.isFile())model=accepted;busy=false;status.setText(msg);sync();}});
         });
     }
+    private String peakRssText(){
+        try(Reader statusFile=new InputStreamReader(new FileInputStream("/proc/self/status"),StandardCharsets.US_ASCII)){
+            long kib=CpuPolicy.readPeakRssKib(statusFile);
+            if(kib>0)return String.format(java.util.Locale.US,"%.1f MiB",kib/1024.0);
+        }catch(IOException | SecurityException ignored){}
+        return "ölçülemedi";
+    }
     private void render(){
         if(!nativeLoaded||busy||!model.isFile())return;
         String text=prompt.getText().toString().trim();String value=seed.getText().toString();
@@ -131,8 +138,9 @@ public final class MainActivity extends Activity {
                 for(int j=0,i=0;j<rgb32.length;j++,i+=3)rgb32[j]=0xff000000|((rgb[i]&255)<<16)|((rgb[i+1]&255)<<8)|(rgb[i+2]&255);
                 Bitmap result=Bitmap.createBitmap(rgb32,w,h,Bitmap.Config.ARGB_8888);
                 double sec=(SystemClock.elapsedRealtime()-now)/1000.0;
+                String peak=peakRssText();
                 runOnUiThread(()->{if(!isDestroyed()){busy=false;output=result;image.setImageBitmap(result);
-                    status.setText(w+" × "+h+" px · Tohum "+key+" · "+String.format(java.util.Locale.US,"%.1f",sec)+" sn · Yerel CPU");sync();}});
+                    status.setText(w+" × "+h+" px · Tohum "+key+" · "+String.format(java.util.Locale.US,"%.1f",sec)+" sn · Yerel CPU\nSüreç açıldığından beri tepe RSS: "+peak);sync();}});
             }catch(Exception | OutOfMemoryError e){
                 runOnUiThread(()->{if(!isDestroyed()){busy=false;status.setText("Görsel çıkmadı. Model uyumunu ve bellek durumunu kontrol et; gerekirse 384×384 dene.");sync();}});
             }

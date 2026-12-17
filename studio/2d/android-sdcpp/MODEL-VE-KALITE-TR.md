@@ -40,3 +40,25 @@ Linux x86_64 CPU, Tiny-SD FP16, 6 iş parçacığı, 512×512, seed 83511, 16 DP
 128,042 sn soğuk başlangıç dahil, tepe işlem RSS 1906,5 MiB. Yüz ve turkuaz pelerin
 görülüyor, kalkan belirsiz, nehir yok. Tam Arena Kart kabulü değil. Android APK ayarları ve
 donanımı bu ölçümle aynı değil. 0 TL üretim sağlayıcısı ücreti.
+
+**512×768 gerçek çıktı:** Aynı Linux x86_64 CPU ve Tiny-SD, seed 83511, 8 DPM++2M adım,
+VAE döşemeli: 193,964 sn ve 1150,7 MiB tepe RSS. Döşemesiz koşu VAE aşamasından sonuca
+ulaşmadı; neden kesin değil. Görünür filigran yok. Dikey örnekte yüz/el bozulması ve belirsiz
+kalkan var; Arena Kart varlığı olarak reddedildi. Adım sayısı ve çözme yöntemi farklı olduğu
+için yukarıdaki sayılar hız/RAM A/B karşılaştırması değildir.
+
+## ARM64 APK statik doğrulama
+
+com.forgestudio.sdcpp, 0.1-cpu-test, versionCode 1, min Android API 26, hedef API 35.
+APK: 51.569.761 B, SHA-256
+`38265b9fb9bf184b0c3e2d49381b4b861520542d451526a6ac2dcdd7f5333a3d`.
+QA sertifikası SHA-256
+`e2ebd651b9edaf8d8ba37fc95f710bdc4ae223fb8b76f54acf067d54a8ecee5f`.
+İmza v2/v3, ZIP/ELF 16 KiB hizası, gerçek JNI sembolü, yalnız arm64-v8a, sıfır
+manifest izni ve pakette ağırlık olmaması doğrulandı. Uygulama telefon ölçümünde süre ve
+süreç açıldığından beri tepe RSS değerini gösterir. Android'de gerçek üretim ve ısı testi
+yapılmadı. Vulkan derlenmedi. Telefon testi ve görsel eşiği geçmeden ana Studio'ya alınmaz.
+
+Android 2D QA paketi FFmpeg alt süreci başlatmaz; video yolu kapalıdır. Upstream sözlük
+başlıklarının sekizi C++ derleme belleğini azaltmak için aynı baytlarla assembler üzerinden
+eklenir; bağımsız akışla 8/8 SHA doğrulandı. Bu, telefondaki model belleğinin ölçümü değildir.

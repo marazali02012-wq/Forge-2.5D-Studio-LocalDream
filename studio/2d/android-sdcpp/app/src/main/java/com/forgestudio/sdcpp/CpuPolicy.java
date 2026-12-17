@@ -1,5 +1,10 @@
 package com.forgestudio.sdcpp;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 final class CpuPolicy {
     static final long TINY_BYTES=1_060_307_606L;
     static final String TINY_SHA="92e00b860c409f8cfc521a94f779009c6ebd28bf07670bf50e747682ab7b3b72";
@@ -11,6 +16,19 @@ final class CpuPolicy {
         StringBuilder hex=new StringBuilder(64);
         for(byte b:digest){hex.append(Character.forDigit((b>>>4)&15,16));hex.append(Character.forDigit(b&15,16));}
         return TINY_SHA.contentEquals(hex);
+    }
+    private static final Pattern PEAK_RSS=Pattern.compile("^VmHWM:[ \t]*(\\d{1,19})[ \t]+kB[ \t]*$");
+    // Linux exposes the process lifetime high-water mark, not this generation's delta.
+    static long readPeakRssKib(Reader procStatus) throws IOException {
+        BufferedReader r=procStatus instanceof BufferedReader?(BufferedReader)procStatus:new BufferedReader(procStatus);
+        for(String line;(line=r.readLine())!=null;){
+            if(!line.startsWith("VmHWM:"))continue;
+            Matcher m=PEAK_RSS.matcher(line);
+            if(!m.matches())return -1;
+            try {long n=Long.parseLong(m.group(1));return n>0?n:-1;}
+            catch(NumberFormatException ignored){return -1;}
+        }
+        return -1;
     }
     static boolean validPrompt(String p){return p!=null&&!p.trim().isEmpty()&&p.indexOf(0)<0&&p.getBytes(StandardCharsets.UTF_8).length<=1600;}
     static long parseSeed(String s){
