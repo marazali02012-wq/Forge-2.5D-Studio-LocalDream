@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge Studio · Android Local Dream denemesi</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.mjs" type="module"></script>
+<main>
+  <p class="flag">YEREL ANDROID DENEMESİ</p>
+  <h1>Local Dream ile 2D çizim</h1>
+  <p>Bu panel bir bulut motoru değildir. Önce aynı telefonda Local Dream’i aç ve SD 1.5 modelini seç. Bu deneme CPU ile çalışır; gerçek telefon hızı ve görsel kalite ayrıca ölçülmelidir.</p>
+  <form>
+    <label>Üretim komutu <textarea id="prompt" rows="4" maxlength="1200" required></textarea></label>
+    <button type="button" id="sample">İngilizce simyacı örneğini doldur</button>
+    <p class="hint">Örnek düzenlenebilir. Otomatik çeviri yapılmaz.</p>
+    <label>Tohum <input id="seed" type="number" inputmode="numeric" value="83511" min="0" max="4294967295" step="1" required></label>
+    <label>Çözünürlük <select id="size"><option value="384x384">384 × 384 · ilk hafif deneme</option><option value="512x512">512 × 512 · kare</option><option value="512x768">512 × 768 · portre (daha ağır)</option></select></label>
+    <button type="button" id="probe" disabled>Yerel motoru kontrol et</button>
+    <button type="submit" id="render" disabled>Telefonda üret</button>
+  </form>
+  <p id="status" role="status">Yerel oturum açılıyor…</p>
+  <section id="out" hidden>
+    <img id="picture" alt="Local Dream tarafından oluşturulan 2D görsel">
+    <p id="meta"></p>
+    <details id="card-fit"><summary>Kart boyutunda incele</summary><img id="mini" alt="Görselin dar kart önizlemesi"><p>96 × 144 px. Görseli kırpmaz veya değiştirmez.</p></details><a id="save" download="forge-android-localdream.png">PNG indir</a> <button type="button" id="save-webp">WebP indir</button>
+  </section>
+</main>
