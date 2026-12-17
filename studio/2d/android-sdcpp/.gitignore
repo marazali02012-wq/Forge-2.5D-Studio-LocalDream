@@ -1,0 +1,11 @@
+.gradle/
+**/build/
+.cxx/
+build/
+vendor/
+local.properties
+*.keystore
+*.apk
+*.aab
+*.gguf
+__pycache__/
