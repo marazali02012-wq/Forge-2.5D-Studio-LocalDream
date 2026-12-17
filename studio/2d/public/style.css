@@ -8,3 +8,6 @@
 #language-options button{align-self:end;margin-bottom:4px}
 #language-options .language-toggle{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 #language-options .language-toggle input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--accent);flex:none}
+.card-fit{display:flex;align-items:center;gap:12px;margin-top:10px}
+.card-fit img{width:96px;height:144px;object-fit:contain;flex:none}
+.card-fit p{margin:0;max-width:34ch}

@@ -53,7 +53,7 @@ const capabilities={providers:[
     assert.match(seen[0].prompt,/^Türkçe savaş alanı:/);
     assert.equal('seed' in seen[0],false);assert.equal('reference' in seen[0],false);
     assert.equal(await page.getByRole('button',{name:'Düz fonu kaldır',exact:true}).count(),0);
-    assert.match(await page.locator('.result p').textContent(),/1 × 1 px/);
+    assert.match(await page.locator('.result > p').textContent(),/1 × 1 px/);
     const downloadPromise=page.waitForEvent('download',{timeout:5000}).then(d=>d,e=>e);
     await page.getByRole('button',{name:'WebP indir',exact:true}).tap();
     const download=await downloadPromise;
@@ -141,6 +141,18 @@ const capabilities={providers:[
     mode='success';
     await off.locator('#render-en').check();
     await off.locator('#generate').click();await off.locator('#gallery .result').waitFor();
+    const card=off.locator('#gallery .result').first();
+    const output=card.locator('img').first();
+    const src=await output.getAttribute('src');
+    await card.getByRole('button',{name:'Kart boyutunda incele'}).click();
+    const inset=card.locator('.card-fit img');
+    assert.equal(await inset.getAttribute('src'),src);
+    assert.deepEqual(await inset.evaluate(img=>[img.clientWidth,img.clientHeight,getComputedStyle(img).objectFit]),[96,144,'contain']);
+    const cardDownload=off.waitForEvent('download');
+    await card.getByRole('button',{name:'PNG indir',exact:true}).click();
+    assert.deepEqual(await fs.readFile(await (await cardDownload).path()),png);
+    await card.getByRole('button',{name:'Kart boyutunda incele'}).click();
+    assert.equal(await card.locator('.card-fit').isHidden(),true);
     assert.equal(seen.at(-1).prompt,'An edited English prompt for this render.');
     assert.equal(await off.locator('#prompt').inputValue(),original);
     await off.locator('#render-en').uncheck();
@@ -149,10 +161,22 @@ const capabilities={providers:[
     assert.ok(seen.at(-1).prompt.startsWith(original));
     assert.ok(!seen.at(-1).prompt.includes('An edited English prompt'));
     assert.equal(await off.evaluate(()=>document.documentElement.scrollWidth),390);
+    caps={providers:[capabilities.providers[0],{
+      ...capabilities.providers[1],id:'cpu',label:'Yerel CPU (kendi sunucun)',verifiedFree:true,
+      models:[{id:'tiny-sd-cpu',label:'Tiny-SD (CPU)',verifiedFree:true}],
+      reference:false,maxSide:512
+    }]};
+    await off.reload();
+    await off.locator('#width').fill('512');
+    await off.locator('#height').fill('512');
+    assert.match(await off.locator('#fallback-disclosure').innerText(),/Yerel CPU taslak \(deneysel\).*Komuta uyum garanti değil/);
+    await off.locator('#provider').selectOption('cpu');
+    assert.match(await off.locator('#provider option:checked').textContent(),/^Yerel CPU taslak \(deneysel\)$/);
+    assert.match(await off.locator('#provider-information').innerText(),/Komuta uyum garanti değil; oyun görseli için denetle\./);
     caps={providers:[{id:'disabled',label:'Motor',available:false,reason:'Kota yok'}]};
     await off.goto(base);await off.getByText('Kota yok',{exact:true}).waitFor();
     assert.equal(await off.locator('#generate').isDisabled(),true);
     assert.equal(await off.evaluate(()=>document.documentElement.scrollWidth),390);
-    console.log(JSON.stringify({scope:'chromium UI then fixture backend only; no actual AI',widths:[360,390],categories:9,verified:['390px explicit English request preserves Turkish source','PNG response previews / WebP download','browser storage save/reload/delete','provider capabilities / watermark & seed','429 manual and opt-in pre-acceptance one-time fallback, unknown and advertised quotas','sequential batch seeds and optional reference','cancel no next request','closed provider disables submit'],jsErrors:errors}));
+    console.log(JSON.stringify({scope:'chromium UI then fixture backend only; no actual AI',widths:[360,390],categories:9,verified:['card fit 96×144 without crop or PNG byte changes','experimental CPU label and caution in selection and fallback','390px explicit English request preserves Turkish source','PNG response previews / WebP download','browser storage save/reload/delete','provider capabilities / watermark & seed','429 manual and opt-in pre-acceptance one-time fallback, unknown and advertised quotas','sequential batch seeds and optional reference','cancel no next request','closed provider disables submit'],jsErrors:errors}));
   }finally {await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exit(1);});

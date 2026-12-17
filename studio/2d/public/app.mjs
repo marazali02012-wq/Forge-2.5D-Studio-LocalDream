@@ -87,6 +87,7 @@ function eligibleNow() {
   return exactAlternate(getProvider(),field('width').valueAsNumber,field('height').valueAsNumber,
     Number.isFinite(field('seed').valueAsNumber),!!reference.files[0]);
 }
+const cpuCaveat = 'Komuta uyum garanti değil; oyun görseli için denetle.';
 let consentTarget='';
 function syncConsent(){
   const next=eligibleNow(), id=next ? next.p.id+':'+next.m.id : '';
@@ -95,7 +96,7 @@ function syncConsent(){
   field('fallback-consent-area').hidden=!next;
   fallbackConsent.disabled=!!job;
   field('fallback-disclosure').textContent=next
-    ? 'Kota nedeniyle ilk istek kabul edilmezse komut '+next.p.label+' / '+next.m.label+' hizmetine de gönderilir. Referans dosyası gönderilmez.'
+    ? 'Kota nedeniyle ilk istek kabul edilmezse komut '+next.p.label+' / '+next.m.label+' hizmetine de gönderilir. Referans dosyası gönderilmez.'+(next.p.id==='cpu'?' '+cpuCaveat:'')
     : '';
 }
 for(const id of ['width','height','seed','reference']) field(id).addEventListener('input',syncConsent);
@@ -131,7 +132,7 @@ function updateProvider() {
   const remaining=Number.isSafeInteger(advertised?.remaining)&&advertised.remaining>=0 ? 'Bildirilen kalan kota: '+advertised.remaining+'.' : 'Motor kotası: bilinmiyor.';
   const cooldown=Number.isFinite(advertised?.cooldownUntil) ? Math.max(0,Math.ceil((advertised.cooldownUntil-Date.now())/1000)) : 0;
   info.textContent = p ? (p.available
-    ? [p.reason || 'Motor kullanıma açık. Kota sunucu tarafından uygulanır.',p.waitSeconds>0 ? 'İstekler arası panel beklemesi: '+p.waitSeconds+' sn.' : '', 'En uzun kenar: '+safeMax+' px.',remaining,cooldown>0?'Son bildirilen bekleme: '+cooldown+' sn.':'',p.id==='pollinations'?'Pollinations filigranı bulunabilir; indirilen görselde korunur. Bu motorda tohum ve referans desteklenmez.':''].filter(Boolean).join(' ')
+    ? [p.id==='cpu'?cpuCaveat:'',p.reason || 'Motor kullanıma açık. Kota sunucu tarafından uygulanır.',p.waitSeconds>0 ? 'İstekler arası panel beklemesi: '+p.waitSeconds+' sn.' : '', 'En uzun kenar: '+safeMax+' px.',remaining,cooldown>0?'Son bildirilen bekleme: '+cooldown+' sn.':'',p.id==='pollinations'?'Pollinations filigranı bulunabilir; indirilen görselde korunur. Bu motorda tohum ve referans desteklenmez.':''].filter(Boolean).join(' ')
     : p.reason || 'Bu motor hazır değil.')
     : 'Kullanılabilir motor bulunamadı.';
   syncConsent();
@@ -155,6 +156,7 @@ async function loadCapabilities() {
     if(!Array.isArray(data.providers)) throw new Error('Motor bilgisi okunamadı.');
     engineState.clear();
     providers=data.providers.filter(p=>p && typeof p.id==='string' && typeof p.label==='string').map(p=>({...p,
+      label:p.id==='cpu'?'Yerel CPU taslak (deneysel)':p.label,
       available:p.available===true,
       models:Array.isArray(p.models)?p.models.filter(m=>m&&typeof m.id==='string'&&typeof m.label==='string'):[],
       waitSeconds:constrained(p.waitSeconds,0,600,0)
@@ -247,6 +249,22 @@ function resultItem(blob, data, savedId){
   const toolbar=document.createElement('div');toolbar.className='output-actions';
   const baseName=data.filename || 'forge-studio-'+ Date.now();
   let current=blob, objectUrl=original;
+  const mini=resultButton('Kart boyutunda incele');
+  mini.setAttribute('aria-expanded','false');
+  const inset=document.createElement('div');
+  inset.className='card-fit';
+  inset.hidden=true;
+  const insetImage=document.createElement('img');
+  insetImage.alt='Üretilen görselin yaklaşık kart boyutundaki önizlemesi';
+  const insetTip=document.createElement('p');
+  insetTip.textContent='Yaklaşık 96 × 144 px. Yüz, silah ve kontrast küçük boyutta seçiliyor mu? Bu önizleme dosyayı kırpmaz veya değiştirmez.';
+  inset.append(insetImage,insetTip);
+  mini.addEventListener('click',()=>{
+    inset.hidden=!inset.hidden;
+    mini.setAttribute('aria-expanded',String(!inset.hidden));
+    if(!inset.hidden) insetImage.src=objectUrl;
+  });
+  toolbar.append(mini);
   for(const fmt of ['png','webp']){
     const button=resultButton((fmt==='webp'?'WebP':'PNG')+' indir');
     outputPress(button,async()=>{ saveImage(await convertImage(current,fmt),baseName.replace(/\.(png|webp|jpe?g)$/i,'')+'.'+fmt);});
@@ -259,6 +277,7 @@ function resultItem(blob, data, savedId){
     current=await removeBackground(blob,{tolerance:40});
     URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(current);
     image.src=objectUrl;
+    if(!inset.hidden) insetImage.src=objectUrl;
     setStatus('Kenar bağlantılı düz fon işlendi. Sonucu kontrol et, sonra PNG olarak indir.');
   });
   if(!keepWatermark) toolbar.append(cut);
@@ -279,7 +298,7 @@ function resultItem(blob, data, savedId){
     });
     toolbar.append(save);
   }
-  preview.append(toolbar);
+  preview.append(toolbar,inset);
   function dispose(){
     URL.revokeObjectURL(objectUrl);
     images.delete(preview);
